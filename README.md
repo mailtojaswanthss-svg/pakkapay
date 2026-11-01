@@ -2,23 +2,24 @@
 
 Checks Indian GST invoices **before payment**: it reads the invoice, validates it with exact GST rules, matches it to the purchase order and the bank payment, scores risk, explains each finding with a citation, and leaves every decision to a human.
 
-**Status:** rigorous student prototype, in progress (week 1 of 6). See [PLAN.md](PLAN.md) for the full plan and [RESEARCH.md](RESEARCH.md) for how it compares with existing tools.
+**Status:** research prototype, in progress (weeks 1-2 core done of 6). See [PLAN.md](PLAN.md) for the full plan and [RESEARCH.md](RESEARCH.md) for how it compares with existing tools.
 
-> Not tax or legal advice. Not affiliated with any company or government body. All data is synthetic.
+> Not tax or legal advice. Not affiliated with any company or government body. All published data is synthetic.
 
 ## What works so far
 
 - **GSTIN validation** (`rules/gstin.py`): structure, state code, PAN shape and the mod-36 check character, with a reason for each failure.
 - **Append-only, hash-chained audit log** (`db/audit.py`): database triggers block edits, and the hash chain detects tampering that bypasses them.
 - **Synthetic data generator** (`generator/`): suppliers, POs, invoices, bank payments, 17 labelled error types (hard and soft), 20 procedural layouts (4 held out), text PDFs and noisy scan-like images, and leak-free splits. See [docs/data.md](docs/data.md).
-- **Date-aware GST rate table** (`config/hsn_rates.csv`) covering the 22 Sep 2025 rate change. **UNVERIFIED**; check it against CBIC.
+- **Extraction** (`extraction/`): pdfplumber, PaddleOCR and Tesseract engines, a field mapper, and OCR-only GSTIN repair. Validation results: [docs/results/extraction_val.md](docs/results/extraction_val.md) (text PDFs 100%; image line items still weak).
+- **Date-aware GST rate table** (`config/hsn_rates.csv`) covering the 22 Sep 2025 rate change. Post-change rates for 9 goods codes verified; the rest is still **UNVERIFIED**.
 - **Solid foundation:**
   - validated settings (typos and bad values fail at startup)
   - Alembic migrations
   - privacy and verified-config guards in code
   - an environment `doctor`
   - CI and pre-commit hooks
-  - 84 tests, 97% coverage
+  - 126 fast + 2 slow tests
 
 ## Quick start
 
@@ -35,6 +36,7 @@ uv run invoiceguard load-db --data data/synthetic/full   # migrate + load into S
 ## Documents
 
 - [PLAN.md](PLAN.md): plan, pipeline, evaluation design, build order, progress log
+- [egm-review/](egm-review/consolidated_review_report.md): independent review of the plan (stages 5-9)
 - [RESEARCH.md](RESEARCH.md): existing tools, benchmarks, what's different
 - [FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md): questions for CAs and accountants
 - [docs/data.md](docs/data.md) · [docs/setup.md](docs/setup.md) · [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx)
