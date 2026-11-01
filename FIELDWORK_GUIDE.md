@@ -45,7 +45,7 @@ Ask the ★ questions first; skip the rest if time runs out.
 
 ### B. Rates and dates
 
-9. ★ "What are the current GST slabs after the 2025 rationalisation? Where's the best official source for HSN-wise rates?"
+9. ★ "After Notification 9/2025-CT(Rate), I understand the main slabs are 5/18/40%, with 28% kept for some goods like tobacco and special rates for gold. Is that right? Can you confirm the rates for my 13 HSN/SAC codes (`config/hsn_rates.csv`), especially air conditioners (8415) and cement (2523), both of which I have as 28% → 18%?"
 10. ★ "If an invoice is dated before a rate change, which rate applies: invoice date, supply date or payment date? Should my rate table store an 'effective from' date?"
 11. "Is compensation cess still relevant for any common goods?"
 
