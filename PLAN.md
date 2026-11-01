@@ -1,6 +1,6 @@
 # InvoiceGuard: Plan
 
-Status: **living plan; weeks 1-2 (core) done.** Revised 1 Nov 2026 after the EGM review ([egm-review/consolidated_review_report.md](egm-review/consolidated_review_report.md)). Based on [RESEARCH.md](RESEARCH.md). Roles: **Owner** = the project author (approves pushes, spending and GST verification); the coding assistant writes code and docs.
+Status: **living plan; weeks 1-3 done (gated rules rerun pending).** Revised 1 Nov 2026 after the EGM review ([egm-review/consolidated_review_report.md](egm-review/consolidated_review_report.md)). Based on [RESEARCH.md](RESEARCH.md). Roles: **Owner** = the project author (approves pushes, spending and GST verification); the coding assistant writes code and docs.
 
 Numbers about the dataset live in [docs/data.md](docs/data.md) and measured results live in [docs/results/](docs/results/). This plan points to them instead of copying them.
 
@@ -471,6 +471,13 @@ Review: [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx), 
 - 126 fast + 2 slow tests pass.
 
 **Not done (moved to week 3):** `LLMProvider`, blind re-read, GLM-OCR engine, vision-LLM variant. None of these blocks the rules engine, which runs first on true fields and `pdf_text` output.
+
+### Week 3: line items + rules engine (1 Nov 2026, commits `c610781`, `18c6329`)
+**Built:** row-aligned line-item scoring; PaddleOCR line boxes split into words, deskew, glued HSN codes, "GST" header; rules engine (E3) with the 8 week-3 checks; `eval-rules`; `LLMProvider` (Ollama, Groq) + blind re-read; the human-extraction gate (`needs_human_extraction`). Two generator bugs found by the rules and fixed (dataset regenerated).
+**Measured on val** ([extraction_val.md](docs/results/extraction_val.md), [rules_val.md](docs/results/rules_val.md), [rules_heldout_type.md](docs/results/rules_heldout_type.md)):
+- PaddleOCR line-item cells: clean **48.6% → 99.2%** (target ≥ 85% met), mild 29.9% → 76.0%, heavy 2.4%.
+- Rules on true fields and text PDFs: 100% recall on every week-3 type, 100% of clean invoices raise nothing (targets met). Held-out types: 100%.
+- Rules on OCR'd images *without* the gate: many false FIELD_MISSING findings (clean-invoice precision 63.6% PaddleOCR, 28.8% Tesseract). The gate was added for this; **the gated rerun of `eval-rules` is still to do.**
 
 ### Plan revision after the EGM review (1 Nov 2026)
 Recorded the scope cut (C2), the blind re-read, the rules interface (E3), the taxonomy and split tables, `payment_matches`, the data-flow rule, numeric hypotheses, row-aligned scoring and week-3 re-planning. Deliberately skipped as over-engineered for this scope: HMAC hash anchoring, auth on localhost, a conditional rate table, a model-swap manager, injection-suite categories, 150 explanations and a 50-case agent evaluation.
