@@ -271,3 +271,13 @@ def test_row_alignment_does_not_cascade() -> None:
     want = [truth("Laptop", "100"), truth("Mouse", "5"), truth("Monitor", "50")]
     # The middle row was dropped: the third row must still pair with the third truth row.
     assert align_rows([got("Laptop", "100"), got("Monitor", "50")], want) == {0: 0, 2: 1}
+
+
+def test_unread_ocr_fields_send_the_invoice_to_a_human() -> None:
+    from invoiceguard.extraction.pipeline import needs_human_extraction
+    from invoiceguard.extraction.schema import ExtractedInvoice
+
+    empty = ExtractedInvoice(engine="paddle")
+    reasons = needs_human_extraction(empty, 0.85)
+    assert "not read: total" in reasons and "no line items read" in reasons
+    assert needs_human_extraction(ExtractedInvoice(engine="pdf_text"), 0.85) == []

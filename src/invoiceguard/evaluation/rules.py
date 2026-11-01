@@ -15,10 +15,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from invoiceguard.config import load_settings
 from invoiceguard.domain import Invoice
 from invoiceguard.evaluation.extraction import git_commit
 from invoiceguard.evaluation.stats import pct_with_ci
-from invoiceguard.extraction.pipeline import PDF_SUFFIXES, extract
+from invoiceguard.extraction.pipeline import PDF_SUFFIXES, extract, needs_human_extraction
+from invoiceguard.rules.checks import duplicate
 from invoiceguard.rules.engine import default_context, run_rules
 from invoiceguard.rules.types import RuleInvoice
 
@@ -55,6 +57,8 @@ class RuleScore:
     soft_ok: int = 0
     soft_n: int = 0
     invoices: int = 0
+    routed: int = 0  # sent to human extraction before the rules (PLAN.md, Part B step 3)
+    routed_with_errors: int = 0
 
 
 def score_invoice(found: set[str], errors: list[dict[str, str]], score: RuleScore) -> None:
@@ -106,15 +110,24 @@ def evaluate_rules(
         ]
         chosen = set(scored[:limit] if limit else scored)
         ctx = default_context(as_of)
+        threshold = load_settings().extraction.min_field_confidence
         score = RuleScore()
         for inv in ordered:
             label = labels[inv.id]
+            routed = False
             if inv.id in chosen and engine != TRUE_FIELDS:
-                rule_inv = RuleInvoice.from_extracted(
-                    inv.id, extract(data_dir / label["file"], engine)
-                )
+                extracted = extract(data_dir / label["file"], engine)
+                routed = bool(needs_human_extraction(extracted, threshold))
+                rule_inv = RuleInvoice.from_extracted(inv.id, extracted)
             else:
                 rule_inv = RuleInvoice.from_domain(inv)
+            if routed:
+                duplicate(rule_inv, ctx)  # still enters the history: later duplicates match it
+                score.routed += 1
+                score.routed_with_errors += any(
+                    in_week3_scope(e["code"], e["variant"]) for e in label["errors"]
+                )
+                continue
             findings = run_rules(rule_inv, ctx)
             if inv.id in chosen:
                 found = {f.code for f in findings if f.severity != "info"}
@@ -143,14 +156,20 @@ def to_markdown(report: dict[str, Any], config_note: str) -> str:
         "",
         "## Precision on invoices that should raise nothing",
         "",
-        "| Engine | Invoices | Clean invoices with no finding (G4 ≥ 98%) | "
+        "OCR output that isn't confident goes to human extraction first and isn't scored "
+        "here (no LLM re-read in this run, so this is the most human work it could take).",
+        "",
+        "| Engine | Invoices | Sent to a human first | ...of which carry an error | "
+        "Checked automatically | Clean invoices with no finding (G4 ≥ 98%) | "
         "Soft-pattern invoices with no finding |",
-        "|---|---|---|---|",
+        "|---|---|---|---|---|---|---|",
     ]
     for engine in engines:
         s = report["scores"][engine]
+        total = s.invoices + s.routed
         out.append(
-            f"| {engine} | {s.invoices} | {pct_with_ci(s.clean_ok, s.clean_n)} | "
+            f"| {engine} | {total} | {pct_with_ci(s.routed, total)} | {s.routed_with_errors} | "
+            f"{s.invoices} | {pct_with_ci(s.clean_ok, s.clean_n)} | "
             f"{pct_with_ci(s.soft_ok, s.soft_n)} |"
         )
     out += [

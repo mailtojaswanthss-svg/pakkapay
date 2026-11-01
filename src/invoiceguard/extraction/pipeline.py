@@ -29,3 +29,41 @@ def extract(path: Path, engine: str | None = None) -> ExtractedInvoice:
     )
     result.seconds = time.perf_counter() - start
     return result
+
+
+# Fields every B2B tax invoice prints (Rule 46). On an OCR'd image, "not found"
+# usually means "not read", so the rules mustn't call it missing.
+REQUIRED_ON_IMAGES = (
+    "supplier_gstin",
+    "buyer_gstin",
+    "invoice_number",
+    "invoice_date",
+    "place_of_supply",
+    "subtotal",
+    "total",
+)
+
+
+def needs_human_extraction(result: ExtractedInvoice, threshold: float) -> list[str]:
+    """Why this extraction can't go straight to the rules (PLAN.md, Part B step 3).
+
+    Empty for text PDFs read exactly. For OCR output: fields below `threshold`,
+    required fields not found, a table with no rows, or a line cell not read.
+    """
+    if result.engine == "pdf_text":
+        return []
+    reasons = [f"low confidence: {name}" for name in result.low_confidence_fields(threshold)]
+    reasons += [
+        f"not read: {name}" for name in REQUIRED_ON_IMAGES if getattr(result, name).value is None
+    ]
+    if not result.lines:
+        reasons.append("no line items read")
+    for i, line in enumerate(result.lines, start=1):
+        weak = [
+            name
+            for name in ("hsn_sac", "quantity", "unit_price", "tax_rate", "amount")
+            if getattr(line, name).value is None or getattr(line, name).confidence < threshold
+        ]
+        if weak:
+            reasons.append(f"line {i}: {', '.join(weak)}")
+    return reasons

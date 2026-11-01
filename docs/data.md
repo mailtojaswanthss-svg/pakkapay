@@ -63,7 +63,7 @@ From `data/synthetic/full/manifest.json`:
 | Invoices (after duplicates and splits are added) | 6,241 |
 | With at least one injected error | 1,489 (23.9%) |
 | Error labels: hard / soft | 883 / 697 |
-| Splits: train / val / test / heldout_type | 3,343 / 788 / 1,967 / 143 |
+| Splits: train / val / test / heldout_type | 3,347 / 784 / 1,967 / 143 |
 | Text PDFs / images | 3,077 / 3,164 |
 | Bank transactions | 5,868 |
 
@@ -75,5 +75,6 @@ Each hard error type has 71-99 examples. `as_of_date` in the manifest (the gener
 - `NEW_SUPPLIER_LARGE` has only 2 examples by design (one per late-starting supplier), so it can't be scored; treat it as a demo case. `PRICE_CREEP` (265) dominates the soft labels because every later invoice in a creeping series is labelled.
 - The test split is about 32% of invoices, because test suppliers happened to get high volumes.
 - **Heavy noise is hard on purpose.** In a first check, PP-OCR read only 6 lines of a heavy-noise invoice, while GLM-OCR read nearly all of it, with single-character slips (`0`↔`O`, `3`→`1` in an HSN). It stays human-readable, so it remains the stress level.
+- **Generator fixes found by the rules engine (week 3, regenerated 1 Nov 2026):** soft near-duplicate copies could be dated after `as_of_date` (an unlabelled future-date error), and a combined `FIELD_MISSING` could delete the HSN of the very line whose rate was already wrong, making that error undetectable. Both are fixed; a round-trip test now checks that clean and soft-pattern invoices raise no rule findings.
 - PIN codes and street names are random; only state, GSTIN and tax logic are meant to be realistic.
 - `config/hsn_rates.csv` and `config/state_codes.yaml` are **UNVERIFIED**. Synthetic data stays internally consistent either way, but verify both against CBIC before any real-invoice or published results.
