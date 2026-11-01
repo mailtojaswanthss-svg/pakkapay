@@ -41,10 +41,10 @@ def unverified_config_problems(
     rates: RateTable, state_codes_path: Path = CONFIG_DIR / "state_codes.yaml"
 ) -> list[str]:
     problems = []
-    unverified = rates.unverified_codes()
+    unverified = rates.unverified_periods()
     if unverified:
         problems.append(
-            f"hsn_rates.csv: {len(unverified)} code(s) not VERIFIED: {', '.join(unverified)}"
+            f"hsn_rates.csv: {len(unverified)} rate period(s) not VERIFIED: {'; '.join(unverified)}"
         )
     with state_codes_path.open(encoding="utf-8") as f:
         meta = yaml.safe_load(f)

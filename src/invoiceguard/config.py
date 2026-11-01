@@ -62,9 +62,19 @@ class RateTable:
         return sorted(self._rows)
 
     def unverified_codes(self) -> list[str]:
+        """Codes with at least one unverified period (conservative: any gap counts)."""
         return sorted(
             {r.hsn_sac for rows in self._rows.values() for r in rows if r.status != "VERIFIED"}
         )
+
+    def unverified_periods(self) -> list[str]:
+        """The exact unverified rows, e.g. '8415 from 2017-07-01 to 2025-09-21'."""
+        return [
+            f"{r.hsn_sac} from {r.effective_from} to {r.effective_to or 'now'}"
+            for code in self.codes()
+            for r in self._rows[code]
+            if r.status != "VERIFIED"
+        ]
 
 
 @cache

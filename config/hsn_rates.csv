@@ -1,15 +1,22 @@
 hsn_sac,description,rate,effective_from,effective_to,status,source_url,verified_on
-8471,Computers and laptops,18,2017-07-01,,UNVERIFIED,,
-8443,Printers,18,2017-07-01,,UNVERIFIED,,
-8504,UPS and power supplies,18,2017-07-01,,UNVERIFIED,,
+8471,Computers and laptops,18,2017-07-01,2025-09-21,UNVERIFIED,,
+8471,Computers and laptops,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 456 (gazette text via cdn.taxo.online),2026-11-01
+8443,Printers,18,2017-07-01,2025-09-21,UNVERIFIED,,
+8443,Printers,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 430 (gazette text via cdn.taxo.online),2026-11-01
+8504,UPS and power supplies,18,2017-07-01,2025-09-21,UNVERIFIED,,
+8504,UPS and power supplies,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 477 (gazette text via cdn.taxo.online),2026-11-01
 8415,Air conditioners,28,2017-07-01,2025-09-21,UNVERIFIED,,
-8415,Air conditioners,18,2025-09-22,,UNVERIFIED,,
-9403,Office furniture,18,2017-07-01,,UNVERIFIED,,
-3923,Plastic containers,18,2017-07-01,,UNVERIFIED,,
-7318,Screws and bolts,18,2017-07-01,,UNVERIFIED,,
+8415,Air conditioners,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 404 (gazette text via cdn.taxo.online),2026-11-01
+9403,Office furniture,18,2017-07-01,2025-09-21,UNVERIFIED,,
+9403,Office furniture,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 612 (gazette text via cdn.taxo.online),2026-11-01
+3923,Plastic containers,18,2017-07-01,2025-09-21,UNVERIFIED,,
+3923,Plastic containers,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 124 (gazette text via cdn.taxo.online),2026-11-01
+7318,Screws and bolts,18,2017-07-01,2025-09-21,UNVERIFIED,,
+7318,Screws and bolts,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 296 (gazette text via cdn.taxo.online),2026-11-01
 2523,Cement,28,2017-07-01,2025-09-21,UNVERIFIED,,
-2523,Cement,18,2025-09-22,,UNVERIFIED,,
-0902,Tea,5,2017-07-01,,UNVERIFIED,,
+2523,Cement,18,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch II S.No 9 (gazette text via cdn.taxo.online),2026-11-01
+0902,Tea,5,2017-07-01,2025-09-21,UNVERIFIED,,
+0902,Tea,5,2025-09-22,,VERIFIED,Notif 9/2025-CT(Rate) Sch I S.No 34 (gazette text via cdn.taxo.online),2026-11-01
 998314,IT design and development services,18,2017-07-01,,UNVERIFIED,,
 998311,Management consulting services,18,2017-07-01,,UNVERIFIED,,
 997212,Renting of commercial property,18,2017-07-01,,UNVERIFIED,,

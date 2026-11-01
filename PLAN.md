@@ -260,6 +260,33 @@ Reported per variant, split by layout, noise level and test set (rendered vs pho
 
 ---
 
+**G4. Evaluation protocol: pre-registered 1 Nov 2026, before any results**
+
+Locked now so the numbers can't be tuned to look good afterwards. Changing a target later means a dated note here saying why.
+
+| Rule | |
+|---|---|
+| Tuning | Only on `train` / `val`. `test` and `heldout_type` are scored once per milestone result, and the commit hash is recorded next to the number |
+| Uncertainty | Proportions get Wilson 95% intervals; F1, PR-AUC and ECE get 1,000-sample bootstrap intervals. Every number is reported with its `n` |
+| Field match | Text fields: exact after trimming spaces and case-folding. Amounts: equal to the paisa. Dates: same calendar date. GSTIN: exact |
+| Line items | Matched to truth by position; cell accuracy over description, HSN, qty, rate, GST%, amount |
+| Speed | p50 / p95 seconds per page on the RTX 4060, cold start excluded, with the hardware stated |
+
+**Targets** (a miss is reported, not hidden):
+
+| Measure | Target |
+|---|---|
+| Header fields, text PDFs, seen layouts | ≥ 98% |
+| Header fields, clean images | ≥ 95% |
+| Header fields, mild-noise images | ≥ 90% |
+| Header fields, heavy-noise images | Reported only (stress level) |
+| Unseen layouts vs seen (same file type) | Within 5 points |
+| Line-item cells, text PDFs | ≥ 97% |
+| GSTIN repair: OCR-corrupted GSTINs restored | ≥ 80%, with **0** wrong "repairs" to a different valid GSTIN on the test set |
+| Rules on true fields: recall per hard error type | ≥ 95% |
+| Rules on true fields: precision on clean invoices | ≥ 98% |
+| H1-H6 | As in G3 |
+
 ## Part H. Build order (6 weeks)
 
 | Week | Build, in this order | Done when | Evidence |
@@ -390,6 +417,20 @@ invoiceguard/
 These are spot checks on 2 images, not results.
 
 **Review:** [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx). It changed week 2 into "core first", added GSTIN repair, and moved the vision-LLM variant to run locally.
+
+### Path to 5/5 on the review scorecard
+
+Scores move on evidence, not on edits to the review.
+
+| Area | Now | What earns 5/5 | Owner / when |
+|---|---|---|---|
+| Plan quality | 4.5 | Evaluation protocol and targets pre-registered (Part G4, committed before results) | Done 1 Nov |
+| Research quality | 3 → 3.5 | GST 2.0 goods rates confirmed from the notification text (done for 9 codes); own head-to-head numbers replace vendor claims | Week 2-3 |
+| Engineering | 4.5 | CI green on GitHub (needs your OK to push); Docker image | Push: you; Docker: week 6 |
+| Execution | 4 | Weeks 2-4 delivered on time with tests | Weeks 2-4 |
+| Evidence | 1 | Extraction table (week 2), rules table (week 3), ablation and calibration (week 4) | Weeks 2-4 |
+| Idea fit / differentiation | 4 | A CA confirms the problem and reviews the rules; cited explanations and pre-payment flow shown working | You (CA) + weeks 3-5 |
+| Real-world validity | 2 | Rates fully verified (pre-2025 + services), private real-invoice set measured, phone-photo set measured | You + week 2-3 |
 
 ## Part L. Known weaknesses and how we reduce them
 
