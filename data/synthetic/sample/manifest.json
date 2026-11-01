@@ -1,0 +1,75 @@
+{
+  "generator_version": "1",
+  "seed": 42,
+  "rates_unverified": true,
+  "settings": {
+    "seed": 42,
+    "start_date": "2025-04-01",
+    "end_date": "2026-09-30",
+    "n_suppliers": 30,
+    "n_test_suppliers": 10,
+    "n_invoices": 3000,
+    "error_rate": 0.2,
+    "two_error_share": 0.2,
+    "soft_share": 0.3,
+    "heldout_error_types": [
+      "DATE_SUSPECT",
+      "PLACE_OF_SUPPLY_SUSPECT"
+    ],
+    "n_layouts": 20,
+    "n_heldout_layouts": 4,
+    "pdf_share": 0.5,
+    "noise_weights": {
+      "clean": 0.4,
+      "mild": 0.4,
+      "heavy": 0.2
+    },
+    "approval_limit": 200000,
+    "payment_probability": 0.85,
+    "supplier_states": [
+      "33",
+      "29",
+      "27",
+      "07",
+      "36",
+      "32",
+      "24",
+      "09",
+      "19",
+      "06"
+    ],
+    "val_share": 0.2
+  },
+  "counts": {
+    "suppliers": 30,
+    "test_suppliers": 10,
+    "layouts": 20,
+    "heldout_layouts": 4,
+    "invoices": 41,
+    "purchase_orders": 40,
+    "bank_txns": 35,
+    "invoices_with_errors": 10,
+    "by_split": {
+      "val": 9,
+      "train": 21,
+      "test": 11
+    },
+    "by_error": {
+      "TAX_SPLIT_WRONG": 1,
+      "FIELD_MISSING": 2,
+      "ROUND_TOTAL": 2,
+      "PRICE_ANOMALY": 1,
+      "NEW_SUPPLIER_LARGE": 2,
+      "TOTAL_MISMATCH": 1,
+      "DUPLICATE": 1
+    },
+    "by_kind": {
+      "hard": 6,
+      "soft": 4
+    },
+    "by_file_type": {
+      "pdf_text": 16,
+      "image": 25
+    }
+  }
+}

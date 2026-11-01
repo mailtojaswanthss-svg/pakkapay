@@ -1,0 +1,29 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+
+# Data: generated sets are rebuilt from a seed; only the small sample is committed
+data/synthetic/*
+!data/synthetic/sample/
+!data/synthetic/.gitkeep
+
+# Private sanity set: local only, never committed (see PLAN.md, Part F)
+data/private/*
+!data/private/.gitkeep
+
+# Databases
+*.db
+*.sqlite
+
+# Web
+node_modules/
+web/.next/

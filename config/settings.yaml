@@ -1,0 +1,34 @@
+# Thresholds and generator settings. Amounts are in rupees.
+
+rules:
+  amount_tolerance: 1.00        # allowed difference when sums are compared
+  round_off_max: 0.50           # largest allowed round-off on the grand total
+  invoice_number_max_length: 16 # to confirm with a CA (FIELDWORK_GUIDE.md, Q6)
+  duplicate_window_days: 7
+
+matching:
+  po_price_tolerance_pct: 2.0
+  payment_amount_tolerance: 1.00
+
+extraction:
+  min_field_confidence: 0.85
+
+generator:
+  seed: 42
+  start_date: 2025-04-01        # spans the September 2025 rate change on purpose
+  end_date: 2026-09-30
+  n_suppliers: 30
+  n_test_suppliers: 10          # never seen in training
+  n_invoices: 3000
+  error_rate: 0.20              # share of invoices with injected errors
+  two_error_share: 0.20         # share of those with two errors instead of one
+  soft_share: 0.30              # share of injected errors that are soft patterns
+  heldout_error_types: [DATE_SUSPECT, PLACE_OF_SUPPLY_SUSPECT]
+  n_layouts: 20
+  n_heldout_layouts: 4
+  pdf_share: 0.5                # the rest are rendered images
+  noise_weights: {clean: 0.4, mild: 0.4, heavy: 0.2}
+  approval_limit: 200000        # used by the split-invoice soft pattern
+  payment_probability: 0.85
+  supplier_states: ["33", "29", "27", "07", "36", "32", "24", "09", "19", "06"]
+  val_share: 0.2

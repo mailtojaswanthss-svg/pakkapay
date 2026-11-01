@@ -1,0 +1,676 @@
+[
+  {
+    "id": "S01",
+    "party": {
+      "name": "Choudhury Technologies Pvt Ltd",
+      "gstin": "06IEYCC3008T1ZF",
+      "state_code": "06",
+      "address": "No. 12, Market Road, Faridabad - 946335"
+    },
+    "category": "it_hardware",
+    "items": [
+      "8471",
+      "998713",
+      "8443"
+    ],
+    "base_prices": {
+      "8471": "64492.55",
+      "998713": "39059.05",
+      "8443": "22598.96"
+    },
+    "invoice_prefix": "CTP",
+    "number_style": 2,
+    "layout_id": "L09"
+  },
+  {
+    "id": "S02",
+    "party": {
+      "name": "Bakshi Office Supplies",
+      "gstin": "33JLVFB1367V1ZM",
+      "state_code": "33",
+      "address": "No. 156, Ring Road, Madurai - 174870"
+    },
+    "category": "office",
+    "items": [
+      "9403",
+      "8415",
+      "0902"
+    ],
+    "base_prices": {
+      "9403": "9409.68",
+      "8415": "36120.27",
+      "0902": "484.90"
+    },
+    "invoice_prefix": "BOS",
+    "number_style": 2,
+    "layout_id": "L14"
+  },
+  {
+    "id": "S03",
+    "party": {
+      "name": "Maharaj Systems",
+      "gstin": "33GFYFM8363U1ZG",
+      "state_code": "33",
+      "address": "No. 68, Ring Road, Coimbatore - 249811"
+    },
+    "category": "it_hardware",
+    "items": [
+      "8504",
+      "8443"
+    ],
+    "base_prices": {
+      "8504": "9179.18",
+      "8443": "27718.31"
+    },
+    "invoice_prefix": "MSX",
+    "number_style": 2,
+    "layout_id": "L00"
+  },
+  {
+    "id": "S04",
+    "party": {
+      "name": "Konda Associates Pvt Ltd",
+      "gstin": "27DERCK5354I1ZO",
+      "state_code": "27",
+      "address": "No. 175, Industrial Estate, Nagpur - 112038"
+    },
+    "category": "services",
+    "items": [
+      "998314",
+      "997212",
+      "998311"
+    ],
+    "base_prices": {
+      "998314": "2767.93",
+      "997212": "152763.77",
+      "998311": "71694.41"
+    },
+    "invoice_prefix": "KAP",
+    "number_style": 2,
+    "layout_id": "L01"
+  },
+  {
+    "id": "S05",
+    "party": {
+      "name": "Kapoor Industries Pvt Ltd",
+      "gstin": "09ZTNCK1685G1ZC",
+      "state_code": "09",
+      "address": "No. 196, Ring Road, Noida - 492077"
+    },
+    "category": "construction",
+    "items": [
+      "3923",
+      "7318"
+    ],
+    "base_prices": {
+      "3923": "252.60",
+      "7318": "767.18"
+    },
+    "invoice_prefix": "KIP",
+    "number_style": 0,
+    "layout_id": "L15"
+  },
+  {
+    "id": "S06",
+    "party": {
+      "name": "Dewan Agencies Pvt Ltd",
+      "gstin": "32WYCCD4077E1Z2",
+      "state_code": "32",
+      "address": "No. 43, MG Road, Thiruvananthapuram - 676510"
+    },
+    "category": "office",
+    "items": [
+      "3923",
+      "9403",
+      "0902"
+    ],
+    "base_prices": {
+      "3923": "248.86",
+      "9403": "10279.13",
+      "0902": "685.75"
+    },
+    "invoice_prefix": "DAP",
+    "number_style": 1,
+    "layout_id": "L12"
+  },
+  {
+    "id": "S07",
+    "party": {
+      "name": "Chaudry Agencies",
+      "gstin": "32BAOPC5070C1Z7",
+      "state_code": "32",
+      "address": "No. 19, Phase II, Kochi - 446479"
+    },
+    "category": "office",
+    "items": [
+      "8415",
+      "9403",
+      "0902",
+      "3923"
+    ],
+    "base_prices": {
+      "8415": "35950.12",
+      "9403": "11027.73",
+      "0902": "385.69",
+      "3923": "122.34"
+    },
+    "invoice_prefix": "CAX",
+    "number_style": 3,
+    "layout_id": "L13"
+  },
+  {
+    "id": "S08",
+    "party": {
+      "name": "Chahal Technologies",
+      "gstin": "07LMSFC6904K1Z0",
+      "state_code": "07",
+      "address": "No. 50, Station Road, New Delhi - 360735"
+    },
+    "category": "it_hardware",
+    "items": [
+      "998713",
+      "8443"
+    ],
+    "base_prices": {
+      "998713": "23770.00",
+      "8443": "15925.10"
+    },
+    "invoice_prefix": "CTX",
+    "number_style": 1,
+    "layout_id": "L03"
+  },
+  {
+    "id": "S09",
+    "party": {
+      "name": "Sami Agencies Pvt Ltd",
+      "gstin": "29ZYWCS1424B1Z8",
+      "state_code": "29",
+      "address": "No. 1, Gandhi Nagar, Bengaluru - 497382"
+    },
+    "category": "office",
+    "items": [
+      "9403",
+      "8415",
+      "0902"
+    ],
+    "base_prices": {
+      "9403": "6182.44",
+      "8415": "49601.77",
+      "0902": "482.00"
+    },
+    "invoice_prefix": "SAP",
+    "number_style": 3,
+    "layout_id": "L15"
+  },
+  {
+    "id": "S10",
+    "party": {
+      "name": "Balay Solutions Pvt Ltd",
+      "gstin": "07TBPCB5819C1Z2",
+      "state_code": "07",
+      "address": "No. 153, Industrial Estate, New Delhi - 171849"
+    },
+    "category": "services",
+    "items": [
+      "997212",
+      "998314"
+    ],
+    "base_prices": {
+      "997212": "181794.64",
+      "998314": "1740.97"
+    },
+    "invoice_prefix": "BSP",
+    "number_style": 0,
+    "layout_id": "L16"
+  },
+  {
+    "id": "S11",
+    "party": {
+      "name": "Balan Infotech",
+      "gstin": "24GKRPB2370O1ZQ",
+      "state_code": "24",
+      "address": "No. 26, Industrial Estate, Vadodara - 690341"
+    },
+    "category": "it_hardware",
+    "items": [
+      "8443",
+      "8504",
+      "998713"
+    ],
+    "base_prices": {
+      "8443": "27053.76",
+      "8504": "14623.58",
+      "998713": "9635.98"
+    },
+    "invoice_prefix": "BIX",
+    "number_style": 2,
+    "layout_id": "L14"
+  },
+  {
+    "id": "S12",
+    "party": {
+      "name": "Chander Hardware Stores Pvt Ltd",
+      "gstin": "27ROYCC1828X1Z1",
+      "state_code": "27",
+      "address": "No. 70, MG Road, Nagpur - 262998"
+    },
+    "category": "construction",
+    "items": [
+      "3923",
+      "7318",
+      "2523"
+    ],
+    "base_prices": {
+      "3923": "273.55",
+      "7318": "730.57",
+      "2523": "354.43"
+    },
+    "invoice_prefix": "CHS",
+    "number_style": 2,
+    "layout_id": "L02"
+  },
+  {
+    "id": "S13",
+    "party": {
+      "name": "Kamdar Services",
+      "gstin": "33IDZFK1475D1ZR",
+      "state_code": "33",
+      "address": "No. 232, Ring Road, Chennai - 824586"
+    },
+    "category": "services",
+    "items": [
+      "998311",
+      "998314",
+      "997212"
+    ],
+    "base_prices": {
+      "998311": "120478.30",
+      "998314": "3119.57",
+      "997212": "162327.01"
+    },
+    "invoice_prefix": "KSX",
+    "number_style": 1,
+    "layout_id": "L17"
+  },
+  {
+    "id": "S14",
+    "party": {
+      "name": "Kaul Solutions Pvt Ltd",
+      "gstin": "32RRJCK5897H1ZN",
+      "state_code": "32",
+      "address": "No. 208, Ring Road, Kochi - 938742"
+    },
+    "category": "services",
+    "items": [
+      "998311",
+      "998314"
+    ],
+    "base_prices": {
+      "998311": "179247.84",
+      "998314": "1257.01"
+    },
+    "invoice_prefix": "KSP",
+    "number_style": 2,
+    "layout_id": "L18"
+  },
+  {
+    "id": "S15",
+    "party": {
+      "name": "Tiwari Solutions Pvt Ltd",
+      "gstin": "29FXJCT8826M1ZZ",
+      "state_code": "29",
+      "address": "No. 222, Industrial Estate, Mysuru - 392136"
+    },
+    "category": "services",
+    "items": [
+      "998314",
+      "998311",
+      "997212"
+    ],
+    "base_prices": {
+      "998314": "3423.84",
+      "998311": "73846.87",
+      "997212": "174711.17"
+    },
+    "invoice_prefix": "TSP",
+    "number_style": 3,
+    "layout_id": "L19"
+  },
+  {
+    "id": "S16",
+    "party": {
+      "name": "Bala Traders Pvt Ltd",
+      "gstin": "36CLSCB3653S1Z1",
+      "state_code": "36",
+      "address": "No. 12, Gandhi Nagar, Hyderabad - 367095"
+    },
+    "category": "office",
+    "items": [
+      "0902",
+      "9403"
+    ],
+    "base_prices": {
+      "0902": "300.68",
+      "9403": "14106.90"
+    },
+    "invoice_prefix": "BTP",
+    "number_style": 1,
+    "layout_id": "L02"
+  },
+  {
+    "id": "S17",
+    "party": {
+      "name": "Issac Agencies Pvt Ltd",
+      "gstin": "32NRICI6516M1Z1",
+      "state_code": "32",
+      "address": "No. 146, MG Road, Kochi - 745414"
+    },
+    "category": "office",
+    "items": [
+      "0902",
+      "8415",
+      "9403",
+      "3923"
+    ],
+    "base_prices": {
+      "0902": "462.43",
+      "8415": "50843.13",
+      "9403": "6646.50",
+      "3923": "147.26"
+    },
+    "invoice_prefix": "IAP",
+    "number_style": 2,
+    "layout_id": "L14"
+  },
+  {
+    "id": "S18",
+    "party": {
+      "name": "Saini Associates Pvt Ltd",
+      "gstin": "07HRQCS0923Z1Z1",
+      "state_code": "07",
+      "address": "No. 7, Main Road, New Delhi - 254511"
+    },
+    "category": "services",
+    "items": [
+      "997212",
+      "998314",
+      "998311"
+    ],
+    "base_prices": {
+      "997212": "91416.93",
+      "998314": "2292.81",
+      "998311": "173704.10"
+    },
+    "invoice_prefix": "SAP",
+    "number_style": 0,
+    "layout_id": "L10"
+  },
+  {
+    "id": "S19",
+    "party": {
+      "name": "Kannan Associates",
+      "gstin": "06DRXFK8872Z1ZE",
+      "state_code": "06",
+      "address": "No. 143, Station Road, Faridabad - 152657"
+    },
+    "category": "services",
+    "items": [
+      "998311",
+      "997212",
+      "998314"
+    ],
+    "base_prices": {
+      "998311": "185557.25",
+      "997212": "65485.31",
+      "998314": "1506.68"
+    },
+    "invoice_prefix": "KAX",
+    "number_style": 3,
+    "layout_id": "L11"
+  },
+  {
+    "id": "S20",
+    "party": {
+      "name": "Sen Agencies",
+      "gstin": "19GGQPS7562C1ZN",
+      "state_code": "19",
+      "address": "No. 70, Nehru Street, Howrah - 345884"
+    },
+    "category": "office",
+    "items": [
+      "8415",
+      "9403",
+      "3923",
+      "0902"
+    ],
+    "base_prices": {
+      "8415": "37992.74",
+      "9403": "9481.83",
+      "3923": "124.28",
+      "0902": "392.50"
+    },
+    "invoice_prefix": "SAX",
+    "number_style": 1,
+    "layout_id": "L04"
+  },
+  {
+    "id": "S21",
+    "party": {
+      "name": "Mall Infotech Pvt Ltd",
+      "gstin": "32VKUCM9085P1Z7",
+      "state_code": "32",
+      "address": "No. 77, Gandhi Nagar, Kochi - 468845"
+    },
+    "category": "it_hardware",
+    "items": [
+      "998713",
+      "8443",
+      "8471",
+      "8504"
+    ],
+    "base_prices": {
+      "998713": "34870.68",
+      "8443": "38696.05",
+      "8471": "58046.17",
+      "8504": "19697.83"
+    },
+    "invoice_prefix": "MIP",
+    "number_style": 1,
+    "layout_id": "L02"
+  },
+  {
+    "id": "S22",
+    "party": {
+      "name": "Ahuja Solutions Pvt Ltd",
+      "gstin": "09RUSCA8995M1ZR",
+      "state_code": "09",
+      "address": "No. 170, Main Road, Kanpur - 691807"
+    },
+    "category": "services",
+    "items": [
+      "998311",
+      "997212"
+    ],
+    "base_prices": {
+      "998311": "39690.81",
+      "997212": "130008.68"
+    },
+    "invoice_prefix": "ASP",
+    "number_style": 3,
+    "layout_id": "L04"
+  },
+  {
+    "id": "S23",
+    "party": {
+      "name": "Dutta Infotech Pvt Ltd",
+      "gstin": "32IWHCD9484X1ZZ",
+      "state_code": "32",
+      "address": "No. 58, Industrial Estate, Kochi - 466960"
+    },
+    "category": "it_hardware",
+    "items": [
+      "998713",
+      "8443"
+    ],
+    "base_prices": {
+      "998713": "32343.16",
+      "8443": "30249.13"
+    },
+    "invoice_prefix": "DIP",
+    "number_style": 0,
+    "layout_id": "L08"
+  },
+  {
+    "id": "S24",
+    "party": {
+      "name": "Sami Computers",
+      "gstin": "06ROFFS6716X1ZX",
+      "state_code": "06",
+      "address": "No. 210, Ring Road, Gurugram - 915573"
+    },
+    "category": "it_hardware",
+    "items": [
+      "8443",
+      "998713"
+    ],
+    "base_prices": {
+      "8443": "39012.18",
+      "998713": "8783.46"
+    },
+    "invoice_prefix": "SCX",
+    "number_style": 0,
+    "layout_id": "L03"
+  },
+  {
+    "id": "S25",
+    "party": {
+      "name": "Oak Agencies Pvt Ltd",
+      "gstin": "07SHRCO8750R1ZD",
+      "state_code": "07",
+      "address": "No. 95, Industrial Estate, New Delhi - 793655"
+    },
+    "category": "office",
+    "items": [
+      "3923",
+      "9403"
+    ],
+    "base_prices": {
+      "3923": "241.91",
+      "9403": "7094.77"
+    },
+    "invoice_prefix": "OAP",
+    "number_style": 3,
+    "layout_id": "L14"
+  },
+  {
+    "id": "S26",
+    "party": {
+      "name": "Mall Consulting Pvt Ltd",
+      "gstin": "32ENQCM6974X1Z6",
+      "state_code": "32",
+      "address": "No. 219, Station Road, Thiruvananthapuram - 437960"
+    },
+    "category": "services",
+    "items": [
+      "997212",
+      "998314",
+      "998311"
+    ],
+    "base_prices": {
+      "997212": "214453.51",
+      "998314": "1399.32",
+      "998311": "179285.46"
+    },
+    "invoice_prefix": "MCP",
+    "number_style": 1,
+    "layout_id": "L10"
+  },
+  {
+    "id": "S27",
+    "party": {
+      "name": "Dugal Associates Pvt Ltd",
+      "gstin": "09JGHCD5855G1ZS",
+      "state_code": "09",
+      "address": "No. 185, Gandhi Nagar, Noida - 353080"
+    },
+    "category": "services",
+    "items": [
+      "998314",
+      "998311",
+      "997212"
+    ],
+    "base_prices": {
+      "998314": "2323.73",
+      "998311": "157678.81",
+      "997212": "185027.96"
+    },
+    "invoice_prefix": "DAP",
+    "number_style": 3,
+    "layout_id": "L07"
+  },
+  {
+    "id": "S28",
+    "party": {
+      "name": "Kale Consulting Pvt Ltd",
+      "gstin": "07RJOCK3953O1ZR",
+      "state_code": "07",
+      "address": "No. 65, Station Road, New Delhi - 421517"
+    },
+    "category": "services",
+    "items": [
+      "997212",
+      "998314",
+      "998311"
+    ],
+    "base_prices": {
+      "997212": "65337.74",
+      "998314": "1642.94",
+      "998311": "45922.08"
+    },
+    "invoice_prefix": "KCP",
+    "number_style": 1,
+    "layout_id": "L12"
+  },
+  {
+    "id": "S29",
+    "party": {
+      "name": "Nayar Computers",
+      "gstin": "36FEAPN5295W1ZA",
+      "state_code": "36",
+      "address": "No. 223, Market Road, Hyderabad - 768854"
+    },
+    "category": "it_hardware",
+    "items": [
+      "8443",
+      "998713"
+    ],
+    "base_prices": {
+      "8443": "14872.45",
+      "998713": "5429.29"
+    },
+    "invoice_prefix": "NCX",
+    "number_style": 2,
+    "layout_id": "L09"
+  },
+  {
+    "id": "S30",
+    "party": {
+      "name": "Chaudry Associates Pvt Ltd",
+      "gstin": "27CBMCC5618J1Z7",
+      "state_code": "27",
+      "address": "No. 31, Phase II, Mumbai - 360247"
+    },
+    "category": "services",
+    "items": [
+      "998311",
+      "997212"
+    ],
+    "base_prices": {
+      "998311": "158777.60",
+      "997212": "167326.71"
+    },
+    "invoice_prefix": "CAP",
+    "number_style": 1,
+    "layout_id": "L01"
+  }
+]

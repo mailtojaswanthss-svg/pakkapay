@@ -1,0 +1,1834 @@
+[
+  {
+    "id": "INV000001",
+    "number": "CTP00002",
+    "date": "2025-05-24",
+    "supplier_id": "S01",
+    "supplier": {
+      "name": "Choudhury Technologies Pvt Ltd",
+      "gstin": "06IEYCC3008T1ZF",
+      "state_code": "06",
+      "address": "No. 12, Market Road, Faridabad - 946335"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00001",
+    "lines": [
+      {
+        "description": "Desktop computer",
+        "hsn_sac": "8471",
+        "quantity": "7",
+        "unit": "Nos",
+        "unit_price": "63320.11",
+        "tax_rate": "18",
+        "amount": "443240.77"
+      },
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "37909.44",
+        "tax_rate": "18",
+        "amount": "37909.44"
+      },
+      {
+        "description": "Multifunction printer",
+        "hsn_sac": "8443",
+        "quantity": "1",
+        "unit": "Nos",
+        "unit_price": "22609.31",
+        "tax_rate": "18",
+        "amount": "22609.31"
+      }
+    ],
+    "subtotal": "503759.52",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "90676.71",
+    "round_off": "-0.23",
+    "total": "594436"
+  },
+  {
+    "id": "INV000002",
+    "number": "CTP00006",
+    "date": "2025-06-26",
+    "supplier_id": "S01",
+    "supplier": {
+      "name": "Choudhury Technologies Pvt Ltd",
+      "gstin": "06IEYCC3008T1ZF",
+      "state_code": "06",
+      "address": "No. 12, Market Road, Faridabad - 946335"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00002",
+    "lines": [
+      {
+        "description": "Desktop computer",
+        "hsn_sac": "8471",
+        "quantity": "10",
+        "unit": "Nos",
+        "unit_price": "63541.88",
+        "tax_rate": "18",
+        "amount": "635418.80"
+      },
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "2",
+        "unit": "Nos",
+        "unit_price": "23030.57",
+        "tax_rate": "18",
+        "amount": "46061.14"
+      }
+    ],
+    "subtotal": "681479.94",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "122666.39",
+    "round_off": "-0.33",
+    "total": "804146"
+  },
+  {
+    "id": "INV000003",
+    "number": "CTP00009",
+    "date": "2025-09-07",
+    "supplier_id": "S01",
+    "supplier": {
+      "name": "Choudhury Technologies Pvt Ltd",
+      "gstin": "06IEYCC3008T1ZF",
+      "state_code": "06",
+      "address": "No. 12, Market Road, Faridabad - 946335"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00003",
+    "lines": [
+      {
+        "description": "Desktop computer",
+        "hsn_sac": "8471",
+        "quantity": "7",
+        "unit": "Nos",
+        "unit_price": "64934.09",
+        "tax_rate": "18",
+        "amount": "454538.63"
+      }
+    ],
+    "subtotal": "454538.63",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "81816.95",
+    "round_off": "0.42",
+    "total": "536356"
+  },
+  {
+    "id": "INV000004",
+    "number": "MSX00004",
+    "date": "2025-08-11",
+    "supplier_id": "S03",
+    "supplier": {
+      "name": "Maharaj Systems",
+      "gstin": "33GFYFM8363U1ZG",
+      "state_code": "33",
+      "address": "No. 68, Ring Road, Coimbatore - 249811"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00004",
+    "lines": [
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "4",
+        "unit": "Nos",
+        "unit_price": "29205.82",
+        "tax_rate": "18",
+        "amount": "116823.28"
+      }
+    ],
+    "subtotal": "116823.28",
+    "cgst": "10514.10",
+    "sgst": "10514.10",
+    "igst": "0.00",
+    "round_off": "-0.48",
+    "total": "137851"
+  },
+  {
+    "id": "INV000005",
+    "number": "KAP00001",
+    "date": "2026-07-15",
+    "supplier_id": "S04",
+    "supplier": {
+      "name": "Konda Associates Pvt Ltd",
+      "gstin": "27DERCK5354I1ZO",
+      "state_code": "27",
+      "address": "No. 175, Industrial Estate, Nagpur - 112038"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00005",
+    "lines": [
+      {
+        "description": "Office space rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "156752.89",
+        "tax_rate": "18",
+        "amount": "156752.89"
+      },
+      {
+        "description": "Process advisory services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "73584.19",
+        "tax_rate": "18",
+        "amount": "73584.19"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "121",
+        "unit": "Hrs",
+        "unit_price": "2777.55",
+        "tax_rate": "18",
+        "amount": "336083.55"
+      }
+    ],
+    "subtotal": "566420.63",
+    "cgst": "50977.86",
+    "sgst": "50977.86",
+    "igst": "0.00",
+    "round_off": "-0.35",
+    "total": "668376"
+  },
+  {
+    "id": "INV000006",
+    "number": "KIP/25-26/0002",
+    "date": "2025-07-18",
+    "supplier_id": "S05",
+    "supplier": {
+      "name": "Kapoor Industries Pvt Ltd",
+      "gstin": "09ZTNCK1685G1ZC",
+      "state_code": "09",
+      "address": "No. 196, Ring Road, Noida - 492077"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00006",
+    "lines": [
+      {
+        "description": "Plastic storage container",
+        "hsn_sac": "3923",
+        "quantity": "190",
+        "unit": "Nos",
+        "unit_price": "261.22",
+        "tax_rate": "18",
+        "amount": "49631.80"
+      },
+      {
+        "description": "Steel bolts M8 (box of 100)",
+        "hsn_sac": "7318",
+        "quantity": "14",
+        "unit": "Box",
+        "unit_price": "739.50",
+        "tax_rate": "18",
+        "amount": "10353.00"
+      }
+    ],
+    "subtotal": "59984.80",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "10797.26",
+    "round_off": "-0.06",
+    "total": "70782"
+  },
+  {
+    "id": "INV000007",
+    "number": "25-26/CAX/002",
+    "date": "2025-07-26",
+    "supplier_id": "S07",
+    "supplier": {
+      "name": "Chaudry Agencies",
+      "gstin": "32BAOPC5070C1Z7",
+      "state_code": "32",
+      "address": "No. 19, Phase II, Kochi - 446479"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00007",
+    "lines": [
+      {
+        "description": "Office chair",
+        "hsn_sac": "9403",
+        "quantity": "40",
+        "unit": "Nos",
+        "unit_price": "11230.88",
+        "tax_rate": "18",
+        "amount": "449235.20"
+      },
+      {
+        "description": "Split air conditioner 1.5 ton",
+        "hsn_sac": "8415",
+        "quantity": "6",
+        "unit": "Nos",
+        "unit_price": "36449.35",
+        "tax_rate": "28",
+        "amount": "218696.10"
+      }
+    ],
+    "subtotal": "667931.30",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "142097.24",
+    "round_off": "0.46",
+    "total": "810029"
+  },
+  {
+    "id": "INV000008",
+    "number": "26-27/CAX/002",
+    "date": "2026-09-05",
+    "supplier_id": "S07",
+    "supplier": {
+      "name": "Chaudry Agencies",
+      "gstin": "32BAOPC5070C1Z7",
+      "state_code": "32",
+      "address": "No. 19, Phase II, Kochi - 446479"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00008",
+    "lines": [
+      {
+        "description": "Plastic crate",
+        "hsn_sac": "3923",
+        "quantity": "339",
+        "unit": "Nos",
+        "unit_price": "126.54",
+        "tax_rate": "18",
+        "amount": "42897.06"
+      },
+      {
+        "description": "Green tea 500 g pack",
+        "hsn_sac": "0902",
+        "quantity": "45",
+        "unit": "Kg",
+        "unit_price": "378.85",
+        "tax_rate": "5",
+        "amount": "17048.25"
+      }
+    ],
+    "subtotal": "59945.31",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "8573.88",
+    "round_off": "-0.19",
+    "total": "68519"
+  },
+  {
+    "id": "INV000009",
+    "number": "26-27/CAX/004",
+    "date": "2026-09-26",
+    "supplier_id": "S07",
+    "supplier": {
+      "name": "Chaudry Agencies",
+      "gstin": "32BAOPC5070C1Z7",
+      "state_code": "32",
+      "address": "No. 19, Phase II, Kochi - 446479"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00009",
+    "lines": [
+      {
+        "description": "Plastic storage container",
+        "hsn_sac": "3923",
+        "quantity": "200",
+        "unit": "Nos",
+        "unit_price": "121.38",
+        "tax_rate": "18",
+        "amount": "24276.00"
+      },
+      {
+        "description": "Tea 1 kg pack",
+        "hsn_sac": "0902",
+        "quantity": "24",
+        "unit": "Kg",
+        "unit_price": "394.46",
+        "tax_rate": "5",
+        "amount": "9467.04"
+      }
+    ],
+    "subtotal": "33743.04",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "4843.03",
+    "round_off": "-0.07",
+    "total": "38586"
+  },
+  {
+    "id": "INV000010",
+    "number": "26-27/SAP/001",
+    "date": "2026-07-07",
+    "supplier_id": "S09",
+    "supplier": {
+      "name": "Sami Agencies Pvt Ltd",
+      "gstin": "29ZYWCS1424B1Z8",
+      "state_code": "29",
+      "address": "No. 1, Gandhi Nagar, Bengaluru - 497382"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00010",
+    "lines": [
+      {
+        "description": "Office desk",
+        "hsn_sac": "9403",
+        "quantity": "39",
+        "unit": "Nos",
+        "unit_price": "6016.97",
+        "tax_rate": "18",
+        "amount": "234661.83"
+      },
+      {
+        "description": "Tea 1 kg pack",
+        "hsn_sac": "0902",
+        "quantity": "33",
+        "unit": "Kg",
+        "unit_price": "470.63",
+        "tax_rate": "5",
+        "amount": "15530.79"
+      }
+    ],
+    "subtotal": "250192.62",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "43015.67",
+    "round_off": "-0.29",
+    "total": "293208"
+  },
+  {
+    "id": "INV000011",
+    "number": "BSP/25-26/0003",
+    "date": "2025-10-10",
+    "supplier_id": "S10",
+    "supplier": {
+      "name": "Balay Solutions Pvt Ltd",
+      "gstin": "07TBPCB5819C1Z2",
+      "state_code": "07",
+      "address": "No. 153, Industrial Estate, New Delhi - 171849"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00011",
+    "lines": [
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "172316.99",
+        "tax_rate": "18",
+        "amount": "172316.99"
+      }
+    ],
+    "subtotal": "172316.99",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "31017.06",
+    "round_off": "-0.05",
+    "total": "203334"
+  },
+  {
+    "id": "INV000012",
+    "number": "BIX00002",
+    "date": "2025-05-11",
+    "supplier_id": "S11",
+    "supplier": {
+      "name": "Balan Infotech",
+      "gstin": "24GKRPB2370O1ZQ",
+      "state_code": "24",
+      "address": "No. 26, Industrial Estate, Vadodara - 690341"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00012",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "9797.38",
+        "tax_rate": "18",
+        "amount": "9797.38"
+      },
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "3",
+        "unit": "Nos",
+        "unit_price": "25989.12",
+        "tax_rate": "18",
+        "amount": "77967.36"
+      },
+      {
+        "description": "UPS 1 kVA",
+        "hsn_sac": "8504",
+        "quantity": "6",
+        "unit": "Nos",
+        "unit_price": "15115.61",
+        "tax_rate": "18",
+        "amount": "90693.66"
+      }
+    ],
+    "subtotal": "178458.40",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "32122.51",
+    "round_off": "0.09",
+    "total": "210581"
+  },
+  {
+    "id": "INV000013",
+    "number": "BIX00006",
+    "date": "2025-09-24",
+    "supplier_id": "S11",
+    "supplier": {
+      "name": "Balan Infotech",
+      "gstin": "24GKRPB2370O1ZQ",
+      "state_code": "24",
+      "address": "No. 26, Industrial Estate, Vadodara - 690341"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": null,
+    "po_number": "PO/25/00013",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "10007.96",
+        "tax_rate": "18",
+        "amount": "10007.96"
+      },
+      {
+        "description": "Multifunction printer",
+        "hsn_sac": "8443",
+        "quantity": "2",
+        "unit": "Nos",
+        "unit_price": "27640.81",
+        "tax_rate": "18",
+        "amount": "55281.62"
+      },
+      {
+        "description": "Online UPS 3 kVA",
+        "hsn_sac": "8504",
+        "quantity": "9",
+        "unit": "Nos",
+        "unit_price": "13768.05",
+        "tax_rate": "18",
+        "amount": "123912.45"
+      }
+    ],
+    "subtotal": "189202.03",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "34056.37",
+    "round_off": "-0.40",
+    "total": "223258"
+  },
+  {
+    "id": "INV000014",
+    "number": "CHS00001",
+    "date": "2025-08-09",
+    "supplier_id": "S12",
+    "supplier": {
+      "name": "Chander Hardware Stores Pvt Ltd",
+      "gstin": "27ROYCC1828X1Z1",
+      "state_code": "27",
+      "address": "No. 70, MG Road, Nagpur - 262998"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00014",
+    "lines": [
+      {
+        "description": "Cement bag 50 kg",
+        "hsn_sac": "2523",
+        "quantity": "1",
+        "unit": "Bag",
+        "unit_price": "78125.00",
+        "tax_rate": "28",
+        "amount": "78125.00"
+      }
+    ],
+    "subtotal": "78125.00",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "21875.00",
+    "round_off": "0.00",
+    "total": "100000"
+  },
+  {
+    "id": "INV000015",
+    "number": "CHS00003",
+    "date": "2026-03-03",
+    "supplier_id": "S12",
+    "supplier": {
+      "name": "Chander Hardware Stores Pvt Ltd",
+      "gstin": "27ROYCC1828X1Z1",
+      "state_code": "27",
+      "address": "No. 70, MG Road, Nagpur - 262998"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00015",
+    "lines": [
+      {
+        "description": "Steel bolts M8 (box of 100)",
+        "hsn_sac": "7318",
+        "quantity": "69",
+        "unit": "Box",
+        "unit_price": "780.79",
+        "tax_rate": "18",
+        "amount": "53874.51"
+      }
+    ],
+    "subtotal": "53874.51",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "9697.41",
+    "round_off": "0.08",
+    "total": "63572"
+  },
+  {
+    "id": "INV000016",
+    "number": "CHS00004",
+    "date": "2026-09-22",
+    "supplier_id": "S12",
+    "supplier": {
+      "name": "Chander Hardware Stores Pvt Ltd",
+      "gstin": "27ROYCC1828X1Z1",
+      "state_code": "27",
+      "address": "No. 70, MG Road, Nagpur - 262998"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00016",
+    "lines": [
+      {
+        "description": "Plastic crate",
+        "hsn_sac": "3923",
+        "quantity": "434",
+        "unit": "Nos",
+        "unit_price": "1044.12",
+        "tax_rate": "18",
+        "amount": "453148.08"
+      },
+      {
+        "description": "Steel bolts M8 (box of 100)",
+        "hsn_sac": "7318",
+        "quantity": "97",
+        "unit": "Box",
+        "unit_price": "765.79",
+        "tax_rate": "18",
+        "amount": "74281.63"
+      },
+      {
+        "description": "Cement bag 50 kg",
+        "hsn_sac": "2523",
+        "quantity": "247",
+        "unit": "Bag",
+        "unit_price": "344.32",
+        "tax_rate": "18",
+        "amount": "85047.04"
+      }
+    ],
+    "subtotal": "612476.75",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "110245.82",
+    "round_off": "0.43",
+    "total": "722723"
+  },
+  {
+    "id": "INV000017",
+    "number": "INV-2526-0004",
+    "date": "2026-01-17",
+    "supplier_id": "S13",
+    "supplier": {
+      "name": "Kamdar Services",
+      "gstin": "33IDZFK1475D1ZR",
+      "state_code": "33",
+      "address": "No. 232, Ring Road, Chennai - 824586"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00017",
+    "lines": [
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "59",
+        "unit": "Hrs",
+        "unit_price": "3156.31",
+        "tax_rate": "18",
+        "amount": "186222.29"
+      }
+    ],
+    "subtotal": "186222.29",
+    "cgst": "16760.01",
+    "sgst": "16760.01",
+    "igst": "0.00",
+    "round_off": "-0.31",
+    "total": "219742"
+  },
+  {
+    "id": "INV000018",
+    "number": "KSP00004",
+    "date": "2026-08-26",
+    "supplier_id": "S14",
+    "supplier": {
+      "name": "Kaul Solutions Pvt Ltd",
+      "gstin": "32RRJCK5897H1ZN",
+      "state_code": "32",
+      "address": "No. 208, Ring Road, Kochi - 938742"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00018",
+    "lines": [
+      {
+        "description": "Process advisory services",
+        "hsn_sac": "998311",
+        "quantity": "5",
+        "unit": "Job",
+        "unit_price": "180176.91",
+        "tax_rate": "18",
+        "amount": "900884.55"
+      },
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "525",
+        "unit": "Hrs",
+        "unit_price": "1237.49",
+        "tax_rate": "18",
+        "amount": "649682.25"
+      }
+    ],
+    "subtotal": "1550566.80",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "279102.02",
+    "round_off": "0.18",
+    "total": "1829669"
+  },
+  {
+    "id": "INV000019",
+    "number": "SAP/25-26/0001",
+    "date": "2025-07-15",
+    "supplier_id": "S18",
+    "supplier": {
+      "name": "Saini Associates Pvt Ltd",
+      "gstin": "07HRQCS0923Z1Z1",
+      "state_code": "07",
+      "address": "No. 7, Main Road, New Delhi - 254511"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00019",
+    "lines": [
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "33",
+        "unit": "Hrs",
+        "unit_price": "2214.41",
+        "tax_rate": "18",
+        "amount": "73075.53"
+      }
+    ],
+    "subtotal": "73075.53",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "13153.60",
+    "round_off": "-0.13",
+    "total": "86229"
+  },
+  {
+    "id": "INV000020",
+    "number": "25-26/KAX/001",
+    "date": "2026-03-24",
+    "supplier_id": "S19",
+    "supplier": {
+      "name": "Kannan Associates",
+      "gstin": "06DRXFK8872Z1ZE",
+      "state_code": "06",
+      "address": "No. 143, Station Road, Faridabad - 152657"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00020",
+    "lines": [
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "108",
+        "unit": "Hrs",
+        "unit_price": "1523.66",
+        "tax_rate": "18",
+        "amount": "164555.28"
+      },
+      {
+        "description": "Office space rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "67388.62",
+        "tax_rate": "18",
+        "amount": "67388.62"
+      }
+    ],
+    "subtotal": "231943.90",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "41749.90",
+    "round_off": "0.20",
+    "total": "273694"
+  },
+  {
+    "id": "INV000021",
+    "number": "26-27/KAX/003",
+    "date": "2026-07-06",
+    "supplier_id": "S19",
+    "supplier": {
+      "name": "Kannan Associates",
+      "gstin": "06DRXFK8872Z1ZE",
+      "state_code": "06",
+      "address": "No. 143, Station Road, Faridabad - 152657"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00021",
+    "lines": [
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "65419.81",
+        "tax_rate": "18",
+        "amount": "65419.81"
+      }
+    ],
+    "subtotal": "65419.81",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "11775.57",
+    "round_off": "-0.38",
+    "total": "77195"
+  },
+  {
+    "id": "INV000022",
+    "number": "INV-2627-0004",
+    "date": "2026-04-25",
+    "supplier_id": "S20",
+    "supplier": {
+      "name": "Sen Agencies",
+      "gstin": "19GGQPS7562C1ZN",
+      "state_code": "19",
+      "address": "No. 70, Nehru Street, Howrah - 345884"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00022",
+    "lines": [
+      {
+        "description": "Window AC 1 ton",
+        "hsn_sac": "8415",
+        "quantity": "5",
+        "unit": "Nos",
+        "unit_price": "37912.23",
+        "tax_rate": "18",
+        "amount": "189561.15"
+      }
+    ],
+    "subtotal": "189561.15",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "34121.01",
+    "round_off": "-0.16",
+    "total": "223682"
+  },
+  {
+    "id": "INV000023",
+    "number": "INV-2627-0007",
+    "date": "2026-08-24",
+    "supplier_id": "S20",
+    "supplier": {
+      "name": "Sen Agencies",
+      "gstin": "19GGQPS7562C1ZN",
+      "state_code": "19",
+      "address": "No. 70, Nehru Street, Howrah - 345884"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00023",
+    "lines": [
+      {
+        "description": "Split air conditioner 1.5 ton",
+        "hsn_sac": "8415",
+        "quantity": "4",
+        "unit": "Nos",
+        "unit_price": "40154.78",
+        "tax_rate": "18",
+        "amount": "160619.12"
+      }
+    ],
+    "subtotal": "160619.12",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "28911.44",
+    "round_off": "0.44",
+    "total": "189531"
+  },
+  {
+    "id": "INV000024",
+    "number": "INV-2526-0004",
+    "date": "2025-06-04",
+    "supplier_id": "S21",
+    "supplier": {
+      "name": "Mall Infotech Pvt Ltd",
+      "gstin": "32VKUCM9085P1Z7",
+      "state_code": "32",
+      "address": "No. 77, Gandhi Nagar, Kochi - 468845"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00024",
+    "lines": [
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "5",
+        "unit": "Nos",
+        "unit_price": "38506.90",
+        "tax_rate": "18",
+        "amount": "192534.50"
+      }
+    ],
+    "subtotal": "192534.50",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "34656.21",
+    "round_off": "0.29",
+    "total": "227191"
+  },
+  {
+    "id": "INV000025",
+    "number": "INV-2526-0006",
+    "date": "2025-07-23",
+    "supplier_id": "S21",
+    "supplier": {
+      "name": "Mall Infotech Pvt Ltd",
+      "gstin": "32VKUCM9085P1Z7",
+      "state_code": "32",
+      "address": "No. 77, Gandhi Nagar, Kochi - 468845"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00025",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "34019.51",
+        "tax_rate": "18",
+        "amount": "34019.51"
+      }
+    ],
+    "subtotal": "34019.51",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "6123.51",
+    "round_off": "-0.02",
+    "total": "40143"
+  },
+  {
+    "id": "INV000026",
+    "number": "INV-2627-0001",
+    "date": "2026-07-13",
+    "supplier_id": "S21",
+    "supplier": {
+      "name": "Mall Infotech Pvt Ltd",
+      "gstin": "32VKUCM9085P1Z7",
+      "state_code": "32",
+      "address": "No. 77, Gandhi Nagar, Kochi - 468845"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00026",
+    "lines": [
+      {
+        "description": "Computer AMC services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "34104.22",
+        "tax_rate": "18",
+        "amount": "34104.22"
+      },
+      {
+        "description": "Laptop computer",
+        "hsn_sac": "8471",
+        "quantity": "6",
+        "unit": "Nos",
+        "unit_price": "59144.46",
+        "tax_rate": "18",
+        "amount": "354866.76"
+      }
+    ],
+    "subtotal": "388970.98",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "70014.78",
+    "round_off": "0.24",
+    "total": "458986"
+  },
+  {
+    "id": "INV000027",
+    "number": "25-26/ASP/003",
+    "date": "2025-07-16",
+    "supplier_id": "S22",
+    "supplier": {
+      "name": "Ahuja Solutions Pvt Ltd",
+      "gstin": "09RUSCA8995M1ZR",
+      "state_code": "09",
+      "address": "No. 170, Main Road, Kanpur - 691807"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00027",
+    "lines": [
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "132875.95",
+        "tax_rate": "18",
+        "amount": "132875.95"
+      },
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "38107.59",
+        "tax_rate": "18",
+        "amount": "38107.59"
+      }
+    ],
+    "subtotal": "170983.54",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "30777.04",
+    "round_off": "0.42",
+    "total": "201761"
+  },
+  {
+    "id": "INV000028",
+    "number": "DIP/25-26/0002",
+    "date": "2025-05-08",
+    "supplier_id": "S23",
+    "supplier": {
+      "name": "Dutta Infotech Pvt Ltd",
+      "gstin": "32IWHCD9484X1ZZ",
+      "state_code": "32",
+      "address": "No. 58, Industrial Estate, Kochi - 466960"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00028",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "32008.27",
+        "tax_rate": "18",
+        "amount": "32008.27"
+      }
+    ],
+    "subtotal": "32008.27",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "5761.49",
+    "round_off": "0.24",
+    "total": "37770"
+  },
+  {
+    "id": "INV000029",
+    "number": "DIP/25-26/0003",
+    "date": "2026-01-26",
+    "supplier_id": "S23",
+    "supplier": {
+      "name": "Dutta Infotech Pvt Ltd",
+      "gstin": "32IWHCD9484X1ZZ",
+      "state_code": "32",
+      "address": "No. 58, Industrial Estate, Kochi - 466960"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00029",
+    "lines": [
+      {
+        "description": "Multifunction printer",
+        "hsn_sac": "8443",
+        "quantity": "1",
+        "unit": "Nos",
+        "unit_price": "127118.64",
+        "tax_rate": "18",
+        "amount": "127118.64"
+      }
+    ],
+    "subtotal": "127118.64",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "22881.36",
+    "round_off": "0.00",
+    "total": "150000"
+  },
+  {
+    "id": "INV000030",
+    "number": "DIP/26-27/0003",
+    "date": "2026-07-13",
+    "supplier_id": "S23",
+    "supplier": {
+      "name": "Dutta Infotech Pvt Ltd",
+      "gstin": "32IWHCD9484X1ZZ",
+      "state_code": "32",
+      "address": "No. 58, Industrial Estate, Kochi - 466960"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00030",
+    "lines": [
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "4",
+        "unit": "Nos",
+        "unit_price": "30861.84",
+        "tax_rate": "18",
+        "amount": "123447.36"
+      },
+      {
+        "description": "Computer AMC services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "33502.31",
+        "tax_rate": "18",
+        "amount": "33502.31"
+      }
+    ],
+    "subtotal": "156949.67",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "28250.94",
+    "round_off": "0.39",
+    "total": "185201"
+  },
+  {
+    "id": "INV000031",
+    "number": "SCX/25-26/0001",
+    "date": "2025-07-15",
+    "supplier_id": "S24",
+    "supplier": {
+      "name": "Sami Computers",
+      "gstin": "06ROFFS6716X1ZX",
+      "state_code": "06",
+      "address": "No. 210, Ring Road, Gurugram - 915573"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00031",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "8953.77",
+        "tax_rate": "18",
+        "amount": "8953.77"
+      },
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "3",
+        "unit": "Nos",
+        "unit_price": "38609.67",
+        "tax_rate": "18",
+        "amount": "115829.01"
+      }
+    ],
+    "subtotal": "124782.78",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "22460.90",
+    "round_off": "0.32",
+    "total": "147244"
+  },
+  {
+    "id": "INV000032",
+    "number": "26-27/OAP/003",
+    "date": "2026-06-20",
+    "supplier_id": "S25",
+    "supplier": {
+      "name": "Oak Agencies Pvt Ltd",
+      "gstin": "07SHRCO8750R1ZD",
+      "state_code": "07",
+      "address": "No. 95, Industrial Estate, New Delhi - 793655"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00032",
+    "lines": [
+      {
+        "description": "Plastic crate",
+        "hsn_sac": "3923",
+        "quantity": "346",
+        "unit": "Nos",
+        "unit_price": "235.63",
+        "tax_rate": "18",
+        "amount": "81527.98"
+      }
+    ],
+    "subtotal": "81527.98",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "14675.04",
+    "round_off": "-0.02",
+    "total": "96203"
+  },
+  {
+    "id": "INV000033",
+    "number": "INV-2627-0002",
+    "date": "2026-04-08",
+    "supplier_id": "S26",
+    "supplier": {
+      "name": "Mall Consulting Pvt Ltd",
+      "gstin": "32ENQCM6974X1Z6",
+      "state_code": "32",
+      "address": "No. 219, Station Road, Thiruvananthapuram - 437960"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00033",
+    "lines": [
+      {
+        "description": "Process advisory services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "182054.35",
+        "tax_rate": "18",
+        "amount": "182054.35"
+      },
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "155",
+        "unit": "Hrs",
+        "unit_price": "1421.27",
+        "tax_rate": "18",
+        "amount": "220296.85"
+      },
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "218090.29",
+        "tax_rate": "18",
+        "amount": "218090.29"
+      }
+    ],
+    "subtotal": "620441.49",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "111679.47",
+    "round_off": "0.04",
+    "total": "732121"
+  },
+  {
+    "id": "INV000034",
+    "number": "INV-2627-0006",
+    "date": "2026-09-08",
+    "supplier_id": "S26",
+    "supplier": {
+      "name": "Mall Consulting Pvt Ltd",
+      "gstin": "32ENQCM6974X1Z6",
+      "state_code": "32",
+      "address": "No. 219, Station Road, Thiruvananthapuram - 437960"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00034",
+    "lines": [
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "73",
+        "unit": "Hrs",
+        "unit_price": "1404.22",
+        "tax_rate": "18",
+        "amount": "102508.06"
+      },
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "180480.24",
+        "tax_rate": "18",
+        "amount": "180480.24"
+      },
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "214091.54",
+        "tax_rate": "18",
+        "amount": "214091.54"
+      }
+    ],
+    "subtotal": "497079.84",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "89474.37",
+    "round_off": "-0.21",
+    "total": "586554"
+  },
+  {
+    "id": "INV000035",
+    "number": "25-26/DAP/002",
+    "date": "2025-12-23",
+    "supplier_id": "S27",
+    "supplier": {
+      "name": "Dugal Associates Pvt Ltd",
+      "gstin": "09JGHCD5855G1ZS",
+      "state_code": "09",
+      "address": "No. 185, Gandhi Nagar, Noida - 353080"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00035",
+    "lines": [
+      {
+        "description": "Management consulting services",
+        "hsn_sac": null,
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "158899.54",
+        "tax_rate": "18",
+        "amount": "158899.54"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "184",
+        "unit": "Hrs",
+        "unit_price": "2344.32",
+        "tax_rate": "18",
+        "amount": "431354.88"
+      },
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "200988.92",
+        "tax_rate": "18",
+        "amount": "200988.92"
+      }
+    ],
+    "subtotal": "791243.34",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "142423.80",
+    "round_off": "-0.14",
+    "total": "933667"
+  },
+  {
+    "id": "INV000036",
+    "number": "26-27/DAP/003",
+    "date": "2026-07-01",
+    "supplier_id": "S27",
+    "supplier": {
+      "name": "Dugal Associates Pvt Ltd",
+      "gstin": "09JGHCD5855G1ZS",
+      "state_code": "09",
+      "address": "No. 185, Gandhi Nagar, Noida - 353080"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/26/00036",
+    "lines": [
+      {
+        "description": "Office space rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "181729.01",
+        "tax_rate": "18",
+        "amount": "181729.01"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "136",
+        "unit": "Hrs",
+        "unit_price": "2446.74",
+        "tax_rate": "18",
+        "amount": "332756.64"
+      },
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "156896.79",
+        "tax_rate": "18",
+        "amount": "144740.91"
+      }
+    ],
+    "subtotal": "659226.56",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "118660.78",
+    "round_off": "-0.34",
+    "total": "777887"
+  },
+  {
+    "id": "INV000037",
+    "number": "INV-2627-0004",
+    "date": "2026-04-13",
+    "supplier_id": "S28",
+    "supplier": {
+      "name": "Kale Consulting Pvt Ltd",
+      "gstin": "07RJOCK3953O1ZR",
+      "state_code": "07",
+      "address": "No. 65, Station Road, New Delhi - 421517"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00037",
+    "lines": [
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "62839.65",
+        "tax_rate": "18",
+        "amount": "62839.65"
+      },
+      {
+        "description": "Process advisory services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "47228.99",
+        "tax_rate": "18",
+        "amount": "47228.99"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "125",
+        "unit": "Hrs",
+        "unit_price": "1673.31",
+        "tax_rate": "18",
+        "amount": "209163.75"
+      }
+    ],
+    "subtotal": "319232.39",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "57461.83",
+    "round_off": "-0.22",
+    "total": "376694"
+  },
+  {
+    "id": "INV000038",
+    "number": "NCX00003",
+    "date": "2026-09-12",
+    "supplier_id": "S29",
+    "supplier": {
+      "name": "Nayar Computers",
+      "gstin": "36FEAPN5295W1ZA",
+      "state_code": "36",
+      "address": "No. 223, Market Road, Hyderabad - 768854"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/26/00038",
+    "lines": [
+      {
+        "description": "Multifunction printer",
+        "hsn_sac": "8443",
+        "quantity": "5",
+        "unit": "Nos",
+        "unit_price": "15148.53",
+        "tax_rate": "18",
+        "amount": "75742.65"
+      }
+    ],
+    "subtotal": "75742.65",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "13633.68",
+    "round_off": "-0.33",
+    "total": "89376"
+  },
+  {
+    "id": "INV000039",
+    "number": "INV-2526-0002",
+    "date": "2025-05-27",
+    "supplier_id": "S30",
+    "supplier": {
+      "name": "Chaudry Associates Pvt Ltd",
+      "gstin": "27CBMCC5618J1Z7",
+      "state_code": "27",
+      "address": "No. 31, Phase II, Mumbai - 360247"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00039",
+    "lines": [
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "170617.59",
+        "tax_rate": "18",
+        "amount": "170617.59"
+      }
+    ],
+    "subtotal": "170617.59",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "30711.17",
+    "round_off": "0.24",
+    "total": "201329"
+  },
+  {
+    "id": "INV000040",
+    "number": "INV-2526-0004",
+    "date": "2025-08-06",
+    "supplier_id": "S30",
+    "supplier": {
+      "name": "Chaudry Associates Pvt Ltd",
+      "gstin": "27CBMCC5618J1Z7",
+      "state_code": "27",
+      "address": "No. 31, Phase II, Mumbai - 360247"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "33QAHCD2768C1ZG",
+      "state_code": "33",
+      "address": "No. 9, Main Road, Madurai - 542417"
+    },
+    "place_of_supply": "33",
+    "po_number": "PO/25/00040",
+    "lines": [
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "157420.16",
+        "tax_rate": "18",
+        "amount": "157420.16"
+      },
+      {
+        "description": "Office space rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "161779.67",
+        "tax_rate": "18",
+        "amount": "161779.67"
+      }
+    ],
+    "subtotal": "319199.83",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "57455.97",
+    "round_off": "0.20",
+    "total": "376656"
+  },
+  {
+    "id": "INV000041",
+    "number": "BIX00045",
+    "date": "2025-05-13",
+    "supplier_id": "S11",
+    "supplier": {
+      "name": "Balan Infotech",
+      "gstin": "24GKRPB2370O1ZQ",
+      "state_code": "24",
+      "address": "No. 26, Industrial Estate, Vadodara - 690341"
+    },
+    "buyer": {
+      "name": "Demo Buyer Industries Pvt Ltd",
+      "gstin": "29QAHCD2768C1Z5",
+      "state_code": "29",
+      "address": "No. 130, SIDCO Estate, Bengaluru - 343962"
+    },
+    "place_of_supply": "29",
+    "po_number": "PO/25/00012",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "9797.38",
+        "tax_rate": "18",
+        "amount": "9797.38"
+      },
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "3",
+        "unit": "Nos",
+        "unit_price": "25989.12",
+        "tax_rate": "18",
+        "amount": "77967.36"
+      },
+      {
+        "description": "UPS 1 kVA",
+        "hsn_sac": "8504",
+        "quantity": "6",
+        "unit": "Nos",
+        "unit_price": "15115.61",
+        "tax_rate": "18",
+        "amount": "90693.66"
+      }
+    ],
+    "subtotal": "178458.40",
+    "cgst": "0.00",
+    "sgst": "0.00",
+    "igst": "32122.51",
+    "round_off": "0.09",
+    "total": "210581"
+  }
+]

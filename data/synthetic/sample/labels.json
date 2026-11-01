@@ -1,0 +1,663 @@
+[
+  {
+    "invoice_id": "INV000001",
+    "supplier_id": "S01",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000001",
+    "true_payment_txn_ids": [
+      "TX000005"
+    ],
+    "layout_id": "L09",
+    "layout_heldout": false,
+    "file": "files/INV000001.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000002",
+    "supplier_id": "S01",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000002",
+    "true_payment_txn_ids": [
+      "TX000008"
+    ],
+    "layout_id": "L09",
+    "layout_heldout": false,
+    "file": "files/INV000002.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000003",
+    "supplier_id": "S01",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000003",
+    "true_payment_txn_ids": [
+      "TX000015"
+    ],
+    "layout_id": "L09",
+    "layout_heldout": false,
+    "file": "files/INV000003.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000004",
+    "supplier_id": "S03",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000004",
+    "true_payment_txn_ids": [],
+    "layout_id": "L00",
+    "layout_heldout": false,
+    "file": "files/INV000004.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000005",
+    "supplier_id": "S04",
+    "split": "train",
+    "errors": [
+      {
+        "code": "TAX_SPLIT_WRONG",
+        "kind": "hard",
+        "variant": "cgst_sgst_on_inter_state"
+      }
+    ],
+    "true_po_id": "PO000005",
+    "true_payment_txn_ids": [],
+    "layout_id": "L01",
+    "layout_heldout": false,
+    "file": "files/INV000005.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000006",
+    "supplier_id": "S05",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000006",
+    "true_payment_txn_ids": [
+      "TX000011"
+    ],
+    "layout_id": "L15",
+    "layout_heldout": false,
+    "file": "files/INV000006.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000007",
+    "supplier_id": "S07",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000007",
+    "true_payment_txn_ids": [],
+    "layout_id": "L13",
+    "layout_heldout": false,
+    "file": "files/INV000007.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000008",
+    "supplier_id": "S07",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000008",
+    "true_payment_txn_ids": [],
+    "layout_id": "L13",
+    "layout_heldout": false,
+    "file": "files/INV000008.jpg",
+    "file_type": "image",
+    "noise": "heavy"
+  },
+  {
+    "invoice_id": "INV000009",
+    "supplier_id": "S07",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000009",
+    "true_payment_txn_ids": [
+      "TX000035"
+    ],
+    "layout_id": "L13",
+    "layout_heldout": false,
+    "file": "files/INV000009.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000010",
+    "supplier_id": "S09",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000010",
+    "true_payment_txn_ids": [
+      "TX000028"
+    ],
+    "layout_id": "L15",
+    "layout_heldout": false,
+    "file": "files/INV000010.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000011",
+    "supplier_id": "S10",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000011",
+    "true_payment_txn_ids": [
+      "TX000017"
+    ],
+    "layout_id": "L16",
+    "layout_heldout": true,
+    "file": "files/INV000011.jpg",
+    "file_type": "image",
+    "noise": "heavy"
+  },
+  {
+    "invoice_id": "INV000012",
+    "supplier_id": "S11",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000012",
+    "true_payment_txn_ids": [
+      "TX000002"
+    ],
+    "layout_id": "L14",
+    "layout_heldout": false,
+    "file": "files/INV000012.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000013",
+    "supplier_id": "S11",
+    "split": "val",
+    "errors": [
+      {
+        "code": "FIELD_MISSING",
+        "kind": "hard",
+        "variant": "place_of_supply"
+      }
+    ],
+    "true_po_id": "PO000013",
+    "true_payment_txn_ids": [
+      "TX000016"
+    ],
+    "layout_id": "L14",
+    "layout_heldout": false,
+    "file": "files/INV000013.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000014",
+    "supplier_id": "S12",
+    "split": "train",
+    "errors": [
+      {
+        "code": "ROUND_TOTAL",
+        "kind": "soft",
+        "variant": "total=100000"
+      }
+    ],
+    "true_po_id": "PO000014",
+    "true_payment_txn_ids": [
+      "TX000014"
+    ],
+    "layout_id": "L02",
+    "layout_heldout": false,
+    "file": "files/INV000014.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000015",
+    "supplier_id": "S12",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000015",
+    "true_payment_txn_ids": [
+      "TX000020"
+    ],
+    "layout_id": "L02",
+    "layout_heldout": false,
+    "file": "files/INV000015.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000016",
+    "supplier_id": "S12",
+    "split": "train",
+    "errors": [
+      {
+        "code": "PRICE_ANOMALY",
+        "kind": "hard",
+        "variant": "x3.7"
+      }
+    ],
+    "true_po_id": "PO000016",
+    "true_payment_txn_ids": [
+      "TX000034"
+    ],
+    "layout_id": "L02",
+    "layout_heldout": false,
+    "file": "files/INV000016.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000017",
+    "supplier_id": "S13",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000017",
+    "true_payment_txn_ids": [
+      "TX000018"
+    ],
+    "layout_id": "L17",
+    "layout_heldout": true,
+    "file": "files/INV000017.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000018",
+    "supplier_id": "S14",
+    "split": "test",
+    "errors": [
+      {
+        "code": "NEW_SUPPLIER_LARGE",
+        "kind": "soft",
+        "variant": "x5"
+      }
+    ],
+    "true_po_id": "PO000018",
+    "true_payment_txn_ids": [],
+    "layout_id": "L18",
+    "layout_heldout": true,
+    "file": "files/INV000018.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000019",
+    "supplier_id": "S18",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000019",
+    "true_payment_txn_ids": [
+      "TX000009"
+    ],
+    "layout_id": "L10",
+    "layout_heldout": false,
+    "file": "files/INV000019.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000020",
+    "supplier_id": "S19",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000020",
+    "true_payment_txn_ids": [
+      "TX000021"
+    ],
+    "layout_id": "L11",
+    "layout_heldout": false,
+    "file": "files/INV000020.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000021",
+    "supplier_id": "S19",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000021",
+    "true_payment_txn_ids": [
+      "TX000027"
+    ],
+    "layout_id": "L11",
+    "layout_heldout": false,
+    "file": "files/INV000021.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000022",
+    "supplier_id": "S20",
+    "split": "train",
+    "errors": [
+      {
+        "code": "NEW_SUPPLIER_LARGE",
+        "kind": "soft",
+        "variant": "x5"
+      }
+    ],
+    "true_po_id": "PO000022",
+    "true_payment_txn_ids": [
+      "TX000024"
+    ],
+    "layout_id": "L04",
+    "layout_heldout": false,
+    "file": "files/INV000022.jpg",
+    "file_type": "image",
+    "noise": "heavy"
+  },
+  {
+    "invoice_id": "INV000023",
+    "supplier_id": "S20",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000023",
+    "true_payment_txn_ids": [
+      "TX000032"
+    ],
+    "layout_id": "L04",
+    "layout_heldout": false,
+    "file": "files/INV000023.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000024",
+    "supplier_id": "S21",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000024",
+    "true_payment_txn_ids": [
+      "TX000007"
+    ],
+    "layout_id": "L02",
+    "layout_heldout": false,
+    "file": "files/INV000024.jpg",
+    "file_type": "image",
+    "noise": "heavy"
+  },
+  {
+    "invoice_id": "INV000025",
+    "supplier_id": "S21",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000025",
+    "true_payment_txn_ids": [
+      "TX000012"
+    ],
+    "layout_id": "L02",
+    "layout_heldout": false,
+    "file": "files/INV000025.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000026",
+    "supplier_id": "S21",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000026",
+    "true_payment_txn_ids": [
+      "TX000029"
+    ],
+    "layout_id": "L02",
+    "layout_heldout": false,
+    "file": "files/INV000026.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000027",
+    "supplier_id": "S22",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000027",
+    "true_payment_txn_ids": [
+      "TX000010"
+    ],
+    "layout_id": "L04",
+    "layout_heldout": false,
+    "file": "files/INV000027.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000028",
+    "supplier_id": "S23",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000028",
+    "true_payment_txn_ids": [
+      "TX000001"
+    ],
+    "layout_id": "L08",
+    "layout_heldout": false,
+    "file": "files/INV000028.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000029",
+    "supplier_id": "S23",
+    "split": "train",
+    "errors": [
+      {
+        "code": "ROUND_TOTAL",
+        "kind": "soft",
+        "variant": "total=150000"
+      }
+    ],
+    "true_po_id": "PO000029",
+    "true_payment_txn_ids": [
+      "TX000019"
+    ],
+    "layout_id": "L08",
+    "layout_heldout": false,
+    "file": "files/INV000029.jpg",
+    "file_type": "image",
+    "noise": "heavy"
+  },
+  {
+    "invoice_id": "INV000030",
+    "supplier_id": "S23",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000030",
+    "true_payment_txn_ids": [
+      "TX000030",
+      "TX000031"
+    ],
+    "layout_id": "L08",
+    "layout_heldout": false,
+    "file": "files/INV000030.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000031",
+    "supplier_id": "S24",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000031",
+    "true_payment_txn_ids": [],
+    "layout_id": "L03",
+    "layout_heldout": false,
+    "file": "files/INV000031.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000032",
+    "supplier_id": "S25",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000032",
+    "true_payment_txn_ids": [
+      "TX000025"
+    ],
+    "layout_id": "L14",
+    "layout_heldout": false,
+    "file": "files/INV000032.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000033",
+    "supplier_id": "S26",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000033",
+    "true_payment_txn_ids": [
+      "TX000022"
+    ],
+    "layout_id": "L10",
+    "layout_heldout": false,
+    "file": "files/INV000033.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000034",
+    "supplier_id": "S26",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000034",
+    "true_payment_txn_ids": [
+      "TX000033"
+    ],
+    "layout_id": "L10",
+    "layout_heldout": false,
+    "file": "files/INV000034.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000035",
+    "supplier_id": "S27",
+    "split": "test",
+    "errors": [
+      {
+        "code": "FIELD_MISSING",
+        "kind": "hard",
+        "variant": "hsn_sac"
+      }
+    ],
+    "true_po_id": "PO000035",
+    "true_payment_txn_ids": [],
+    "layout_id": "L07",
+    "layout_heldout": false,
+    "file": "files/INV000035.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000036",
+    "supplier_id": "S27",
+    "split": "test",
+    "errors": [
+      {
+        "code": "TOTAL_MISMATCH",
+        "kind": "hard",
+        "variant": "line_amount"
+      }
+    ],
+    "true_po_id": "PO000036",
+    "true_payment_txn_ids": [
+      "TX000026"
+    ],
+    "layout_id": "L07",
+    "layout_heldout": false,
+    "file": "files/INV000036.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000037",
+    "supplier_id": "S28",
+    "split": "val",
+    "errors": [],
+    "true_po_id": "PO000037",
+    "true_payment_txn_ids": [
+      "TX000023"
+    ],
+    "layout_id": "L12",
+    "layout_heldout": false,
+    "file": "files/INV000037.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000038",
+    "supplier_id": "S29",
+    "split": "train",
+    "errors": [],
+    "true_po_id": "PO000038",
+    "true_payment_txn_ids": [],
+    "layout_id": "L09",
+    "layout_heldout": false,
+    "file": "files/INV000038.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000039",
+    "supplier_id": "S30",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000039",
+    "true_payment_txn_ids": [
+      "TX000006"
+    ],
+    "layout_id": "L01",
+    "layout_heldout": false,
+    "file": "files/INV000039.png",
+    "file_type": "image",
+    "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000040",
+    "supplier_id": "S30",
+    "split": "test",
+    "errors": [],
+    "true_po_id": "PO000040",
+    "true_payment_txn_ids": [
+      "TX000013"
+    ],
+    "layout_id": "L01",
+    "layout_heldout": false,
+    "file": "files/INV000040.pdf",
+    "file_type": "pdf_text",
+    "noise": null
+  },
+  {
+    "invoice_id": "INV000041",
+    "supplier_id": "S11",
+    "split": "train",
+    "errors": [
+      {
+        "code": "DUPLICATE",
+        "kind": "hard",
+        "variant": "same_items_new_number"
+      }
+    ],
+    "true_po_id": "PO000012",
+    "true_payment_txn_ids": [
+      "TX000003",
+      "TX000004"
+    ],
+    "layout_id": "L14",
+    "layout_heldout": false,
+    "file": "files/INV000041.png",
+    "file_type": "image",
+    "noise": "clean"
+  }
+]

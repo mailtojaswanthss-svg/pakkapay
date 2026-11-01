@@ -1,0 +1,58 @@
+[project]
+name = "invoiceguard"
+version = "0.1.0"
+description = "Checks synthetic Indian GST invoices before payment, explains findings, and leaves every decision to a human."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "pydantic>=2.9",
+    "sqlalchemy>=2.0",
+    "pyyaml>=6.0",
+    "faker>=30.0",
+    "reportlab>=4.2",
+    "pillow>=11.0",
+    "pypdfium2>=4.30",
+    "numpy>=2.0",
+    "typer>=0.12",
+]
+
+[project.scripts]
+invoiceguard = "invoiceguard.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.112",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "types-PyYAML",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/invoiceguard"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/invoiceguard/cli.py" = ["B008"]  # typer.Option in defaults is the typer idiom
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: renders files or runs OCR; skipped in quick runs (-m 'not slow')"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+# reportlab, pypdfium2 and parts of SQLAlchemy ship without full type hints
+disallow_untyped_calls = false
