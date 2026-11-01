@@ -251,3 +251,26 @@ def test_rendering_writes_pdfs_and_images(tmp_path: Path) -> None:
     for label in labels:
         assert (tmp_path / label["file"]).stat().st_size > 1000
     assert {entry["file_type"] for entry in labels} == {"pdf_text", "image"}
+
+
+@pytest.mark.slow
+def test_rendered_pdfs_print_every_value_in_full(tmp_path: Path) -> None:
+    """The printed invoice must match the ground truth: no cut-off text (a real bug once)."""
+    import pdfplumber
+
+    from invoiceguard.generator.layouts.render import format_amount
+
+    generate_dataset(seed=5, out_dir=tmp_path, n_invoices=60, render=True)
+    invoices = {i["id"]: Invoice.model_validate(i) for i in _read(tmp_path, "invoices.json")}
+    pdfs = [entry for entry in _read(tmp_path, "labels.json") if entry["file"].endswith(".pdf")]
+    assert pdfs
+    for entry in pdfs:
+        with pdfplumber.open(tmp_path / entry["file"]) as pdf:
+            text = " ".join((pdf.pages[0].extract_text() or "").split())
+        inv = invoices[entry["invoice_id"]]
+        for line in inv.lines:
+            assert line.description in text, (entry["invoice_id"], line.description)
+            assert any(format_amount(line.amount, grouping) in text for grouping in (True, False))
+            assert any(
+                format_amount(line.unit_price, grouping) in text for grouping in (True, False)
+            )

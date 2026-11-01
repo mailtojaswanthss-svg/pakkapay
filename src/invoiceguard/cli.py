@@ -60,6 +60,37 @@ def generate(
         )
 
 
+@app.command("extract")
+def extract_cmd(
+    file: Path = typer.Argument(..., exists=True, help="Invoice PDF or image"),
+    engine: str | None = typer.Option(
+        None, help="pdf_text | paddle | tesseract (default: by file type)"
+    ),
+) -> None:
+    """Extract one invoice and print the result as JSON."""
+    from invoiceguard.extraction.pipeline import extract
+
+    typer.echo(extract(file, engine).model_dump_json(indent=2))
+
+
+@app.command("eval-extraction")
+def eval_extraction(
+    data: Path = typer.Option(Path("data/synthetic/full"), help="Generated dataset folder"),
+    split: str = typer.Option("val", help="train | val | test | heldout_type"),
+    engines: str = typer.Option("pdf_text,paddle,tesseract", help="Comma-separated engines"),
+    limit: int | None = typer.Option(None, help="Max invoices per engine"),
+    out: Path = typer.Option(Path("docs/results"), help="Where to write the markdown report"),
+) -> None:
+    """Score extraction against ground truth and write docs/results/extraction_<split>.md."""
+    from invoiceguard.evaluation.extraction import evaluate, to_markdown
+
+    report = evaluate(data, split, [e.strip() for e in engines.split(",")], limit)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"extraction_{split}.md"
+    path.write_text(to_markdown(report), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {path}")
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),

@@ -13,6 +13,8 @@ PAGE_W, PAGE_H = A4
 MARGIN = 40
 CONTENT_W = PAGE_W - 2 * MARGIN
 BOLD = {"Helvetica": "Helvetica-Bold", "Times-Roman": "Times-Bold", "Courier": "Courier-Bold"}
+CELL_PAD = 3  # points between a cell border and its text
+MIN_FONT_SIZE = 5.0  # shrink long cell text down to this instead of cutting it
 SYNTHETIC_NOTICE = "Synthetic document generated for software testing. Not a real invoice."
 
 # key → (header, width in points or 0 for the flexible column, right-aligned?)
@@ -74,10 +76,14 @@ class _Writer:
             x -= width / 2
         self.c.drawString(x, y, s)
 
-    def fit(self, s: str, width: float) -> str:
-        while s and self.c.stringWidth(s, self.spec.font, self.size) > width - 4:
-            s = s[:-1]
-        return s
+    def fit_size(self, s: str, width: float, bold: bool = False) -> float:
+        """Font size at which `s` fits `width`. Text is never cut: the printed
+        invoice must always match the ground truth exactly."""
+        font = BOLD[self.spec.font] if bold else self.spec.font
+        size = float(self.size)
+        while size > MIN_FONT_SIZE and self.c.stringWidth(s, font, size) > width - 2 * CELL_PAD:
+            size -= 0.5
+        return size
 
 
 def render_invoice_pdf(
@@ -163,11 +169,12 @@ def render_invoice_pdf(
         x = MARGIN
         for key in spec.columns:
             right_aligned = COLUMNS[key][2]
-            value = w.fit(values[key], widths[key])
+            value = values[key]
+            size = w.fit_size(value, widths[key], bold)
             if right_aligned:
-                w.text(x + widths[key] - 3, y, value, bold=bold, align="right")
+                w.text(x + widths[key] - CELL_PAD, y, value, bold=bold, size=size, align="right")
             else:
-                w.text(x + 3, y, value, bold=bold)
+                w.text(x + CELL_PAD, y, value, bold=bold, size=size)
             if spec.border == "grid":
                 c.rect(x, y - 4, widths[key], row_h, stroke=1, fill=0)
             x += widths[key]
