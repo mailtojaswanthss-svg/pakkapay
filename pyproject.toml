@@ -14,6 +14,8 @@ dependencies = [
     "pypdfium2>=4.30",
     "numpy>=2.0",
     "typer>=0.12",
+    "pydantic-settings>=2.6",
+    "alembic>=1.14",
 ]
 
 [project.scripts]
@@ -27,7 +29,36 @@ dev = [
     "ruff>=0.7",
     "mypy>=1.13",
     "types-PyYAML",
+    "pre-commit>=4.0",
 ]
+# Extraction stack (multi-GB with GPU libraries). CI can skip it with --no-group ocr.
+ocr = [
+    "paddlepaddle-gpu==3.2.0",
+    "paddleocr>=3.2",
+    "pdfplumber>=0.11",
+    "pytesseract>=0.3.13",
+    "ollama>=0.5",
+    # On Windows the Paddle GPU wheel doesn't bundle CUDA; NVIDIA's pip wheels provide
+    # the DLLs inside the venv instead of a system-wide CUDA Toolkit install.
+    "nvidia-cuda-runtime-cu12~=12.6.0; sys_platform == 'win32'",
+    "nvidia-cublas-cu12~=12.6.0; sys_platform == 'win32'",
+    "nvidia-cudnn-cu12~=9.5; sys_platform == 'win32'",
+    "nvidia-cufft-cu12~=11.3.0; sys_platform == 'win32'",
+    "nvidia-curand-cu12~=10.3.7; sys_platform == 'win32'",
+    "nvidia-cusolver-cu12~=11.7.1; sys_platform == 'win32'",
+    "nvidia-cusparse-cu12~=12.5.4; sys_platform == 'win32'",
+]
+
+[tool.uv]
+default-groups = ["dev", "ocr"]
+
+[[tool.uv.index]]
+name = "paddle-cu126"
+url = "https://www.paddlepaddle.org.cn/packages/stable/cu126/"
+explicit = true
+
+[tool.uv.sources]
+paddlepaddle-gpu = { index = "paddle-cu126" }
 
 [build-system]
 requires = ["hatchling"]

@@ -6,8 +6,37 @@ from pathlib import Path
 import typer
 
 from invoiceguard.config import load_settings
+from invoiceguard.logging_setup import configure_logging
 
 app = typer.Typer(help="InvoiceGuard: GST invoice checks before payment.", no_args_is_help=True)
+
+STATUS_STYLE = {
+    "ok": ("OK  ", typer.colors.GREEN),
+    "warn": ("WARN", typer.colors.YELLOW),
+    "fail": ("FAIL", typer.colors.RED),
+}
+
+
+@app.callback()
+def main(verbose: bool = typer.Option(False, "--verbose", "-v", help="Debug logging")) -> None:
+    configure_logging(verbose)
+
+
+@app.command()
+def doctor(
+    quick: bool = typer.Option(False, help="Skip the slow PaddlePaddle GPU check"),
+) -> None:
+    """Check that this machine is ready: GPU, CUDA, OCR, Ollama models, config."""
+    from invoiceguard.doctor import run_checks
+
+    checks = run_checks(include_gpu_libs=not quick)
+    width = max(len(c.name) for c in checks)
+    for check in checks:
+        label, colour = STATUS_STYLE[check.status]
+        typer.secho(f"[{label}] ", fg=colour, nl=False)
+        typer.echo(f"{check.name:<{width}}  {check.detail}")
+    if any(c.status == "fail" for c in checks):
+        raise typer.Exit(code=1)
 
 
 @app.command()
@@ -20,7 +49,7 @@ def generate(
     """Generate the synthetic dataset."""
     from invoiceguard.generator.dataset import generate_dataset
 
-    seed = seed if seed is not None else load_settings()["generator"]["seed"]
+    seed = seed if seed is not None else load_settings().generator.seed
     out.mkdir(parents=True, exist_ok=True)
     summary = generate_dataset(seed, out, n_invoices=n_invoices, render=render)
     typer.echo(json.dumps(summary["counts"], indent=2))
@@ -31,18 +60,28 @@ def generate(
         )
 
 
+@app.command("migrate")
+def migrate(
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
+) -> None:
+    """Create or upgrade the database schema to the latest migration."""
+    from invoiceguard.db.migrate import upgrade_to_head
+
+    typer.echo(f"Database at {upgrade_to_head(db_url)} is up to date.")
+
+
 @app.command("load-db")
 def load_db(
     data: Path = typer.Option(Path("data/synthetic/full"), help="Generated dataset folder"),
-    db_url: str = typer.Option("sqlite:///invoiceguard.db", help="Database URL"),
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
 ) -> None:
-    """Load a generated dataset into the database."""
+    """Migrate the database, then load a generated dataset into it."""
     from invoiceguard.db.load import load_dataset
-    from invoiceguard.db.session import init_db, make_engine, make_session_factory
+    from invoiceguard.db.migrate import upgrade_to_head
+    from invoiceguard.db.session import make_engine, make_session_factory
 
-    engine = make_engine(db_url)
-    init_db(engine)
-    with make_session_factory(engine)() as session:
+    url = upgrade_to_head(db_url)
+    with make_session_factory(make_engine(url))() as session:
         typer.echo(json.dumps(load_dataset(session, data), indent=2))
 
 

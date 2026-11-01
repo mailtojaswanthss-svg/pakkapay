@@ -4,652 +4,676 @@
     "number": "PO/25/00001",
     "supplier_id": "S01",
     "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2025-05-12",
-    "valid_until": "2025-08-10",
+    "date": "2025-05-08",
+    "valid_until": "2025-08-06",
     "lines": [
       {
-        "description": "Desktop computer",
-        "hsn_sac": "8471",
-        "quantity": "7",
+        "description": "SMPS power supply",
+        "hsn_sac": "8504",
+        "quantity": "8",
         "unit": "Nos",
-        "unit_price": "63320.11"
-      },
-      {
-        "description": "Network maintenance services",
-        "hsn_sac": "998713",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "37909.44"
-      },
-      {
-        "description": "Multifunction printer",
-        "hsn_sac": "8443",
-        "quantity": "1",
-        "unit": "Nos",
-        "unit_price": "22609.31"
+        "unit_price": "21153.91"
       }
     ],
-    "total": "503759.52"
+    "total": "169231.28"
   },
   {
     "id": "PO000002",
     "number": "PO/25/00002",
     "supplier_id": "S01",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-05-30",
-    "valid_until": "2025-08-28",
+    "date": "2025-06-14",
+    "valid_until": "2025-09-12",
     "lines": [
       {
-        "description": "Desktop computer",
-        "hsn_sac": "8471",
-        "quantity": "10",
-        "unit": "Nos",
-        "unit_price": "63541.88"
-      },
-      {
-        "description": "Laser printer",
-        "hsn_sac": "8443",
+        "description": "Online UPS 3 kVA",
+        "hsn_sac": "8504",
         "quantity": "2",
         "unit": "Nos",
-        "unit_price": "23030.57"
+        "unit_price": "22037.70"
       }
     ],
-    "total": "681479.94"
+    "total": "44075.40"
   },
   {
     "id": "PO000003",
     "number": "PO/25/00003",
     "supplier_id": "S01",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-08-30",
-    "valid_until": "2025-11-28",
-    "lines": [
-      {
-        "description": "Desktop computer",
-        "hsn_sac": "8471",
-        "quantity": "7",
-        "unit": "Nos",
-        "unit_price": "64934.09"
-      }
-    ],
-    "total": "454538.63"
-  },
-  {
-    "id": "PO000004",
-    "number": "PO/25/00004",
-    "supplier_id": "S03",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-08-08",
-    "valid_until": "2025-11-06",
-    "lines": [
-      {
-        "description": "Laser printer",
-        "hsn_sac": "8443",
-        "quantity": "4",
-        "unit": "Nos",
-        "unit_price": "29205.82"
-      }
-    ],
-    "total": "116823.28"
-  },
-  {
-    "id": "PO000005",
-    "number": "PO/26/00005",
-    "supplier_id": "S04",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-06-15",
-    "valid_until": "2026-09-13",
-    "lines": [
-      {
-        "description": "Office space rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "156752.89"
-      },
-      {
-        "description": "Process advisory services",
-        "hsn_sac": "998311",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "73584.19"
-      },
-      {
-        "description": "Software development services",
-        "hsn_sac": "998314",
-        "quantity": "121",
-        "unit": "Hrs",
-        "unit_price": "2777.55"
-      }
-    ],
-    "total": "566420.63"
-  },
-  {
-    "id": "PO000006",
-    "number": "PO/25/00006",
-    "supplier_id": "S05",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-06-29",
-    "valid_until": "2025-09-27",
-    "lines": [
-      {
-        "description": "Plastic storage container",
-        "hsn_sac": "3923",
-        "quantity": "190",
-        "unit": "Nos",
-        "unit_price": "261.22"
-      },
-      {
-        "description": "Steel bolts M8 (box of 100)",
-        "hsn_sac": "7318",
-        "quantity": "14",
-        "unit": "Box",
-        "unit_price": "739.50"
-      }
-    ],
-    "total": "59984.80"
-  },
-  {
-    "id": "PO000007",
-    "number": "PO/25/00007",
-    "supplier_id": "S07",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2025-07-21",
-    "valid_until": "2025-10-19",
-    "lines": [
-      {
-        "description": "Office chair",
-        "hsn_sac": "9403",
-        "quantity": "40",
-        "unit": "Nos",
-        "unit_price": "11230.88"
-      },
-      {
-        "description": "Split air conditioner 1.5 ton",
-        "hsn_sac": "8415",
-        "quantity": "6",
-        "unit": "Nos",
-        "unit_price": "36449.35"
-      }
-    ],
-    "total": "667931.30"
-  },
-  {
-    "id": "PO000008",
-    "number": "PO/26/00008",
-    "supplier_id": "S07",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-08-23",
-    "valid_until": "2026-11-21",
-    "lines": [
-      {
-        "description": "Plastic crate",
-        "hsn_sac": "3923",
-        "quantity": "339",
-        "unit": "Nos",
-        "unit_price": "126.54"
-      },
-      {
-        "description": "Green tea 500 g pack",
-        "hsn_sac": "0902",
-        "quantity": "45",
-        "unit": "Kg",
-        "unit_price": "378.85"
-      }
-    ],
-    "total": "59945.31"
-  },
-  {
-    "id": "PO000009",
-    "number": "PO/26/00009",
-    "supplier_id": "S07",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-09-09",
-    "valid_until": "2026-12-08",
-    "lines": [
-      {
-        "description": "Plastic storage container",
-        "hsn_sac": "3923",
-        "quantity": "200",
-        "unit": "Nos",
-        "unit_price": "121.38"
-      },
-      {
-        "description": "Tea 1 kg pack",
-        "hsn_sac": "0902",
-        "quantity": "24",
-        "unit": "Kg",
-        "unit_price": "394.46"
-      }
-    ],
-    "total": "33743.04"
-  },
-  {
-    "id": "PO000010",
-    "number": "PO/26/00010",
-    "supplier_id": "S09",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-06-09",
-    "valid_until": "2026-09-07",
-    "lines": [
-      {
-        "description": "Office desk",
-        "hsn_sac": "9403",
-        "quantity": "39",
-        "unit": "Nos",
-        "unit_price": "6016.97"
-      },
-      {
-        "description": "Tea 1 kg pack",
-        "hsn_sac": "0902",
-        "quantity": "33",
-        "unit": "Kg",
-        "unit_price": "470.63"
-      }
-    ],
-    "total": "250192.62"
-  },
-  {
-    "id": "PO000011",
-    "number": "PO/25/00011",
-    "supplier_id": "S10",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-09-21",
-    "valid_until": "2025-12-20",
-    "lines": [
-      {
-        "description": "Warehouse rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "172316.99"
-      }
-    ],
-    "total": "172316.99"
-  },
-  {
-    "id": "PO000012",
-    "number": "PO/25/00012",
-    "supplier_id": "S11",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2025-05-05",
-    "valid_until": "2025-08-03",
-    "lines": [
-      {
-        "description": "Network maintenance services",
-        "hsn_sac": "998713",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "9797.38"
-      },
-      {
-        "description": "Laser printer",
-        "hsn_sac": "8443",
-        "quantity": "3",
-        "unit": "Nos",
-        "unit_price": "25989.12"
-      },
-      {
-        "description": "UPS 1 kVA",
-        "hsn_sac": "8504",
-        "quantity": "6",
-        "unit": "Nos",
-        "unit_price": "15115.61"
-      }
-    ],
-    "total": "178458.40"
-  },
-  {
-    "id": "PO000013",
-    "number": "PO/25/00013",
-    "supplier_id": "S11",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-09-09",
-    "valid_until": "2025-12-08",
-    "lines": [
-      {
-        "description": "Network maintenance services",
-        "hsn_sac": "998713",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "10007.96"
-      },
-      {
-        "description": "Multifunction printer",
-        "hsn_sac": "8443",
-        "quantity": "2",
-        "unit": "Nos",
-        "unit_price": "27640.81"
-      },
-      {
-        "description": "Online UPS 3 kVA",
-        "hsn_sac": "8504",
-        "quantity": "9",
-        "unit": "Nos",
-        "unit_price": "13768.05"
-      }
-    ],
-    "total": "189202.03"
-  },
-  {
-    "id": "PO000014",
-    "number": "PO/25/00014",
-    "supplier_id": "S12",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-07-31",
-    "valid_until": "2025-10-29",
-    "lines": [
-      {
-        "description": "Cement bag 50 kg",
-        "hsn_sac": "2523",
-        "quantity": "1",
-        "unit": "Bag",
-        "unit_price": "78125.00"
-      }
-    ],
-    "total": "78125.00"
-  },
-  {
-    "id": "PO000015",
-    "number": "PO/25/00015",
-    "supplier_id": "S12",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-02-04",
-    "valid_until": "2026-05-05",
-    "lines": [
-      {
-        "description": "Steel bolts M8 (box of 100)",
-        "hsn_sac": "7318",
-        "quantity": "69",
-        "unit": "Box",
-        "unit_price": "780.79"
-      }
-    ],
-    "total": "53874.51"
-  },
-  {
-    "id": "PO000016",
-    "number": "PO/26/00016",
-    "supplier_id": "S12",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-08-31",
-    "valid_until": "2026-11-29",
-    "lines": [
-      {
-        "description": "Plastic crate",
-        "hsn_sac": "3923",
-        "quantity": "434",
-        "unit": "Nos",
-        "unit_price": "1044.12"
-      },
-      {
-        "description": "Steel bolts M8 (box of 100)",
-        "hsn_sac": "7318",
-        "quantity": "97",
-        "unit": "Box",
-        "unit_price": "765.79"
-      },
-      {
-        "description": "Cement bag 50 kg",
-        "hsn_sac": "2523",
-        "quantity": "247",
-        "unit": "Bag",
-        "unit_price": "344.32"
-      }
-    ],
-    "total": "612476.75"
-  },
-  {
-    "id": "PO000017",
-    "number": "PO/25/00017",
-    "supplier_id": "S13",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-01-03",
-    "valid_until": "2026-04-03",
-    "lines": [
-      {
-        "description": "Web application development",
-        "hsn_sac": "998314",
-        "quantity": "59",
-        "unit": "Hrs",
-        "unit_price": "3156.31"
-      }
-    ],
-    "total": "186222.29"
-  },
-  {
-    "id": "PO000018",
-    "number": "PO/26/00018",
-    "supplier_id": "S14",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-08-06",
-    "valid_until": "2026-11-04",
-    "lines": [
-      {
-        "description": "Process advisory services",
-        "hsn_sac": "998311",
-        "quantity": "5",
-        "unit": "Job",
-        "unit_price": "180176.91"
-      },
-      {
-        "description": "Web application development",
-        "hsn_sac": "998314",
-        "quantity": "525",
-        "unit": "Hrs",
-        "unit_price": "1237.49"
-      }
-    ],
-    "total": "1550566.80"
-  },
-  {
-    "id": "PO000019",
-    "number": "PO/25/00019",
-    "supplier_id": "S18",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-07-05",
-    "valid_until": "2025-10-03",
-    "lines": [
-      {
-        "description": "Web application development",
-        "hsn_sac": "998314",
-        "quantity": "33",
-        "unit": "Hrs",
-        "unit_price": "2214.41"
-      }
-    ],
-    "total": "73075.53"
-  },
-  {
-    "id": "PO000020",
-    "number": "PO/25/00020",
-    "supplier_id": "S19",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-03-18",
-    "valid_until": "2026-06-16",
-    "lines": [
-      {
-        "description": "Software development services",
-        "hsn_sac": "998314",
-        "quantity": "108",
-        "unit": "Hrs",
-        "unit_price": "1523.66"
-      },
-      {
-        "description": "Office space rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "67388.62"
-      }
-    ],
-    "total": "231943.90"
-  },
-  {
-    "id": "PO000021",
-    "number": "PO/26/00021",
-    "supplier_id": "S19",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-06-09",
-    "valid_until": "2026-09-07",
-    "lines": [
-      {
-        "description": "Warehouse rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "65419.81"
-      }
-    ],
-    "total": "65419.81"
-  },
-  {
-    "id": "PO000022",
-    "number": "PO/25/00022",
-    "supplier_id": "S20",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-03-29",
-    "valid_until": "2026-06-27",
-    "lines": [
-      {
-        "description": "Window AC 1 ton",
-        "hsn_sac": "8415",
-        "quantity": "5",
-        "unit": "Nos",
-        "unit_price": "37912.23"
-      }
-    ],
-    "total": "189561.15"
-  },
-  {
-    "id": "PO000023",
-    "number": "PO/26/00023",
-    "supplier_id": "S20",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-08-01",
-    "valid_until": "2026-10-30",
-    "lines": [
-      {
-        "description": "Split air conditioner 1.5 ton",
-        "hsn_sac": "8415",
-        "quantity": "4",
-        "unit": "Nos",
-        "unit_price": "40154.78"
-      }
-    ],
-    "total": "160619.12"
-  },
-  {
-    "id": "PO000024",
-    "number": "PO/25/00024",
-    "supplier_id": "S21",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-05-21",
-    "valid_until": "2025-08-19",
-    "lines": [
-      {
-        "description": "Laser printer",
-        "hsn_sac": "8443",
-        "quantity": "5",
-        "unit": "Nos",
-        "unit_price": "38506.90"
-      }
-    ],
-    "total": "192534.50"
-  },
-  {
-    "id": "PO000025",
-    "number": "PO/25/00025",
-    "supplier_id": "S21",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-07-04",
-    "valid_until": "2025-10-02",
-    "lines": [
-      {
-        "description": "Network maintenance services",
-        "hsn_sac": "998713",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "34019.51"
-      }
-    ],
-    "total": "34019.51"
-  },
-  {
-    "id": "PO000026",
-    "number": "PO/26/00026",
-    "supplier_id": "S21",
-    "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-07-03",
-    "valid_until": "2026-10-01",
+    "date": "2025-08-11",
+    "valid_until": "2025-11-09",
     "lines": [
       {
         "description": "Computer AMC services",
         "hsn_sac": "998713",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "34104.22"
+        "unit_price": "8115.90"
       },
       {
-        "description": "Laptop computer",
-        "hsn_sac": "8471",
-        "quantity": "6",
+        "description": "Online UPS 3 kVA",
+        "hsn_sac": "8504",
+        "quantity": "4",
         "unit": "Nos",
-        "unit_price": "59144.46"
+        "unit_price": "22338.29"
       }
     ],
-    "total": "388970.98"
+    "total": "97469.06"
   },
   {
-    "id": "PO000027",
-    "number": "PO/25/00027",
-    "supplier_id": "S22",
+    "id": "PO000004",
+    "number": "PO/25/00004",
+    "supplier_id": "S03",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-06-21",
-    "valid_until": "2025-09-19",
+    "date": "2025-07-30",
+    "valid_until": "2025-10-28",
     "lines": [
       {
-        "description": "Warehouse rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "132875.95"
-      },
-      {
-        "description": "Management consulting services",
-        "hsn_sac": "998311",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "38107.59"
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "4",
+        "unit": "Nos",
+        "unit_price": "22342.96"
       }
     ],
-    "total": "170983.54"
+    "total": "89371.84"
   },
   {
-    "id": "PO000028",
-    "number": "PO/25/00028",
-    "supplier_id": "S23",
+    "id": "PO000005",
+    "number": "PO/25/00005",
+    "supplier_id": "S04",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-04-27",
-    "valid_until": "2025-07-26",
+    "date": "2025-11-10",
+    "valid_until": "2026-02-08",
     "lines": [
       {
         "description": "Network maintenance services",
         "hsn_sac": "998713",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "32008.27"
+        "unit_price": "18366.28"
+      },
+      {
+        "description": "SMPS power supply",
+        "hsn_sac": "8504",
+        "quantity": "7",
+        "unit": "Nos",
+        "unit_price": "25552.51"
+      },
+      {
+        "description": "Notebook PC",
+        "hsn_sac": "8471",
+        "quantity": "7",
+        "unit": "Nos",
+        "unit_price": "85762.69"
       }
     ],
-    "total": "32008.27"
+    "total": "797572.68"
   },
   {
-    "id": "PO000029",
-    "number": "PO/25/00029",
+    "id": "PO000006",
+    "number": "PO/25/00006",
+    "supplier_id": "S05",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-07-11",
+    "valid_until": "2025-10-09",
+    "lines": [
+      {
+        "description": "Steel bolts M8 (box of 100)",
+        "hsn_sac": "7318",
+        "quantity": "60",
+        "unit": "Box",
+        "unit_price": "687.48"
+      },
+      {
+        "description": "Cement bag 50 kg",
+        "hsn_sac": "2523",
+        "quantity": "144",
+        "unit": "Bag",
+        "unit_price": "327.92"
+      }
+    ],
+    "total": "88469.28"
+  },
+  {
+    "id": "PO000007",
+    "number": "PO/25/00007",
+    "supplier_id": "S07",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2025-06-01",
+    "valid_until": "2025-08-30",
+    "lines": [
+      {
+        "description": "Tea 1 kg pack",
+        "hsn_sac": "0902",
+        "quantity": "38",
+        "unit": "Kg",
+        "unit_price": "386.53"
+      }
+    ],
+    "total": "14688.14"
+  },
+  {
+    "id": "PO000008",
+    "number": "PO/26/00008",
+    "supplier_id": "S07",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-05-11",
+    "valid_until": "2026-08-09",
+    "lines": [
+      {
+        "description": "Office chair",
+        "hsn_sac": "9403",
+        "quantity": "11",
+        "unit": "Nos",
+        "unit_price": "10898.05"
+      },
+      {
+        "description": "Split air conditioner 1.5 ton",
+        "hsn_sac": "8415",
+        "quantity": "6",
+        "unit": "Nos",
+        "unit_price": "35925.16"
+      }
+    ],
+    "total": "335429.51"
+  },
+  {
+    "id": "PO000009",
+    "number": "PO/26/00009",
+    "supplier_id": "S07",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-09-02",
+    "valid_until": "2026-12-01",
+    "lines": [
+      {
+        "description": "Plastic crate",
+        "hsn_sac": "3923",
+        "quantity": "349",
+        "unit": "Nos",
+        "unit_price": "124.60"
+      },
+      {
+        "description": "Green tea 500 g pack",
+        "hsn_sac": "0902",
+        "quantity": "14",
+        "unit": "Kg",
+        "unit_price": "375.00"
+      }
+    ],
+    "total": "48735.40"
+  },
+  {
+    "id": "PO000010",
+    "number": "PO/25/00010",
+    "supplier_id": "S09",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-05-26",
+    "valid_until": "2025-08-24",
+    "lines": [
+      {
+        "description": "Window AC 1 ton",
+        "hsn_sac": "8415",
+        "quantity": "5",
+        "unit": "Nos",
+        "unit_price": "48036.86"
+      },
+      {
+        "description": "Office chair",
+        "hsn_sac": "9403",
+        "quantity": "5",
+        "unit": "Nos",
+        "unit_price": "6366.85"
+      }
+    ],
+    "total": "272018.55"
+  },
+  {
+    "id": "PO000011",
+    "number": "PO/25/00011",
+    "supplier_id": "S10",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-12-30",
+    "valid_until": "2026-03-30",
+    "lines": [
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "158",
+        "unit": "Hrs",
+        "unit_price": "1767.10"
+      }
+    ],
+    "total": "279201.80"
+  },
+  {
+    "id": "PO000012",
+    "number": "PO/25/00012",
+    "supplier_id": "S11",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-05-03",
+    "valid_until": "2025-08-01",
+    "lines": [
+      {
+        "description": "Network maintenance services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "9941.23"
+      },
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "1",
+        "unit": "Nos",
+        "unit_price": "26820.59"
+      }
+    ],
+    "total": "36761.82"
+  },
+  {
+    "id": "PO000013",
+    "number": "PO/26/00013",
+    "supplier_id": "S11",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-06-30",
+    "valid_until": "2026-09-28",
+    "lines": [
+      {
+        "description": "SMPS power supply",
+        "hsn_sac": "8504",
+        "quantity": "10",
+        "unit": "Nos",
+        "unit_price": "14048.10"
+      },
+      {
+        "description": "Computer AMC services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "9960.19"
+      }
+    ],
+    "total": "150441.19"
+  },
+  {
+    "id": "PO000014",
+    "number": "PO/25/00014",
+    "supplier_id": "S12",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-06-16",
+    "valid_until": "2025-09-14",
+    "lines": [
+      {
+        "description": "OPC 53 grade cement 50 kg",
+        "hsn_sac": "2523",
+        "quantity": "178",
+        "unit": "Bag",
+        "unit_price": "368.11"
+      },
+      {
+        "description": "Plastic crate",
+        "hsn_sac": "3923",
+        "quantity": "377",
+        "unit": "Nos",
+        "unit_price": "279.49"
+      },
+      {
+        "description": "Steel bolts M8 (box of 100)",
+        "hsn_sac": "7318",
+        "quantity": "44",
+        "unit": "Box",
+        "unit_price": "724.53"
+      }
+    ],
+    "total": "202770.63"
+  },
+  {
+    "id": "PO000015",
+    "number": "PO/25/00015",
+    "supplier_id": "S12",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2026-02-24",
+    "valid_until": "2026-05-25",
+    "lines": [
+      {
+        "description": "Plastic crate",
+        "hsn_sac": "3923",
+        "quantity": "363",
+        "unit": "Nos",
+        "unit_price": "269.88"
+      },
+      {
+        "description": "OPC 53 grade cement 50 kg",
+        "hsn_sac": "2523",
+        "quantity": "178",
+        "unit": "Bag",
+        "unit_price": "345.50"
+      }
+    ],
+    "total": "159465.44"
+  },
+  {
+    "id": "PO000016",
+    "number": "PO/26/00016",
+    "supplier_id": "S12",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2026-04-04",
+    "valid_until": "2026-07-03",
+    "lines": [
+      {
+        "description": "Plastic storage container",
+        "hsn_sac": "3923",
+        "quantity": "99",
+        "unit": "Nos",
+        "unit_price": "277.15"
+      },
+      {
+        "description": "Cement bag 50 kg",
+        "hsn_sac": "2523",
+        "quantity": "279",
+        "unit": "Bag",
+        "unit_price": "372.58"
+      }
+    ],
+    "total": "131387.67"
+  },
+  {
+    "id": "PO000017",
+    "number": "PO/26/00017",
+    "supplier_id": "S13",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2026-09-06",
+    "valid_until": "2026-12-05",
+    "lines": [
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "123727.88"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "194",
+        "unit": "Hrs",
+        "unit_price": "3198.18"
+      },
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "155033.08"
+      }
+    ],
+    "total": "899207.88"
+  },
+  {
+    "id": "PO000018",
+    "number": "PO/26/00018",
+    "supplier_id": "S14",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-06-27",
+    "valid_until": "2026-09-25",
+    "lines": [
+      {
+        "description": "Process advisory services",
+        "hsn_sac": "998311",
+        "quantity": "5",
+        "unit": "Job",
+        "unit_price": "175678.37"
+      },
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "915",
+        "unit": "Hrs",
+        "unit_price": "1320.86"
+      }
+    ],
+    "total": "2086978.75"
+  },
+  {
+    "id": "PO000019",
+    "number": "PO/26/00019",
+    "supplier_id": "S18",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-06-14",
+    "valid_until": "2026-09-12",
+    "lines": [
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "177526.37"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "174",
+        "unit": "Hrs",
+        "unit_price": "2179.92"
+      },
+      {
+        "description": "Office space rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "88794.73"
+      }
+    ],
+    "total": "645627.18"
+  },
+  {
+    "id": "PO000020",
+    "number": "PO/25/00020",
+    "supplier_id": "S19",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-06-11",
+    "valid_until": "2025-09-09",
+    "lines": [
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "186209.58"
+      },
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "68881.13"
+      },
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "138",
+        "unit": "Hrs",
+        "unit_price": "1437.47"
+      }
+    ],
+    "total": "453461.57"
+  },
+  {
+    "id": "PO000021",
+    "number": "PO/25/00021",
+    "supplier_id": "S19",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-08-15",
+    "valid_until": "2025-11-13",
+    "lines": [
+      {
+        "description": "Office space rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "63559.32"
+      }
+    ],
+    "total": "63559.32"
+  },
+  {
+    "id": "PO000022",
+    "number": "PO/25/00022",
+    "supplier_id": "S20",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-10-28",
+    "valid_until": "2026-01-26",
+    "lines": [
+      {
+        "description": "Office desk",
+        "hsn_sac": "9403",
+        "quantity": "210",
+        "unit": "Nos",
+        "unit_price": "9727.84"
+      },
+      {
+        "description": "Plastic storage container",
+        "hsn_sac": "3923",
+        "quantity": "1057",
+        "unit": "Nos",
+        "unit_price": "118.21"
+      }
+    ],
+    "total": "2167794.37"
+  },
+  {
+    "id": "PO000023",
+    "number": "PO/25/00023",
+    "supplier_id": "S20",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-10-19",
+    "valid_until": "2026-01-17",
+    "lines": [
+      {
+        "description": "Tea 1 kg pack",
+        "hsn_sac": "0902",
+        "quantity": "24",
+        "unit": "Kg",
+        "unit_price": "375.53"
+      },
+      {
+        "description": "Window AC 1 ton",
+        "hsn_sac": "8415",
+        "quantity": "1",
+        "unit": "Nos",
+        "unit_price": "38599.26"
+      },
+      {
+        "description": "Office chair",
+        "hsn_sac": "9403",
+        "quantity": "33",
+        "unit": "Nos",
+        "unit_price": "9627.32"
+      }
+    ],
+    "total": "365313.54"
+  },
+  {
+    "id": "PO000024",
+    "number": "PO/24/00024",
+    "supplier_id": "S21",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-03-29",
+    "valid_until": "2025-06-27",
+    "lines": [
+      {
+        "description": "Notebook PC",
+        "hsn_sac": "8471",
+        "quantity": "2",
+        "unit": "Nos",
+        "unit_price": "58153.28"
+      }
+    ],
+    "total": "116306.56"
+  },
+  {
+    "id": "PO000025",
+    "number": "PO/25/00025",
+    "supplier_id": "S21",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-11-24",
+    "valid_until": "2026-02-22",
+    "lines": [
+      {
+        "description": "Computer AMC services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "35954.75"
+      },
+      {
+        "description": "Laser printer",
+        "hsn_sac": "8443",
+        "quantity": "3",
+        "unit": "Nos",
+        "unit_price": "39577.75"
+      },
+      {
+        "description": "Laptop computer",
+        "hsn_sac": "8471",
+        "quantity": "6",
+        "unit": "Nos",
+        "unit_price": "57887.86"
+      }
+    ],
+    "total": "502015.16"
+  },
+  {
+    "id": "PO000026",
+    "number": "PO/26/00026",
+    "supplier_id": "S21",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-08-16",
+    "valid_until": "2026-11-14",
+    "lines": [
+      {
+        "description": "Computer AMC services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "34300.57"
+      }
+    ],
+    "total": "34300.57"
+  },
+  {
+    "id": "PO000027",
+    "number": "PO/26/00027",
+    "supplier_id": "S22",
+    "buyer_gstin": "29QAHCD2768C1Z5",
+    "date": "2026-07-16",
+    "valid_until": "2026-10-14",
+    "lines": [
+      {
+        "description": "Management consulting services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "40557.37"
+      },
+      {
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "132084.02"
+      }
+    ],
+    "total": "172641.39"
+  },
+  {
+    "id": "PO000028",
+    "number": "PO/25/00028",
     "supplier_id": "S23",
     "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-01-11",
-    "valid_until": "2026-04-11",
+    "date": "2025-12-01",
+    "valid_until": "2026-03-01",
     "lines": [
       {
         "description": "Multifunction printer",
@@ -662,12 +686,12 @@
     "total": "127118.64"
   },
   {
-    "id": "PO000030",
-    "number": "PO/26/00030",
+    "id": "PO000029",
+    "number": "PO/26/00029",
     "supplier_id": "S23",
     "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-06-30",
-    "valid_until": "2026-09-28",
+    "date": "2026-04-30",
+    "valid_until": "2026-07-29",
     "lines": [
       {
         "description": "Laser printer",
@@ -687,267 +711,264 @@
     "total": "156949.67"
   },
   {
-    "id": "PO000031",
-    "number": "PO/25/00031",
-    "supplier_id": "S24",
+    "id": "PO000030",
+    "number": "PO/26/00030",
+    "supplier_id": "S23",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-06-23",
-    "valid_until": "2025-09-21",
+    "date": "2026-07-07",
+    "valid_until": "2026-10-05",
     "lines": [
       {
-        "description": "Network maintenance services",
+        "description": "Multifunction printer",
+        "hsn_sac": "8443",
+        "quantity": "2",
+        "unit": "Nos",
+        "unit_price": "30835.64"
+      },
+      {
+        "description": "Computer AMC services",
         "hsn_sac": "998713",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "8953.77"
-      },
+        "unit_price": "32009.46"
+      }
+    ],
+    "total": "93680.74"
+  },
+  {
+    "id": "PO000031",
+    "number": "PO/26/00031",
+    "supplier_id": "S24",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2026-06-01",
+    "valid_until": "2026-08-30",
+    "lines": [
       {
-        "description": "Laser printer",
+        "description": "Multifunction printer",
         "hsn_sac": "8443",
         "quantity": "3",
         "unit": "Nos",
-        "unit_price": "38609.67"
+        "unit_price": "37999.93"
       }
     ],
-    "total": "124782.78"
+    "total": "113999.79"
   },
   {
     "id": "PO000032",
-    "number": "PO/26/00032",
+    "number": "PO/25/00032",
     "supplier_id": "S25",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-06-05",
-    "valid_until": "2026-09-03",
+    "date": "2025-09-07",
+    "valid_until": "2025-12-06",
     "lines": [
       {
-        "description": "Plastic crate",
+        "description": "PET jar 5 L",
         "hsn_sac": "3923",
-        "quantity": "346",
+        "quantity": "205",
         "unit": "Nos",
-        "unit_price": "235.63"
+        "unit_price": "253.40"
+      },
+      {
+        "description": "Office desk",
+        "hsn_sac": "9403",
+        "quantity": "38",
+        "unit": "Nos",
+        "unit_price": "7246.29"
       }
     ],
-    "total": "81527.98"
+    "total": "327306.02"
   },
   {
     "id": "PO000033",
     "number": "PO/25/00033",
     "supplier_id": "S26",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-03-25",
-    "valid_until": "2026-06-23",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-08-26",
+    "valid_until": "2025-11-24",
     "lines": [
       {
         "description": "Process advisory services",
         "hsn_sac": "998311",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "182054.35"
-      },
-      {
-        "description": "Web application development",
-        "hsn_sac": "998314",
-        "quantity": "155",
-        "unit": "Hrs",
-        "unit_price": "1421.27"
-      },
-      {
-        "description": "Warehouse rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "218090.29"
+        "unit_price": "182620.93"
       }
     ],
-    "total": "620441.49"
+    "total": "182620.93"
   },
   {
     "id": "PO000034",
     "number": "PO/26/00034",
     "supplier_id": "S26",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-08-28",
-    "valid_until": "2026-11-26",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2026-06-29",
+    "valid_until": "2026-09-27",
     "lines": [
       {
         "description": "Web application development",
         "hsn_sac": "998314",
-        "quantity": "73",
+        "quantity": "180",
         "unit": "Hrs",
-        "unit_price": "1404.22"
-      },
-      {
-        "description": "Management consulting services",
-        "hsn_sac": "998311",
-        "quantity": "1",
-        "unit": "Job",
-        "unit_price": "180480.24"
-      },
-      {
-        "description": "Warehouse rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "214091.54"
+        "unit_price": "1429.88"
       }
     ],
-    "total": "497079.84"
+    "total": "257378.40"
   },
   {
     "id": "PO000035",
     "number": "PO/25/00035",
     "supplier_id": "S27",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2025-12-03",
-    "valid_until": "2026-03-03",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-12-09",
+    "valid_until": "2026-03-09",
     "lines": [
       {
-        "description": "Management consulting services",
+        "description": "Process advisory services",
         "hsn_sac": "998311",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "158899.54"
-      },
-      {
-        "description": "Software development services",
-        "hsn_sac": "998314",
-        "quantity": "184",
-        "unit": "Hrs",
-        "unit_price": "2344.32"
+        "unit_price": "164323.28"
       },
       {
         "description": "Warehouse rent",
         "hsn_sac": "997212",
         "quantity": "1",
         "unit": "Month",
-        "unit_price": "200988.92"
+        "unit_price": "192596.79"
+      },
+      {
+        "description": "Web application development",
+        "hsn_sac": "998314",
+        "quantity": "180",
+        "unit": "Hrs",
+        "unit_price": "2391.48"
       }
     ],
-    "total": "791243.34"
+    "total": "787386.47"
   },
   {
     "id": "PO000036",
-    "number": "PO/26/00036",
+    "number": "PO/25/00036",
     "supplier_id": "S27",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-06-11",
-    "valid_until": "2026-09-09",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2025-12-15",
+    "valid_until": "2026-03-15",
     "lines": [
-      {
-        "description": "Office space rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "181729.01"
-      },
-      {
-        "description": "Software development services",
-        "hsn_sac": "998314",
-        "quantity": "136",
-        "unit": "Hrs",
-        "unit_price": "2446.74"
-      },
       {
         "description": "Management consulting services",
         "hsn_sac": "998311",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "156896.79"
+        "unit_price": "146176.72"
+      },
+      {
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "45",
+        "unit": "Hrs",
+        "unit_price": "2288.32"
       }
     ],
-    "total": "671382.44"
+    "total": "249151.12"
   },
   {
     "id": "PO000037",
-    "number": "PO/25/00037",
+    "number": "PO/26/00037",
     "supplier_id": "S28",
-    "buyer_gstin": "29QAHCD2768C1Z5",
-    "date": "2026-03-27",
-    "valid_until": "2026-06-25",
+    "buyer_gstin": "33QAHCD2768C1ZG",
+    "date": "2026-08-12",
+    "valid_until": "2026-11-10",
     "lines": [
       {
-        "description": "Warehouse rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "62839.65"
+        "description": "Software development services",
+        "hsn_sac": "998314",
+        "quantity": "26",
+        "unit": "Hrs",
+        "unit_price": "1641.56"
       },
       {
         "description": "Process advisory services",
         "hsn_sac": "998311",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "47228.99"
+        "unit_price": "43940.07"
       },
       {
-        "description": "Software development services",
-        "hsn_sac": "998314",
-        "quantity": "125",
-        "unit": "Hrs",
-        "unit_price": "1673.31"
+        "description": "Warehouse rent",
+        "hsn_sac": "997212",
+        "quantity": "1",
+        "unit": "Month",
+        "unit_price": "72554.03"
       }
     ],
-    "total": "319232.39"
+    "total": "159174.66"
   },
   {
     "id": "PO000038",
-    "number": "PO/26/00038",
+    "number": "PO/25/00038",
     "supplier_id": "S29",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2026-08-13",
-    "valid_until": "2026-11-11",
+    "date": "2026-02-11",
+    "valid_until": "2026-05-12",
     "lines": [
       {
-        "description": "Multifunction printer",
+        "description": "Laser printer",
         "hsn_sac": "8443",
-        "quantity": "5",
+        "quantity": "1",
         "unit": "Nos",
-        "unit_price": "15148.53"
+        "unit_price": "14898.60"
+      },
+      {
+        "description": "Computer AMC services",
+        "hsn_sac": "998713",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "5344.21"
       }
     ],
-    "total": "75742.65"
+    "total": "20242.81"
   },
   {
     "id": "PO000039",
     "number": "PO/25/00039",
     "supplier_id": "S30",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-05-16",
-    "valid_until": "2025-08-14",
+    "date": "2025-08-25",
+    "valid_until": "2025-11-23",
     "lines": [
+      {
+        "description": "Process advisory services",
+        "hsn_sac": "998311",
+        "quantity": "1",
+        "unit": "Job",
+        "unit_price": "162723.77"
+      },
       {
         "description": "Warehouse rent",
         "hsn_sac": "997212",
         "quantity": "1",
         "unit": "Month",
-        "unit_price": "170617.59"
+        "unit_price": "179181.15"
       }
     ],
-    "total": "170617.59"
+    "total": "341904.92"
   },
   {
     "id": "PO000040",
     "number": "PO/25/00040",
     "supplier_id": "S30",
     "buyer_gstin": "33QAHCD2768C1ZG",
-    "date": "2025-07-08",
-    "valid_until": "2025-10-06",
+    "date": "2026-01-27",
+    "valid_until": "2026-04-27",
     "lines": [
       {
-        "description": "Management consulting services",
+        "description": "Process advisory services",
         "hsn_sac": "998311",
         "quantity": "1",
         "unit": "Job",
-        "unit_price": "157420.16"
-      },
-      {
-        "description": "Office space rent",
-        "hsn_sac": "997212",
-        "quantity": "1",
-        "unit": "Month",
-        "unit_price": "161779.67"
+        "unit_price": "154650.50"
       }
     ],
-    "total": "319199.83"
+    "total": "154650.50"
   }
 ]

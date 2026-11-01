@@ -63,6 +63,49 @@ def test_tampering_that_bypasses_triggers_is_detected(session: Session) -> None:
     assert result.first_bad_id == 2
 
 
+def test_forked_chain_is_rejected(session: Session) -> None:
+    from sqlalchemy.exc import IntegrityError
+
+    from invoiceguard.db.models import AuditEvent
+
+    first = append_event(session, "system", "a")
+    session.commit()
+    fork = AuditEvent(
+        timestamp="t",
+        actor="system",
+        action="b",
+        inputs={},
+        outputs={},
+        prev_hash=first.prev_hash,
+        hash="f" * 64,
+    )
+    session.add(fork)
+    with pytest.raises(IntegrityError):
+        session.commit()
+    session.rollback()
+
+
+def test_quantities_and_rates_keep_all_decimals(session: Session) -> None:
+    from invoiceguard.db.models import LineItem
+
+    session.add(Invoice(id="I2"))
+    session.add(
+        LineItem(
+            invoice_id="I2",
+            description="Tea",
+            hsn_sac="0902",
+            quantity=Decimal("0.125"),
+            unit_price=Decimal("12.345"),
+            tax_rate=Decimal("5"),
+            amount=Decimal("1.54"),
+        )
+    )
+    session.commit()
+    line = session.query(LineItem).filter_by(invoice_id="I2").one()
+    assert line.quantity == Decimal("0.125")
+    assert line.unit_price == Decimal("12.345")
+
+
 def test_money_is_exact(session: Session) -> None:
     session.add(Invoice(id="I1", subtotal=Decimal("100000.10"), cgst=Decimal("9000.01")))
     session.commit()

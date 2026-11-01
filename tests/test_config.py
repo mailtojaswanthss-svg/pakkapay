@@ -33,4 +33,4 @@ def test_rate_rows_never_overlap() -> None:
 
 def test_supplier_states_exist() -> None:
     names = load_state_names()
-    assert all(code in names for code in load_settings()["generator"]["supplier_states"])
+    assert all(code in names for code in load_settings().generator.supplier_states)

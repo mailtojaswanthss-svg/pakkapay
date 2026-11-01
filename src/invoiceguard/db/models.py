@@ -44,6 +44,20 @@ class Money(TypeDecorator[Decimal]):
         return (Decimal(value) / PAISE_PER_RUPEE).quantize(Decimal("0.01"))
 
 
+class ExactDecimal(TypeDecorator[Decimal]):
+    """Stores any Decimal exactly as text (quantities and unit prices can have
+    more than 2 decimals, e.g. 0.125 kg or a rate of 12.345)."""
+
+    impl = String
+    cache_ok = True
+
+    def process_bind_param(self, value: Decimal | None, dialect: Dialect) -> str | None:
+        return None if value is None else format(Decimal(value), "f")
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> Decimal | None:
+        return None if value is None else Decimal(value)
+
+
 class Base(DeclarativeBase):
     type_annotation_map = {dict[str, Any]: JSON, list[Any]: JSON}
 
@@ -101,9 +115,9 @@ class LineItem(Base):
     invoice_id: Mapped[str] = mapped_column(ForeignKey("invoices.id"))
     description: Mapped[str]
     hsn_sac: Mapped[str | None]
-    quantity: Mapped[Decimal] = mapped_column(Money)
-    unit_price: Mapped[Decimal] = mapped_column(Money)
-    tax_rate: Mapped[Decimal] = mapped_column(Money)
+    quantity: Mapped[Decimal] = mapped_column(ExactDecimal)
+    unit_price: Mapped[Decimal] = mapped_column(ExactDecimal)
+    tax_rate: Mapped[Decimal] = mapped_column(ExactDecimal)
     amount: Mapped[Decimal] = mapped_column(Money)
 
     invoice: Mapped[Invoice] = relationship(back_populates="line_items")
@@ -173,7 +187,9 @@ class AuditEvent(Base):
     action: Mapped[str]
     inputs: Mapped[dict[str, Any]]
     outputs: Mapped[dict[str, Any]]
-    prev_hash: Mapped[str] = mapped_column(String(64))
+    # Unique prev_hash: two writers appending at once can't both extend the
+    # same event, so the chain can't silently fork.
+    prev_hash: Mapped[str] = mapped_column(String(64), unique=True)
     hash: Mapped[str] = mapped_column(String(64), unique=True)
 
 

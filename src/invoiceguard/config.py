@@ -6,19 +6,20 @@ from datetime import date
 from decimal import Decimal
 from functools import cache
 from pathlib import Path
-from typing import Any
 
 import yaml
+
+from invoiceguard.settings import AppSettings
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / "config"
 
 
 @cache
-def load_settings(path: Path = CONFIG_DIR / "settings.yaml") -> dict[str, Any]:
+def load_settings(path: Path = CONFIG_DIR / "settings.yaml") -> AppSettings:
+    """Load and validate settings.yaml; raises on unknown keys or bad values."""
     with path.open(encoding="utf-8") as f:
-        settings: dict[str, Any] = yaml.safe_load(f)
-    return settings
+        return AppSettings.model_validate(yaml.safe_load(f))
 
 
 @cache

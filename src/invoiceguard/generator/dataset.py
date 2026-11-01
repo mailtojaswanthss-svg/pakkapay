@@ -41,16 +41,18 @@ N_NEW_SUPPLIER_LARGE = 2
 
 
 def _dump_json(path: Path, data: Any) -> None:
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    # LF everywhere so the same seed gives byte-identical files on Windows and Linux.
+    text = json.dumps(data, indent=2, ensure_ascii=False, default=str)
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def generate_dataset(
     seed: int, out_dir: Path, n_invoices: int | None = None, render: bool = True
 ) -> dict[str, Any]:
-    s = load_settings()["generator"]
-    n_invoices = n_invoices or s["n_invoices"]
-    start: date = s["start_date"]
-    end: date = s["end_date"]
+    s = load_settings().generator
+    n_invoices = n_invoices or s.n_invoices
+    start: date = s.start_date
+    end: date = s.end_date
     rng = random.Random(seed)
     fake = Faker("en_IN")
     fake.seed_instance(seed)
@@ -59,9 +61,9 @@ def generate_dataset(
 
     # Parties, test suppliers and layouts
     buyers = make_buyer_branches(rng)
-    suppliers = make_suppliers(rng, fake, s["n_suppliers"], s["supplier_states"])
-    test_ids = set(rng.sample([sup.id for sup in suppliers], s["n_test_suppliers"]))
-    layouts = make_layout_specs(rng, s["n_layouts"], s["n_heldout_layouts"])
+    suppliers = make_suppliers(rng, fake, s.n_suppliers, s.supplier_states)
+    test_ids = set(rng.sample([sup.id for sup in suppliers], s.n_test_suppliers))
+    layouts = make_layout_specs(rng, s.n_layouts, s.n_heldout_layouts)
     seen_layouts = [entry.id for entry in layouts if not entry.heldout]
     heldout_layouts = [entry.id for entry in layouts if entry.heldout]
     for i, sid in enumerate(sorted(test_ids)):
@@ -91,17 +93,17 @@ def generate_dataset(
     )
 
     # Errors, payments, bank-side errors
-    injector = Injector(rng, corpus, rates, s["approval_limit"], s["supplier_states"])
+    injector = Injector(rng, corpus, rates, s.approval_limit, s.supplier_states)
     injector.price_creep(N_PRICE_CREEP_SERIES)
     injector.new_supplier_large(sorted(late_starts), N_NEW_SUPPLIER_LARGE)
-    injector.run(s["error_rate"], s["two_error_share"], s["soft_share"])
+    injector.run(s.error_rate, s.two_error_share, s.soft_share)
     ordered = sorted(corpus.invoices.values(), key=lambda inv: (inv.date, inv.id))
-    txns, paid = make_payments(rng, ordered, s["payment_probability"])
+    txns, paid = make_payments(rng, ordered, s.payment_probability)
     corpus.txns = {t.id: t for t in txns}
     corpus.payments = paid
     injector.apply_bank_errors()
 
-    splits = assign_splits(rng, corpus, test_ids, set(s["heldout_error_types"]), s["val_share"])
+    splits = assign_splits(rng, corpus, test_ids, set(s.heldout_error_types), s.val_share)
 
     # File type and noise come from their own random stream, so rendering
     # on or off never changes the data itself.
@@ -109,14 +111,14 @@ def generate_dataset(
     layout_by_id = {entry.id: entry for entry in layouts}
     files_dir = out_dir / "files"
     files_dir.mkdir(parents=True, exist_ok=True)
-    noise_levels = list(s["noise_weights"])
-    noise_weights = list(s["noise_weights"].values())
+    noise_levels = list(s.noise_weights)
+    noise_weights = list(s.noise_weights.values())
 
     labels: list[dict[str, Any]] = []
     for invoice_id in sorted(corpus.invoices):
         inv = corpus.invoices[invoice_id]
         supplier = corpus.suppliers[inv.supplier_id]
-        is_pdf = render_rng.random() < s["pdf_share"]
+        is_pdf = render_rng.random() < s.pdf_share
         noise = None if is_pdf else render_rng.choices(noise_levels, noise_weights)[0]
         noise_seed = render_rng.randrange(2**32)
         file_name = f"{invoice_id}.pdf"
@@ -161,7 +163,9 @@ def generate_dataset(
     )
     _dump_json(out_dir / "labels.json", labels)
     with (out_dir / "bank_txns.csv").open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["id", "date", "amount", "reference", "counterparty"])
+        writer = csv.DictWriter(
+            f, fieldnames=["id", "date", "amount", "reference", "counterparty"], lineterminator="\n"
+        )
         writer.writeheader()
         for txn in sorted(corpus.txns.values(), key=lambda t: (t.date, t.id)):
             writer.writerow(txn.model_dump(mode="json"))
@@ -169,8 +173,9 @@ def generate_dataset(
     summary = {
         "generator_version": GENERATOR_VERSION,
         "seed": seed,
+        "as_of_date": end.isoformat(),  # "today" for date rules: future = after this date
         "rates_unverified": bool(rates.unverified_codes()),
-        "settings": s,
+        "settings": s.model_dump(mode="json"),
         "counts": {
             "suppliers": len(suppliers),
             "test_suppliers": len(test_ids),

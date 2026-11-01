@@ -1,0 +1,36 @@
+# Install once: uv run pre-commit install
+# Hooks use the project's own ruff and mypy (via uv), so versions never drift.
+repos:
+  - repo: local
+    hooks:
+      - id: forbid-private-data
+        name: never commit data/private/
+        language: fail
+        entry: "Files in data/private/ are local-only and must not be committed"
+        files: ^data/private/
+        exclude: ^data/private/\.gitkeep$
+
+      - id: forbid-env-file
+        name: never commit .env
+        language: fail
+        entry: ".env holds secrets; commit .env.example instead"
+        files: (^|/)\.env$
+
+      - id: ruff
+        name: ruff check
+        language: system
+        entry: uv run ruff check --fix
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format
+        language: system
+        entry: uv run ruff format
+        types: [python]
+
+      - id: mypy
+        name: mypy
+        language: system
+        entry: uv run mypy src
+        pass_filenames: false
+        types: [python]

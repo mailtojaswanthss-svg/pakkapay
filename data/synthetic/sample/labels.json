@@ -2,11 +2,11 @@
   {
     "invoice_id": "INV000001",
     "supplier_id": "S01",
-    "split": "val",
+    "split": "train",
     "errors": [],
     "true_po_id": "PO000001",
     "true_payment_txn_ids": [
-      "TX000005"
+      "TX000003"
     ],
     "layout_id": "L09",
     "layout_heldout": false,
@@ -21,7 +21,7 @@
     "errors": [],
     "true_po_id": "PO000002",
     "true_payment_txn_ids": [
-      "TX000008"
+      "TX000007"
     ],
     "layout_id": "L09",
     "layout_heldout": false,
@@ -32,11 +32,11 @@
   {
     "invoice_id": "INV000003",
     "supplier_id": "S01",
-    "split": "val",
+    "split": "train",
     "errors": [],
     "true_po_id": "PO000003",
     "true_payment_txn_ids": [
-      "TX000015"
+      "TX000012"
     ],
     "layout_id": "L09",
     "layout_heldout": false,
@@ -50,7 +50,9 @@
     "split": "train",
     "errors": [],
     "true_po_id": "PO000004",
-    "true_payment_txn_ids": [],
+    "true_payment_txn_ids": [
+      "TX000010"
+    ],
     "layout_id": "L00",
     "layout_heldout": false,
     "file": "files/INV000004.png",
@@ -61,15 +63,11 @@
     "invoice_id": "INV000005",
     "supplier_id": "S04",
     "split": "train",
-    "errors": [
-      {
-        "code": "TAX_SPLIT_WRONG",
-        "kind": "hard",
-        "variant": "cgst_sgst_on_inter_state"
-      }
-    ],
+    "errors": [],
     "true_po_id": "PO000005",
-    "true_payment_txn_ids": [],
+    "true_payment_txn_ids": [
+      "TX000019"
+    ],
     "layout_id": "L01",
     "layout_heldout": false,
     "file": "files/INV000005.jpg",
@@ -79,11 +77,11 @@
   {
     "invoice_id": "INV000006",
     "supplier_id": "S05",
-    "split": "val",
+    "split": "train",
     "errors": [],
     "true_po_id": "PO000006",
     "true_payment_txn_ids": [
-      "TX000011"
+      "TX000009"
     ],
     "layout_id": "L15",
     "layout_heldout": false,
@@ -94,10 +92,12 @@
   {
     "invoice_id": "INV000007",
     "supplier_id": "S07",
-    "split": "train",
+    "split": "val",
     "errors": [],
     "true_po_id": "PO000007",
-    "true_payment_txn_ids": [],
+    "true_payment_txn_ids": [
+      "TX000005"
+    ],
     "layout_id": "L13",
     "layout_heldout": false,
     "file": "files/INV000007.pdf",
@@ -121,10 +121,21 @@
     "invoice_id": "INV000009",
     "supplier_id": "S07",
     "split": "train",
-    "errors": [],
+    "errors": [
+      {
+        "code": "GSTIN_INVALID",
+        "kind": "hard",
+        "variant": "length"
+      },
+      {
+        "code": "FIELD_MISSING",
+        "kind": "hard",
+        "variant": "hsn_sac"
+      }
+    ],
     "true_po_id": "PO000009",
     "true_payment_txn_ids": [
-      "TX000035"
+      "TX000041"
     ],
     "layout_id": "L13",
     "layout_heldout": false,
@@ -139,7 +150,7 @@
     "errors": [],
     "true_po_id": "PO000010",
     "true_payment_txn_ids": [
-      "TX000028"
+      "TX000004"
     ],
     "layout_id": "L15",
     "layout_heldout": false,
@@ -154,7 +165,7 @@
     "errors": [],
     "true_po_id": "PO000011",
     "true_payment_txn_ids": [
-      "TX000017"
+      "TX000024"
     ],
     "layout_id": "L16",
     "layout_heldout": true,
@@ -165,8 +176,14 @@
   {
     "invoice_id": "INV000012",
     "supplier_id": "S11",
-    "split": "val",
-    "errors": [],
+    "split": "train",
+    "errors": [
+      {
+        "code": "TAX_RATE_MISMATCH",
+        "kind": "hard",
+        "variant": "wrong_slab:18->12"
+      }
+    ],
     "true_po_id": "PO000012",
     "true_payment_txn_ids": [
       "TX000002"
@@ -180,17 +197,11 @@
   {
     "invoice_id": "INV000013",
     "supplier_id": "S11",
-    "split": "val",
-    "errors": [
-      {
-        "code": "FIELD_MISSING",
-        "kind": "hard",
-        "variant": "place_of_supply"
-      }
-    ],
+    "split": "train",
+    "errors": [],
     "true_po_id": "PO000013",
     "true_payment_txn_ids": [
-      "TX000016"
+      "TX000033"
     ],
     "layout_id": "L14",
     "layout_heldout": false,
@@ -202,16 +213,10 @@
     "invoice_id": "INV000014",
     "supplier_id": "S12",
     "split": "train",
-    "errors": [
-      {
-        "code": "ROUND_TOTAL",
-        "kind": "soft",
-        "variant": "total=100000"
-      }
-    ],
+    "errors": [],
     "true_po_id": "PO000014",
     "true_payment_txn_ids": [
-      "TX000014"
+      "TX000008"
     ],
     "layout_id": "L02",
     "layout_heldout": false,
@@ -226,7 +231,7 @@
     "errors": [],
     "true_po_id": "PO000015",
     "true_payment_txn_ids": [
-      "TX000020"
+      "TX000026"
     ],
     "layout_id": "L02",
     "layout_heldout": false,
@@ -238,16 +243,10 @@
     "invoice_id": "INV000016",
     "supplier_id": "S12",
     "split": "train",
-    "errors": [
-      {
-        "code": "PRICE_ANOMALY",
-        "kind": "hard",
-        "variant": "x3.7"
-      }
-    ],
+    "errors": [],
     "true_po_id": "PO000016",
     "true_payment_txn_ids": [
-      "TX000034"
+      "TX000027"
     ],
     "layout_id": "L02",
     "layout_heldout": false,
@@ -262,7 +261,7 @@
     "errors": [],
     "true_po_id": "PO000017",
     "true_payment_txn_ids": [
-      "TX000018"
+      "TX000042"
     ],
     "layout_id": "L17",
     "layout_heldout": true,
@@ -282,7 +281,9 @@
       }
     ],
     "true_po_id": "PO000018",
-    "true_payment_txn_ids": [],
+    "true_payment_txn_ids": [
+      "TX000035"
+    ],
     "layout_id": "L18",
     "layout_heldout": true,
     "file": "files/INV000018.png",
@@ -296,7 +297,8 @@
     "errors": [],
     "true_po_id": "PO000019",
     "true_payment_txn_ids": [
-      "TX000009"
+      "TX000031",
+      "TX000032"
     ],
     "layout_id": "L10",
     "layout_heldout": false,
@@ -311,7 +313,7 @@
     "errors": [],
     "true_po_id": "PO000020",
     "true_payment_txn_ids": [
-      "TX000021"
+      "TX000006"
     ],
     "layout_id": "L11",
     "layout_heldout": false,
@@ -323,10 +325,16 @@
     "invoice_id": "INV000021",
     "supplier_id": "S19",
     "split": "test",
-    "errors": [],
+    "errors": [
+      {
+        "code": "ROUND_TOTAL",
+        "kind": "soft",
+        "variant": "total=75000"
+      }
+    ],
     "true_po_id": "PO000021",
     "true_payment_txn_ids": [
-      "TX000027"
+      "TX000014"
     ],
     "layout_id": "L11",
     "layout_heldout": false,
@@ -342,12 +350,12 @@
       {
         "code": "NEW_SUPPLIER_LARGE",
         "kind": "soft",
-        "variant": "x5"
+        "variant": "x7"
       }
     ],
     "true_po_id": "PO000022",
     "true_payment_txn_ids": [
-      "TX000024"
+      "TX000016"
     ],
     "layout_id": "L04",
     "layout_heldout": false,
@@ -362,7 +370,7 @@
     "errors": [],
     "true_po_id": "PO000023",
     "true_payment_txn_ids": [
-      "TX000032"
+      "TX000017"
     ],
     "layout_id": "L04",
     "layout_heldout": false,
@@ -377,7 +385,7 @@
     "errors": [],
     "true_po_id": "PO000024",
     "true_payment_txn_ids": [
-      "TX000007"
+      "TX000001"
     ],
     "layout_id": "L02",
     "layout_heldout": false,
@@ -392,7 +400,7 @@
     "errors": [],
     "true_po_id": "PO000025",
     "true_payment_txn_ids": [
-      "TX000012"
+      "TX000020"
     ],
     "layout_id": "L02",
     "layout_heldout": false,
@@ -403,11 +411,11 @@
   {
     "invoice_id": "INV000026",
     "supplier_id": "S21",
-    "split": "train",
+    "split": "val",
     "errors": [],
     "true_po_id": "PO000026",
     "true_payment_txn_ids": [
-      "TX000029"
+      "TX000040"
     ],
     "layout_id": "L02",
     "layout_heldout": false,
@@ -422,7 +430,7 @@
     "errors": [],
     "true_po_id": "PO000027",
     "true_payment_txn_ids": [
-      "TX000010"
+      "TX000037"
     ],
     "layout_id": "L04",
     "layout_heldout": false,
@@ -434,10 +442,16 @@
     "invoice_id": "INV000028",
     "supplier_id": "S23",
     "split": "train",
-    "errors": [],
+    "errors": [
+      {
+        "code": "ROUND_TOTAL",
+        "kind": "soft",
+        "variant": "total=150000"
+      }
+    ],
     "true_po_id": "PO000028",
     "true_payment_txn_ids": [
-      "TX000001"
+      "TX000021"
     ],
     "layout_id": "L08",
     "layout_heldout": false,
@@ -448,17 +462,11 @@
   {
     "invoice_id": "INV000029",
     "supplier_id": "S23",
-    "split": "train",
-    "errors": [
-      {
-        "code": "ROUND_TOTAL",
-        "kind": "soft",
-        "variant": "total=150000"
-      }
-    ],
+    "split": "val",
+    "errors": [],
     "true_po_id": "PO000029",
     "true_payment_txn_ids": [
-      "TX000019"
+      "TX000028"
     ],
     "layout_id": "L08",
     "layout_heldout": false,
@@ -473,8 +481,7 @@
     "errors": [],
     "true_po_id": "PO000030",
     "true_payment_txn_ids": [
-      "TX000030",
-      "TX000031"
+      "TX000036"
     ],
     "layout_id": "L08",
     "layout_heldout": false,
@@ -488,7 +495,9 @@
     "split": "test",
     "errors": [],
     "true_po_id": "PO000031",
-    "true_payment_txn_ids": [],
+    "true_payment_txn_ids": [
+      "TX000030"
+    ],
     "layout_id": "L03",
     "layout_heldout": false,
     "file": "files/INV000031.pdf",
@@ -502,7 +511,7 @@
     "errors": [],
     "true_po_id": "PO000032",
     "true_payment_txn_ids": [
-      "TX000025"
+      "TX000013"
     ],
     "layout_id": "L14",
     "layout_heldout": false,
@@ -517,7 +526,7 @@
     "errors": [],
     "true_po_id": "PO000033",
     "true_payment_txn_ids": [
-      "TX000022"
+      "TX000011"
     ],
     "layout_id": "L10",
     "layout_heldout": false,
@@ -528,11 +537,17 @@
   {
     "invoice_id": "INV000034",
     "supplier_id": "S26",
-    "split": "val",
-    "errors": [],
+    "split": "train",
+    "errors": [
+      {
+        "code": "SPLIT_INVOICE",
+        "kind": "soft",
+        "variant": "limit=200000"
+      }
+    ],
     "true_po_id": "PO000034",
     "true_payment_txn_ids": [
-      "TX000033"
+      "TX000034"
     ],
     "layout_id": "L10",
     "layout_heldout": false,
@@ -546,13 +561,15 @@
     "split": "test",
     "errors": [
       {
-        "code": "FIELD_MISSING",
+        "code": "TAX_RATE_MISMATCH",
         "kind": "hard",
-        "variant": "hsn_sac"
+        "variant": "wrong_slab:18->40"
       }
     ],
     "true_po_id": "PO000035",
-    "true_payment_txn_ids": [],
+    "true_payment_txn_ids": [
+      "TX000022"
+    ],
     "layout_id": "L07",
     "layout_heldout": false,
     "file": "files/INV000035.png",
@@ -563,16 +580,10 @@
     "invoice_id": "INV000036",
     "supplier_id": "S27",
     "split": "test",
-    "errors": [
-      {
-        "code": "TOTAL_MISMATCH",
-        "kind": "hard",
-        "variant": "line_amount"
-      }
-    ],
+    "errors": [],
     "true_po_id": "PO000036",
     "true_payment_txn_ids": [
-      "TX000026"
+      "TX000023"
     ],
     "layout_id": "L07",
     "layout_heldout": false,
@@ -583,11 +594,12 @@
   {
     "invoice_id": "INV000037",
     "supplier_id": "S28",
-    "split": "val",
+    "split": "train",
     "errors": [],
     "true_po_id": "PO000037",
     "true_payment_txn_ids": [
-      "TX000023"
+      "TX000038",
+      "TX000039"
     ],
     "layout_id": "L12",
     "layout_heldout": false,
@@ -615,7 +627,7 @@
     "errors": [],
     "true_po_id": "PO000039",
     "true_payment_txn_ids": [
-      "TX000006"
+      "TX000015"
     ],
     "layout_id": "L01",
     "layout_heldout": false,
@@ -630,7 +642,7 @@
     "errors": [],
     "true_po_id": "PO000040",
     "true_payment_txn_ids": [
-      "TX000013"
+      "TX000025"
     ],
     "layout_id": "L01",
     "layout_heldout": false,
@@ -640,7 +652,7 @@
   },
   {
     "invoice_id": "INV000041",
-    "supplier_id": "S11",
+    "supplier_id": "S23",
     "split": "train",
     "errors": [
       {
@@ -649,15 +661,54 @@
         "variant": "same_items_new_number"
       }
     ],
-    "true_po_id": "PO000012",
+    "true_po_id": "PO000029",
     "true_payment_txn_ids": [
-      "TX000003",
-      "TX000004"
+      "TX000029"
     ],
-    "layout_id": "L14",
+    "layout_id": "L08",
     "layout_heldout": false,
     "file": "files/INV000041.png",
     "file_type": "image",
     "noise": "clean"
+  },
+  {
+    "invoice_id": "INV000042",
+    "supplier_id": "S26",
+    "split": "val",
+    "errors": [
+      {
+        "code": "SPLIT_INVOICE",
+        "kind": "soft",
+        "variant": "limit=200000"
+      }
+    ],
+    "true_po_id": "PO000034",
+    "true_payment_txn_ids": [],
+    "layout_id": "L10",
+    "layout_heldout": false,
+    "file": "files/INV000042.jpg",
+    "file_type": "image",
+    "noise": "mild"
+  },
+  {
+    "invoice_id": "INV000043",
+    "supplier_id": "S20",
+    "split": "val",
+    "errors": [
+      {
+        "code": "NEAR_DUPLICATE",
+        "kind": "soft",
+        "variant": "quantity_changed"
+      }
+    ],
+    "true_po_id": "PO000023",
+    "true_payment_txn_ids": [
+      "TX000018"
+    ],
+    "layout_id": "L04",
+    "layout_heldout": false,
+    "file": "files/INV000043.pdf",
+    "file_type": "pdf_text",
+    "noise": null
   }
 ]

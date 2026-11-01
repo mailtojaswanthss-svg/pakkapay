@@ -27,8 +27,8 @@ STREETS = (
 )
 
 
-def make_address(rng: random.Random, state_code: str) -> str:
-    city = rng.choice(CITIES.get(state_code, ("City",)))
+def make_address(rng: random.Random, state_code: str, city: str | None = None) -> str:
+    city = city or rng.choice(CITIES.get(state_code, ("City",)))
     pin = rng.randint(100000, 999999)
     return f"No. {rng.randint(1, 250)}, {rng.choice(STREETS)}, {city} - {pin}"
 
@@ -41,7 +41,7 @@ def make_buyer_branches(rng: random.Random) -> list[Party]:
             name=BUYER_NAME,
             gstin=make_gstin(state, pan),
             state_code=state,
-            address=make_address(rng, state).replace(rng.choice(CITIES[state]), city, 1),
+            address=make_address(rng, state, city),
         )
         for state, city in BUYER_BRANCHES
     ]

@@ -12,16 +12,33 @@ Checks Indian GST invoices **before payment**: it reads the invoice, validates i
 - **Append-only, hash-chained audit log** (`db/audit.py`): database triggers block edits, and the hash chain detects tampering that bypasses them.
 - **Synthetic data generator** (`generator/`): suppliers, POs, invoices, bank payments, 17 labelled error types (hard and soft), 20 procedural layouts (4 held out), text PDFs and noisy scan-like images, and leak-free splits. See [docs/data.md](docs/data.md).
 - **Date-aware GST rate table** (`config/hsn_rates.csv`) covering the 22 Sep 2025 rate change. **UNVERIFIED**; check it against CBIC.
+- **Solid foundation:**
+  - validated settings (typos and bad values fail at startup)
+  - Alembic migrations
+  - privacy and verified-config guards in code
+  - an environment `doctor`
+  - CI and pre-commit hooks
+  - 84 tests, 97% coverage
 
 ## Quick start
 
+Full install notes, including PaddlePaddle GPU on Windows and Ollama models: [docs/setup.md](docs/setup.md).
+
 ```bash
-uv sync                                                  # Python 3.12 environment
+uv sync                                                  # Python 3.12 environment (dev + ocr groups)
+uv run invoiceguard doctor                               # is this machine ready?
 uv run pytest                                            # tests
 uv run invoiceguard generate --out data/synthetic/full   # build the dataset
-uv run invoiceguard load-db --data data/synthetic/full   # load it into SQLite
+uv run invoiceguard load-db --data data/synthetic/full   # migrate + load into SQLite
 ```
+
+## Documents
+
+- [PLAN.md](PLAN.md): plan, pipeline, evaluation design, build order, progress log
+- [RESEARCH.md](RESEARCH.md): existing tools, benchmarks, what's different
+- [FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md): questions for CAs and accountants
+- [docs/data.md](docs/data.md) · [docs/setup.md](docs/setup.md) · [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx)
 
 ## Privacy
 
-Local mode is the default. `data/private/` (an optional sanity set of your own invoices) is gitignored, never sent to cloud services, and reported only as aggregate numbers. See [PLAN.md](PLAN.md), Part F.
+Local mode is the default. `data/private/` (an optional sanity set of your own invoices) is gitignored, never sent to cloud services (enforced in code and tested), and reported only as aggregate numbers. See [PLAN.md](PLAN.md), Part F.

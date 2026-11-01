@@ -2,111 +2,115 @@
   {
     "id": "S01",
     "party": {
-      "name": "Choudhury Technologies Pvt Ltd",
-      "gstin": "06IEYCC3008T1ZF",
-      "state_code": "06",
-      "address": "No. 12, Market Road, Faridabad - 946335"
+      "name": "Choudhury Infotech",
+      "gstin": "19HWTPC1422Y1ZE",
+      "state_code": "19",
+      "address": "No. 24, Gandhi Nagar, Howrah - 207175"
     },
     "category": "it_hardware",
     "items": [
-      "8471",
       "998713",
-      "8443"
+      "8504"
     ],
     "base_prices": {
-      "8471": "64492.55",
-      "998713": "39059.05",
-      "8443": "22598.96"
+      "998713": "8385.07",
+      "8504": "21797.38"
     },
-    "invoice_prefix": "CTP",
+    "invoice_prefix": "CIX",
     "number_style": 2,
     "layout_id": "L09"
   },
   {
     "id": "S02",
     "party": {
-      "name": "Bakshi Office Supplies",
-      "gstin": "33JLVFB1367V1ZM",
-      "state_code": "33",
-      "address": "No. 156, Ring Road, Madurai - 174870"
+      "name": "Bakshi Suppliers",
+      "gstin": "24SBFFB2021I1ZI",
+      "state_code": "24",
+      "address": "No. 214, Nehru Street, Surat - 766563"
     },
-    "category": "office",
+    "category": "construction",
     "items": [
-      "9403",
-      "8415",
-      "0902"
+      "3923",
+      "7318",
+      "2523"
     ],
     "base_prices": {
-      "9403": "9409.68",
-      "8415": "36120.27",
-      "0902": "484.90"
+      "3923": "132.05",
+      "7318": "513.16",
+      "2523": "410.42"
     },
-    "invoice_prefix": "BOS",
-    "number_style": 2,
+    "invoice_prefix": "BSX",
+    "number_style": 0,
     "layout_id": "L14"
   },
   {
     "id": "S03",
     "party": {
-      "name": "Maharaj Systems",
-      "gstin": "33GFYFM8363U1ZG",
-      "state_code": "33",
-      "address": "No. 68, Ring Road, Coimbatore - 249811"
+      "name": "Maharaj Computers Pvt Ltd",
+      "gstin": "24VUFCM0322S1ZN",
+      "state_code": "24",
+      "address": "No. 55, Market Road, Vadodara - 429963"
     },
     "category": "it_hardware",
     "items": [
+      "8443",
       "8504",
-      "8443"
+      "998713"
     ],
     "base_prices": {
-      "8504": "9179.18",
-      "8443": "27718.31"
+      "8443": "23077.69",
+      "8504": "23205.50",
+      "998713": "21059.81"
     },
-    "invoice_prefix": "MSX",
+    "invoice_prefix": "MCP",
     "number_style": 2,
     "layout_id": "L00"
   },
   {
     "id": "S04",
     "party": {
-      "name": "Konda Associates Pvt Ltd",
-      "gstin": "27DERCK5354I1ZO",
-      "state_code": "27",
-      "address": "No. 175, Industrial Estate, Nagpur - 112038"
+      "name": "Konda Computers",
+      "gstin": "19FZNPK0016Z1ZA",
+      "state_code": "19",
+      "address": "No. 17, Gandhi Nagar, Howrah - 725380"
     },
-    "category": "services",
+    "category": "it_hardware",
     "items": [
-      "998314",
-      "997212",
-      "998311"
+      "998713",
+      "8504",
+      "8443",
+      "8471"
     ],
     "base_prices": {
-      "998314": "2767.93",
-      "997212": "152763.77",
-      "998311": "71694.41"
+      "998713": "18356.68",
+      "8504": "24918.55",
+      "8443": "26815.20",
+      "8471": "88409.31"
     },
-    "invoice_prefix": "KAP",
-    "number_style": 2,
+    "invoice_prefix": "KCX",
+    "number_style": 0,
     "layout_id": "L01"
   },
   {
     "id": "S05",
     "party": {
-      "name": "Kapoor Industries Pvt Ltd",
-      "gstin": "09ZTNCK1685G1ZC",
-      "state_code": "09",
-      "address": "No. 196, Ring Road, Noida - 492077"
+      "name": "Kapoor Industries",
+      "gstin": "32ASSFK9751U1Z3",
+      "state_code": "32",
+      "address": "No. 164, Phase II, Thiruvananthapuram - 982554"
     },
     "category": "construction",
     "items": [
-      "3923",
-      "7318"
+      "7318",
+      "2523",
+      "3923"
     ],
     "base_prices": {
-      "3923": "252.60",
-      "7318": "767.18"
+      "7318": "665.38",
+      "2523": "348.34",
+      "3923": "324.00"
     },
-    "invoice_prefix": "KIP",
+    "invoice_prefix": "KIX",
     "number_style": 0,
     "layout_id": "L15"
   },

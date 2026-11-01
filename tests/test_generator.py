@@ -17,7 +17,7 @@ from invoiceguard.rules.gstin import validate_gstin
 N_INVOICES = 600
 STATE_CODES = load_state_codes()
 RATES = load_rate_table()
-SETTINGS = load_settings()["generator"]
+SETTINGS = load_settings().generator
 
 
 def _read(folder: Path, name: str) -> Any:
@@ -125,7 +125,7 @@ def test_each_hard_error_is_really_present(dataset: dict[str, Any], code: str) -
         dataset["pos"],
         dataset["txns"],
     )
-    end = SETTINGS["end_date"]
+    end = SETTINGS.end_date
     po_numbers = {p.number for p in pos.values()}
     targets = [i for i, entry in labels.items() if code in codes_of(entry)]
     assert targets
@@ -178,13 +178,38 @@ def test_each_hard_error_is_really_present(dataset: dict[str, Any], code: str) -
 
 
 def test_splits_do_not_leak(dataset: dict[str, Any]) -> None:
-    heldout = set(SETTINGS["heldout_error_types"])
+    heldout = set(SETTINGS.heldout_error_types)
     by_split: dict[str, set[str]] = {}
     for label in dataset["labels"].values():
         by_split.setdefault(label["split"], set()).add(label["supplier_id"])
         if label["split"] != "heldout_type":
             assert not codes_of(label) & heldout
     assert not by_split["test"] & (by_split["train"] | by_split["val"])
+
+
+def test_unlabelled_invoices_match_their_po_exactly(dataset: dict[str, Any]) -> None:
+    """Catches injectors that change an invoice but forget to label it."""
+    for inv_id, label in dataset["labels"].items():
+        if label["errors"]:
+            continue
+        inv = dataset["invoices"][inv_id]
+        po = dataset["pos"][label["true_po_id"]]
+        assert inv.po_number == po.number, inv_id
+        invoiced = sorted((l.hsn_sac, l.quantity, l.unit_price) for l in inv.lines)  # noqa: E741
+        ordered = sorted((l.hsn_sac, l.quantity, l.unit_price) for l in po.lines)  # noqa: E741
+        assert invoiced == ordered, inv_id
+
+
+def test_buyer_branch_addresses_match_their_city(dataset: dict[str, Any]) -> None:
+    buyers = _read(dataset["folder"], "buyers.json")
+    assert [b["state_code"] for b in buyers] == ["33", "29"]
+    assert "Chennai" in buyers[0]["address"]
+    assert "Bengaluru" in buyers[1]["address"]
+
+
+def test_manifest_records_the_as_of_date(dataset: dict[str, Any]) -> None:
+    manifest = _read(dataset["folder"], "manifest.json")
+    assert manifest["as_of_date"] == SETTINGS.end_date.isoformat()
 
 
 def test_heldout_layouts_only_for_test_suppliers(dataset: dict[str, Any]) -> None:
@@ -197,7 +222,7 @@ def test_heldout_layouts_only_for_test_suppliers(dataset: dict[str, Any]) -> Non
 
 
 def test_invoice_numbers(dataset: dict[str, Any]) -> None:
-    max_len = load_settings()["rules"]["invoice_number_max_length"]
+    max_len = load_settings().rules.invoice_number_max_length
     seen: Counter[tuple[str, str]] = Counter()
     for inv in dataset["invoices"].values():
         assert len(inv.number) <= max_len

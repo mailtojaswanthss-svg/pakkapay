@@ -320,15 +320,18 @@ class Injector:
         return True
 
     def round_total(self, inv: Invoice, combined: bool) -> bool:
-        line = inv.lines[0]
         target = Decimal(self.rng.choice((25000, 50000, 75000, 100000, 150000, 200000)))
+        trial = inv.model_copy(deep=True)  # only apply if the round total works out
+        line = trial.lines[0]
         line.quantity = Decimal(1)
         line.unit_price = money(target / (1 + line.tax_rate / 100))
         line.amount = line.unit_price
-        inv.lines = [line]
-        recompute(inv)
-        if inv.total != target:
+        trial.lines = [line]
+        recompute(trial)
+        if trial.total != target:
             return False
+        inv.lines = trial.lines
+        recompute(inv)
         self._sync_po(inv)
         self.c.label(inv.id, "ROUND_TOTAL", "soft", f"total={target}")
         return True

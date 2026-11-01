@@ -1,6 +1,7 @@
 {
   "generator_version": "1",
   "seed": 42,
+  "as_of_date": "2026-09-30",
   "rates_unverified": true,
   "settings": {
     "seed": 42,
@@ -8,7 +9,7 @@
     "end_date": "2026-09-30",
     "n_suppliers": 30,
     "n_test_suppliers": 10,
-    "n_invoices": 3000,
+    "n_invoices": 6000,
     "error_rate": 0.2,
     "two_error_share": 0.2,
     "soft_share": 0.3,
@@ -45,31 +46,32 @@
     "test_suppliers": 10,
     "layouts": 20,
     "heldout_layouts": 4,
-    "invoices": 41,
+    "invoices": 43,
     "purchase_orders": 40,
-    "bank_txns": 35,
-    "invoices_with_errors": 10,
+    "bank_txns": 42,
+    "invoices_with_errors": 11,
     "by_split": {
-      "val": 9,
-      "train": 21,
+      "train": 25,
+      "val": 7,
       "test": 11
     },
     "by_error": {
-      "TAX_SPLIT_WRONG": 1,
-      "FIELD_MISSING": 2,
-      "ROUND_TOTAL": 2,
-      "PRICE_ANOMALY": 1,
+      "GSTIN_INVALID": 1,
+      "FIELD_MISSING": 1,
+      "TAX_RATE_MISMATCH": 2,
       "NEW_SUPPLIER_LARGE": 2,
-      "TOTAL_MISMATCH": 1,
-      "DUPLICATE": 1
+      "ROUND_TOTAL": 2,
+      "SPLIT_INVOICE": 2,
+      "DUPLICATE": 1,
+      "NEAR_DUPLICATE": 1
     },
     "by_kind": {
-      "hard": 6,
-      "soft": 4
+      "hard": 5,
+      "soft": 7
     },
     "by_file_type": {
-      "pdf_text": 16,
-      "image": 25
+      "pdf_text": 17,
+      "image": 26
     }
   }
 }

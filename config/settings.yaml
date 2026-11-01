@@ -13,13 +13,18 @@ matching:
 extraction:
   min_field_confidence: 0.85
 
+models:
+  local_llm: "qwen3.5:9b"        # Ollama tag; explanations, low-confidence fields, agent text
+  local_llm_small: "qwen3.5:4b"  # fits fully in free VRAM; fallback when the GPU is busy
+  layout_ocr: "glm-ocr:q8_0"     # document parser via Ollama
+
 generator:
   seed: 42
   start_date: 2025-04-01        # spans the September 2025 rate change on purpose
   end_date: 2026-09-30
   n_suppliers: 30
   n_test_suppliers: 10          # never seen in training
-  n_invoices: 3000
+  n_invoices: 6000              # ~80 examples per hard error type
   error_rate: 0.20              # share of invoices with injected errors
   two_error_share: 0.20         # share of those with two errors instead of one
   soft_share: 0.30              # share of injected errors that are soft patterns

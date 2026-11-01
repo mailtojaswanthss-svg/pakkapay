@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      # The OCR group (Paddle GPU, CUDA) is multi-GB and needs a GPU; CI skips it.
+      - name: Install
+        run: uv sync --python 3.12 --no-group ocr
+
+      - name: Refuse private data
+        run: |
+          if git ls-files data/private | grep -v '\.gitkeep$'; then
+            echo "Files from data/private/ must never be committed"; exit 1
+          fi
+
+      - name: Lint
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+
+      - name: Type check
+        run: uv run mypy src
+
+      - name: Tests
+        run: uv run pytest -m "not slow" --cov=invoiceguard --cov-fail-under=80

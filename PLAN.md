@@ -230,7 +230,7 @@ Every number in the README comes from `python -m eval.report` or the matching Ka
 | C | GLM-OCR + field mapper |
 | D | PaddleOCR-VL + field mapper |
 | E | Best of B-D + LLM self-check on failing or low-confidence fields |
-| F | Vision LLM direct (Qwen-VL on Kaggle; one Claude run if budget allows) |
+| F | Vision LLM direct: `qwen3.5:9b` accepts images, so this runs **locally**; Kaggle only for bigger models; one Claude run if budget allows |
 
 Reported per variant, split by layout, noise level and test set (rendered vs phone photo):
 - **Accuracy:** header fields, line items and tax fields, each measured separately.
@@ -265,7 +265,7 @@ Reported per variant, split by layout, noise level and test set (rendered vs pho
 | Week | Build, in this order | Done when | Evidence |
 |---|---|---|---|
 | **1. Foundations + data** | 1) `rules/gstin.py` + tests (also needed to *generate* valid GSTINs) 2) config files (state codes, HSN CSV marked UNVERIFIED) 3) DB models + **audit log** (insert-only, hash chain) + tests 4) generator: suppliers, POs, invoices, 3 layouts, noise, bank file, error injection, labels, splits | `generate --seed 42` builds the full dataset; GSTIN and audit tests green | Sample set + data README |
-| **2. Extraction** | pdfplumber path → PP-OCR path → field mapper → GLM-OCR and PaddleOCR-VL paths → `LLMProvider` (Ollama, Groq) → self-check loop → Tesseract baseline | `extract <file>` returns a valid `ExtractedInvoice` with confidences | Extraction head-to-head table (run on Kaggle) |
+| **2. Extraction** | **Core first:** pdfplumber path → PP-OCR path → **field mapper** (label dictionary + nearest-value search for header fields; header-row detection + column assignment for tables; per-field confidence) → Tesseract baseline → `LLMProvider` (Ollama, Groq) → **GSTIN repair** (try common OCR confusions 0↔O, 1↔I, 8↔B, 5↔S; keep only a checksum-valid variant) → self-check loop. **Then:** GLM-OCR route for noisy images; PaddleOCR-VL and the vision LLM as eval variants | `extract <file>` returns a valid `ExtractedInvoice` with confidences | Extraction head-to-head table, per layout and noise level |
 | **3. Rules engine** | All Part E rules, table-driven tests, property tests (clean invoice → no errors; injected error → expected code) | Every rule passes and fails correctly | Rules-only P/R/F1 table |
 | **4. Matching + risk** | rapidfuzz matcher, fuzzy duplicates, features, LightGBM, calibration, SHAP, price baseline | Three-way match works; held-out results computed | Ablation, calibration, generalisation tables |
 | **5. Explain + agent + API** | Guidance corpus + sources list, BGE-M3 index, templates, MCP server and tools, agent orchestrator, guardrails, FastAPI routes (human decisions only via API with reviewer name), injection tests | Full flow works through the API; **API contract frozen** | Explanation sample table, end-to-end demo |
@@ -357,6 +357,39 @@ invoiceguard/
 - GST slabs corrected for GST 2.0 (5/18/40% from 22 Sep 2025). The generator now injects "stale rate" errors (the pre-change rate charged after the change).
 
 **Still on you:** verify `config/hsn_rates.csv` and `config/state_codes.yaml` against CBIC and the GST portal, and book the CA interview ([FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md)).
+
+### Foundation hardening + installs (done, 1 Nov 2026)
+
+**Built:**
+- **Validated settings:** `settings.yaml` and `.env` are checked against a Pydantic schema; unknown keys, out-of-range values and inconsistent splits fail at startup.
+- **Guards in code:** `data/private/` can't be sent to a cloud provider; `require_verified_config` blocks publishing while rates are unverified.
+- **`invoiceguard doctor`:** checks Python, settings, GST verification, disk, GPU, Paddle GPU math, Tesseract, Ollama models and privacy mode.
+- **Alembic migrations:** migration `0001` with the audit triggers; a test proves it matches the models exactly, and downgrade is clean.
+- **CI and pre-commit:** CI workflow (lint, format, types, tests with an 80% coverage floor, no-private-data check); pre-commit hooks that refuse `data/private/` and `.env`.
+- **Logging** setup.
+
+**Fixed in review:**
+- the `ROUND_TOTAL` silent-corruption bug
+- quantities and rates being rounded to 2 decimals in the DB
+- "future date" depending on the real clock (now an `as_of_date`)
+- possible audit-chain forks (unique `prev_hash`)
+- `.env` lookup only working from the project folder
+- buyer address showing the wrong city
+- base dataset raised to 6,000 invoices (71-99 per hard error type)
+
+**Installed:** everything large went on F: because C: was 99% full; see [docs/setup.md](docs/setup.md).
+- Ollama 0.40.13 with `qwen3.5:9b`, `qwen3.5:4b` and `glm-ocr:q8_0`.
+- PaddlePaddle 3.2.0 GPU + PaddleOCR, using NVIDIA's CUDA pip wheels inside the venv (no system CUDA).
+- Tesseract 5.4 (already present).
+
+**Measured:** 84 tests pass with 97% coverage; `doctor` is all OK except the expected unverified-config warning. Smoke tests:
+- `qwen3.5:9b` returned correct invoice JSON (Indian number format included) in about 2.9 s warm, 100% on GPU.
+- PP-OCR read a clean image at 0.991 mean confidence, but only 6 lines of a heavy-noise image.
+- GLM-OCR read the heavy-noise image almost fully, with single-character slips that the GSTIN and HSN checks catch.
+
+These are spot checks on 2 images, not results.
+
+**Review:** [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx). It changed week 2 into "core first", added GSTIN repair, and moved the vision-LLM variant to run locally.
 
 ## Part L. Known weaknesses and how we reduce them
 

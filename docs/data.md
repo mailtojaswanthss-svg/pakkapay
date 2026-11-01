@@ -3,7 +3,7 @@
 Everything here is generated from a seed by `src/invoiceguard/generator/`. No real company, customer or personal data is used. Every rendered invoice carries the footer *"Synthetic document generated for software testing. Not a real invoice."*
 
 ```bash
-uv run invoiceguard generate --out data/synthetic/full          # ~3,000 invoices, about 2 min with rendering
+uv run invoiceguard generate --out data/synthetic/full          # ~6,200 invoices, about 3.5 min with rendering (306 MB)
 uv run invoiceguard generate --out data/synthetic/sample --n-invoices 40
 uv run invoiceguard load-db --data data/synthetic/full          # into SQLite
 ```
@@ -54,9 +54,26 @@ About 20% of invoices get one error, and some of those get two. **Hard** errors 
 - `test`: invoices from 10 suppliers never used in training. The 4 held-out layouts are used only by test suppliers.
 - `train` / `val`: the remaining suppliers, 80/20 by invoice.
 
-## Known limitations (seed 42, 3,000 base invoices)
+## Current dataset (seed 42, 6,000 base invoices, generated 1 Nov 2026)
 
-- Each hard error type has only about 30-50 examples, and the held-out set has 67 invoices. Per-type scores will have wide confidence intervals. Raise `n_invoices` or `error_rate` in `config/settings.yaml` if the eval needs more.
-- The test split is about 31% of invoices, because test suppliers happened to get high volumes.
+From `data/synthetic/full/manifest.json`:
+
+| | Count |
+|---|---|
+| Invoices (after duplicates and splits are added) | 6,241 |
+| With at least one injected error | 1,489 (23.9%) |
+| Error labels: hard / soft | 883 / 697 |
+| Splits: train / val / test / heldout_type | 3,343 / 788 / 1,967 / 143 |
+| Text PDFs / images | 3,077 / 3,164 |
+| Bank transactions | 5,868 |
+
+Each hard error type has 71-99 examples. `as_of_date` in the manifest (the generator's `end_date`) is "today" for date rules: an invoice is "in the future" if dated after it, never compared with the real clock.
+
+## Known limitations
+
+- 71-99 examples per hard type still gives per-type recall about ±10 points (95% interval). Report intervals, not single numbers.
+- `NEW_SUPPLIER_LARGE` has only 2 examples by design (one per late-starting supplier), so it can't be scored; treat it as a demo case. `PRICE_CREEP` (265) dominates the soft labels because every later invoice in a creeping series is labelled.
+- The test split is about 32% of invoices, because test suppliers happened to get high volumes.
+- **Heavy noise is hard on purpose.** In a first check, PP-OCR read only 6 lines of a heavy-noise invoice, while GLM-OCR read nearly all of it, with single-character slips (`0`↔`O`, `3`→`1` in an HSN). It stays human-readable, so it remains the stress level.
 - PIN codes and street names are random; only state, GSTIN and tax logic are meant to be realistic.
 - `config/hsn_rates.csv` and `config/state_codes.yaml` are **UNVERIFIED**. Synthetic data stays internally consistent either way, but verify both against CBIC before any real-invoice or published results.
