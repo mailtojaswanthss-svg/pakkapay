@@ -79,7 +79,8 @@ TABLE_HEADERS: dict[str, tuple[str, ...]] = {
     "qty": ("qty", "quantity"),
     "unit": ("unit", "uom"),
     "rate": ("rate", "unit price", "price"),
-    "taxrate": ("gst %", "gst%", "gst rate", "tax %", "tax rate"),
+    # "gst" alone also catches OCR misreading the % sign ("GST 8").
+    "taxrate": ("gst %", "gst%", "gst rate", "tax %", "tax rate", "gst"),
     "amount": ("amount", "value"),
 }
 MIN_HEADER_COLUMNS = 3
@@ -323,12 +324,15 @@ def _cell(row: list[Segment], columns: list[tuple[str, Segment]]) -> dict[str, S
 
     Whole phrases move together ("Management consulting services" stays in
     Description even where it runs past the header). A phrase that sits under
-    two headers (e.g. "1 Job" in a tight monospaced table) is split by word.
+    two headers (e.g. "1 Job" in a tight monospaced table) is split by word, and
+    so is a run of numbers ("18,761.74 18"): each number is its own cell.
     """
     parts: dict[str, list[Segment]] = {}
     for phrase in group_words(row, A4_ASPECT):
         hits = {key for key, header in columns if _overlap(header, phrase) > 0}
-        if len(hits) > 1:
+        tokens = phrase.text.split()
+        all_numbers = len(tokens) > 1 and all(_decimal(t) is not None for t in tokens)
+        if len(hits) > 1 or all_numbers:
             for word in (w for w in row if phrase.x0 <= w.xc <= phrase.x1):
                 parts.setdefault(_best_column(word, columns), []).append(word)
         else:

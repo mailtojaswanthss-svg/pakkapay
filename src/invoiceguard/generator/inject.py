@@ -89,7 +89,9 @@ class Injector:
     def _copy(self, inv: Invoice, days_later: int) -> Invoice:
         new = inv.model_copy(deep=True)
         new.id = self.c.new_invoice_id()
-        new.date = inv.date + timedelta(days=days_later)
+        # Copies never land after the dataset's end: a later date would be a real
+        # (unlabelled) DATE_SUSPECT error.
+        new.date = min(inv.date + timedelta(days=days_later), self.c.end_date)
         self._rerate(new)
         self.c.add_invoice(new, self.c.po_of_invoice[inv.id])
         return new
@@ -188,7 +190,16 @@ class Injector:
         options = ["hsn_sac", "buyer_gstin"] + ([] if combined else ["place_of_supply"])
         variant = self.rng.choice(options)
         if variant == "hsn_sac":
-            self.rng.choice(inv.lines).hsn_sac = None
+            # Not a line whose rate was already made wrong: without its HSN that
+            # earlier error could no longer be detected by anyone.
+            correct = [
+                line
+                for line in inv.lines
+                if line.hsn_sac and self.rates.rate_for(line.hsn_sac, inv.date) == line.tax_rate
+            ]
+            if not correct:
+                return False
+            self.rng.choice(correct).hsn_sac = None
         elif variant == "buyer_gstin":
             inv.buyer.gstin = None
         else:

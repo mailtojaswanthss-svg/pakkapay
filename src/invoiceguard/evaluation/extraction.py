@@ -4,6 +4,7 @@ Scores each engine on the invoices it applies to (pdf_text on PDFs, OCR engines
 on images), split by file type / noise level and seen vs held-out layouts.
 """
 
+import difflib
 import json
 import subprocess
 from collections import defaultdict
@@ -13,14 +14,15 @@ from pathlib import Path
 from typing import Any
 
 from invoiceguard.config import PROJECT_ROOT
-from invoiceguard.domain import Invoice
+from invoiceguard.domain import Invoice, LineItem
 from invoiceguard.evaluation.stats import pct_with_ci, percentile
 from invoiceguard.extraction.fields import norm
 from invoiceguard.extraction.pipeline import PDF_SUFFIXES, extract
-from invoiceguard.extraction.schema import ExtractedInvoice
+from invoiceguard.extraction.schema import ExtractedInvoice, ExtractedLine
 
 ZERO_WHEN_ABSENT = {"cgst", "sgst", "igst", "round_off"}  # invoices omit zero tax lines
 LINE_CELLS = ("description", "hsn_sac", "quantity", "unit_price", "tax_rate", "amount")
+MIN_ROW_SIMILARITY = 0.5  # description ratio + 1 if the amount matches; below this, no pair
 
 
 def truth_fields(inv: Invoice) -> dict[str, Any]:
@@ -54,12 +56,48 @@ def same(field_name: str, got: Any, want: Any) -> bool:
     return bool(got == want)
 
 
+def _row_similarity(got: ExtractedLine, want: LineItem) -> float:
+    desc = difflib.SequenceMatcher(
+        None, norm(got.description.value or ""), norm(want.description)
+    ).ratio()
+    return desc + (1.0 if got.amount.value == want.amount else 0.0)
+
+
+def align_rows(got: list[ExtractedLine], want: list[LineItem]) -> dict[int, int]:
+    """Map truth row index -> predicted row index (G4: order-preserving alignment).
+
+    A dropped or split row only costs that row, instead of shifting every row
+    after it. Rows pair up only when similar enough to be the same item.
+    """
+    n, m = len(want), len(got)
+    sim = [[_row_similarity(got[j], want[i]) for j in range(m)] for i in range(n)]
+    best = [[0.0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            pair = sim[i][j] + best[i + 1][j + 1] if sim[i][j] >= MIN_ROW_SIMILARITY else -1.0
+            best[i][j] = max(pair, best[i + 1][j], best[i][j + 1])
+    pairs: dict[int, int] = {}
+    i = j = 0
+    while i < n and j < m:
+        if sim[i][j] >= MIN_ROW_SIMILARITY and best[i][j] == sim[i][j] + best[i + 1][j + 1]:
+            pairs[i] = j
+            i, j = i + 1, j + 1
+        elif best[i][j] == best[i + 1][j]:
+            i += 1
+        else:
+            j += 1
+    return pairs
+
+
 @dataclass
 class Score:
     fields_ok: int = 0
     fields_n: int = 0
     cells_ok: int = 0
     cells_n: int = 0
+    rows_matched: int = 0
+    rows_found: int = 0
+    rows_true: int = 0
     invoices: int = 0
     perfect: int = 0
     seconds: list[float] = field(default_factory=list)
@@ -75,8 +113,12 @@ def score_one(result: ExtractedInvoice, truth: Invoice, score: Score) -> None:
         score.per_field[name][0] += ok
         score.per_field[name][1] += 1
         all_ok &= ok
+    pairs = align_rows(result.lines, truth.lines)
+    score.rows_matched += len(pairs)
+    score.rows_found += len(result.lines)
+    score.rows_true += len(truth.lines)
     for i, line in enumerate(truth.lines):
-        got = result.lines[i] if i < len(result.lines) else None
+        got = result.lines[pairs[i]] if i in pairs else None
         for cell in LINE_CELLS:
             ok = got is not None and same(cell, getattr(got, cell).value, getattr(line, cell))
             score.cells_ok += ok
@@ -135,18 +177,20 @@ def evaluate(data_dir: Path, split: str, engines: list[str], limit: int | None) 
     return {"commit": git_commit(), "split": split, "data_dir": str(data_dir), "scores": scores}
 
 
-def to_markdown(report: dict[str, Any]) -> str:
+def to_markdown(report: dict[str, Any], config_note: str = "") -> str:
     rows = [
         "| Engine | Files | Layouts | Invoices | Header fields | Line-item cells | "
-        "All correct | p50 s | p95 s |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "Row recall | Row precision | All correct | p50 s | p95 s |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     per_engine: dict[str, dict[str, list[int]]] = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     for (engine, kind, layout), s in sorted(report["scores"].items()):
         rows.append(
             f"| {engine} | {kind} | {layout} | {s.invoices} | "
             f"{pct_with_ci(s.fields_ok, s.fields_n)} | "
-            f"{pct_with_ci(s.cells_ok, s.cells_n)} | {pct_with_ci(s.perfect, s.invoices)} | "
+            f"{pct_with_ci(s.cells_ok, s.cells_n)} | "
+            f"{pct_with_ci(s.rows_matched, s.rows_true)} | "
+            f"{pct_with_ci(s.rows_matched, s.rows_found)} | {pct_with_ci(s.perfect, s.invoices)} | "
             f"{percentile(s.seconds, 0.5):.2f} | {percentile(s.seconds, 0.95):.2f} |"
         )
         for name, (ok, n) in s.per_field.items():
@@ -166,6 +210,11 @@ def to_markdown(report: dict[str, Any]) -> str:
             "95% Wilson intervals in brackets.",
             "Development numbers on the validation split; "
             "test-split numbers are reported once per milestone.",
+            config_note,
+            "",
+            "Line items are aligned to the true rows before scoring (G4), so a missed row "
+            "costs only that row. Row recall = true rows found; row precision = found rows "
+            "that are real.",
             "",
             "## By engine, file type and layout",
             "",

@@ -274,3 +274,27 @@ def test_rendered_pdfs_print_every_value_in_full(tmp_path: Path) -> None:
             assert any(
                 format_amount(line.unit_price, grouping) in text for grouping in (True, False)
             )
+
+
+def test_rules_round_trip_on_generated_data(dataset: dict[str, Any]) -> None:
+    """Clean and soft-pattern invoices raise nothing; each week-3 error raises its code."""
+    from invoiceguard.evaluation.rules import in_week3_scope
+    from invoiceguard.rules.engine import default_context, run_rules
+    from invoiceguard.rules.types import RuleInvoice
+
+    ctx = default_context(SETTINGS.end_date)
+    missed, false_alarms = [], []
+    for inv in sorted(dataset["invoices"].values(), key=lambda i: (i.date, i.id)):
+        found = {
+            f.code for f in run_rules(RuleInvoice.from_domain(inv), ctx) if f.severity != "info"
+        }
+        errors = dataset["labels"][inv.id]["errors"]
+        labelled = {e["code"] for e in errors}
+        missed += [
+            (inv.id, e["code"], e["variant"])
+            for e in errors
+            if in_week3_scope(e["code"], e["variant"]) and e["code"] not in found
+        ]
+        false_alarms += [(inv.id, code) for code in found - labelled]
+    assert not missed
+    assert not false_alarms

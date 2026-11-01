@@ -207,3 +207,67 @@ def test_wilson_interval() -> None:
     assert wilson(0, 0) == (0.0, 1.0)
     assert pct_with_ci(0, 0) == "n/a"
     assert percentile([1.0, 2.0, 3.0, 4.0], 0.5) == 2.5
+
+
+def test_paddle_line_boxes_split_into_words() -> None:
+    from invoiceguard.extraction.engines import split_line_box
+
+    box = seg("1 3923Plastic crate", 0.10, 0.5, 0.29)
+    words = split_line_box(box)
+    assert [w.text for w in words] == ["1", "3923", "Plastic", "crate"]
+    assert words[0].x0 == box.x0
+    assert all(a.x1 <= b.x0 + 1e-9 for a, b in zip(words, words[1:], strict=False))
+
+
+def test_skew_is_the_median_text_slope() -> None:
+    from invoiceguard.extraction.engines import _skew
+
+    flat = [[(0, 10), (100, 10)]] * 3
+    tilted = [[(0, 10), (100, 12)], [(0, 50), (200, 54)], [(0, 0), (10, 9)]]  # last: implausible
+    assert _skew(flat) == 0.0
+    assert abs(_skew(tilted) - 0.02) < 1e-9
+
+
+def test_numeric_run_splits_into_cells() -> None:
+    words = [
+        seg("Rate", 0.60, 0.30, 0.70),
+        seg("GST", 0.75, 0.30, 0.80),
+        seg("Amount", 0.85, 0.30, 0.95),
+        seg("Description", 0.05, 0.30, 0.20),
+        seg("Item", 0.05, 0.32, 0.10),
+        seg("27,641.74", 0.62, 0.32, 0.705),
+        seg("18", 0.712, 0.32, 0.73),
+        seg("27,641.74", 0.86, 0.32, 0.95),
+    ]
+    from invoiceguard.extraction.fields import line_items
+
+    rows, _ = line_items(words)
+    assert rows[0].unit_price.value == Decimal("27641.74")
+    assert rows[0].tax_rate.value == Decimal(18)
+
+
+def test_row_alignment_does_not_cascade() -> None:
+    from invoiceguard.domain import LineItem
+    from invoiceguard.evaluation.extraction import align_rows
+    from invoiceguard.extraction.schema import ExtractedLine, FieldValue
+
+    def truth(desc: str, amount: str) -> LineItem:
+        return LineItem(
+            description=desc,
+            hsn_sac="8471",
+            quantity=Decimal(1),
+            unit="Nos",
+            unit_price=Decimal(amount),
+            tax_rate=Decimal(18),
+            amount=Decimal(amount),
+        )
+
+    def got(desc: str, amount: str) -> ExtractedLine:
+        return ExtractedLine(
+            description=FieldValue[str](value=desc),
+            amount=FieldValue[Decimal](value=Decimal(amount)),
+        )
+
+    want = [truth("Laptop", "100"), truth("Mouse", "5"), truth("Monitor", "50")]
+    # The middle row was dropped: the third row must still pair with the third truth row.
+    assert align_rows([got("Laptop", "100"), got("Monitor", "50")], want) == {0: 0, 2: 1}

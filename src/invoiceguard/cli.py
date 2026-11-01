@@ -66,11 +66,52 @@ def extract_cmd(
     engine: str | None = typer.Option(
         None, help="pdf_text | paddle | tesseract (default: by file type)"
     ),
+    reread: bool = typer.Option(
+        False, help="Blind LLM re-read of low-confidence fields (images only)"
+    ),
 ) -> None:
     """Extract one invoice and print the result as JSON."""
-    from invoiceguard.extraction.pipeline import extract
+    from invoiceguard.extraction.pipeline import PDF_SUFFIXES, extract
 
-    typer.echo(extract(file, engine).model_dump_json(indent=2))
+    result = extract(file, engine)
+    if reread and file.suffix.lower() not in PDF_SUFFIXES:
+        from invoiceguard.config import load_state_names
+        from invoiceguard.extraction.reread import reread_low_confidence
+        from invoiceguard.llm.base import provider_for
+
+        checked = reread_low_confidence(
+            file,
+            result,
+            provider_for(file),
+            load_settings().extraction.min_field_confidence,
+            load_state_names(),
+        )
+        result = checked.invoice
+        if checked.needs_human:
+            typer.secho(
+                f"Needs human extraction: {', '.join(checked.disagreements)}",
+                fg=typer.colors.YELLOW,
+                err=True,
+            )
+    typer.echo(result.model_dump_json(indent=2))
+
+
+def _config_note(publish: bool) -> str:
+    """Refuse to publish from unverified GST config; otherwise label the numbers."""
+    from invoiceguard.config import load_rate_table
+    from invoiceguard.guards import require_verified_config, unverified_config_problems
+
+    rates = load_rate_table()
+    if publish:
+        require_verified_config(rates)
+        return "GST config verified."
+    problems = unverified_config_problems(rates)
+    if not problems:
+        return "GST config verified."
+    return (
+        f"**Development numbers: the GST config has {len(problems)} unverified part(s), "
+        "so these results are not for publication** (`invoiceguard doctor` lists them)."
+    )
 
 
 @app.command("eval-extraction")
@@ -80,14 +121,38 @@ def eval_extraction(
     engines: str = typer.Option("pdf_text,paddle,tesseract", help="Comma-separated engines"),
     limit: int | None = typer.Option(None, help="Max invoices per engine"),
     out: Path = typer.Option(Path("docs/results"), help="Where to write the markdown report"),
+    publish: bool = typer.Option(False, help="Fail unless the GST config is verified"),
 ) -> None:
     """Score extraction against ground truth and write docs/results/extraction_<split>.md."""
     from invoiceguard.evaluation.extraction import evaluate, to_markdown
 
+    note = _config_note(publish)
     report = evaluate(data, split, [e.strip() for e in engines.split(",")], limit)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"extraction_{split}.md"
-    path.write_text(to_markdown(report), encoding="utf-8", newline="\n")
+    path.write_text(to_markdown(report, note), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {path}")
+
+
+@app.command("eval-rules")
+def eval_rules(
+    data: Path = typer.Option(Path("data/synthetic/full"), help="Generated dataset folder"),
+    split: str = typer.Option("val", help="train | val | test | heldout_type"),
+    engines: str = typer.Option(
+        "true,pdf_text", help="Comma-separated: true (ground truth) and/or extraction engines"
+    ),
+    limit: int | None = typer.Option(None, help="Max invoices per engine"),
+    out: Path = typer.Option(Path("docs/results"), help="Where to write the markdown report"),
+    publish: bool = typer.Option(False, help="Fail unless the GST config is verified"),
+) -> None:
+    """Score the rules engine and write docs/results/rules_<split>.md."""
+    from invoiceguard.evaluation.rules import evaluate_rules, to_markdown
+
+    note = _config_note(publish)
+    report = evaluate_rules(data, split, [e.strip() for e in engines.split(",")], limit)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"rules_{split}.md"
+    path.write_text(to_markdown(report, note), encoding="utf-8", newline="\n")
     typer.echo(f"Wrote {path}")
 
 

@@ -1,7 +1,7 @@
 """OCR / text engines. Each returns a `Page`: words plus phrases (segments).
 
 - pdfplumber: exact text and positions from text PDFs (confidence 1.0)
-- paddle: PaddleOCR PP-OCR on images (line-level boxes with scores)
+- paddle: PaddleOCR PP-OCR on images (line-level boxes, split into words)
 - tesseract: Tesseract on images (word-level boxes); the baseline
 
 Two levels, because they need different grouping:
@@ -12,6 +12,8 @@ Two levels, because they need different grouping:
 """
 
 import os
+import re
+import statistics
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -103,19 +105,77 @@ def _paddle_engine() -> Any:
     )
 
 
+GLUED_CODE = re.compile(r"^(\d{4,})([A-Za-z].*)$")  # "3923Plastic" -> "3923", "Plastic"
+MAX_SKEW = 0.1  # ignore implausible slopes (vertical text, noise)
+
+
+def _skew(polys: list[Any]) -> float:
+    """Median slope (dy/dx in pixels) of the text lines' top edges."""
+    slopes = []
+    for poly in polys:
+        (x0, y0), (x1, y1) = poly[0], poly[1]
+        if x1 - x0 > 0 and abs((y1 - y0) / (x1 - x0)) < MAX_SKEW:
+            slopes.append((y1 - y0) / (x1 - x0))
+    return statistics.median(slopes) if slopes else 0.0
+
+
+def _tokens(text: str) -> list[tuple[str, int]]:
+    """Words and their character offsets, splitting glued codes like "3923Plastic"."""
+    out: list[tuple[str, int]] = []
+    start = 0
+    for word in text.split(" "):
+        glued = GLUED_CODE.match(word)
+        if glued:
+            out += [(glued.group(1), start), (glued.group(2), start + len(glued.group(1)))]
+        elif word:
+            out.append((word, start))
+        start += len(word) + 1
+    return out
+
+
+def split_line_box(box: Segment) -> list[Segment]:
+    """Approximate word boxes inside a line box, by character position.
+
+    PaddleOCR returns one box per text line, so neighbouring table cells
+    ("1 2523 Cement bag") arrive as one box. Splitting by character offset is
+    exact enough for the column assigner, which only needs each word's x-range.
+    """
+    tokens = _tokens(box.text)
+    if len(tokens) < 2:
+        return [box]
+    per_char = (box.x1 - box.x0) / max(len(box.text), 1)
+    return [
+        box.model_copy(
+            update={
+                "text": word,
+                "x0": box.x0 + start * per_char,
+                "x1": box.x0 + (start + len(word)) * per_char,
+            }
+        )
+        for word, start in tokens
+    ]
+
+
 def paddle_page(path: Path) -> Page:
-    """PaddleOCR boxes are already phrases; they serve as both words and segments."""
+    """PaddleOCR boxes are phrases (segments); split into words for the table parser."""
     with Image.open(path) as img:
         width, height = img.size
     result = _paddle_engine().predict(str(path))[0]
+    # Straighten slightly rotated scans: shift each box by the page skew so one
+    # table row stays on one line from left to right.
+    slope = _skew(list(result["rec_polys"]))
+
+    def straight(y: float, box: Any) -> float:
+        return float(y - slope * (box[0] + box[2]) / 2) / height
+
     boxes = sorted(
         (
             Segment(
                 text=text,
                 x0=box[0] / width,
-                y0=box[1] / height,
+                y0=straight(box[1], box),
                 x1=box[2] / width,
-                y1=box[3] / height,
+                y1=straight(box[3], box),
                 conf=float(score),
             )
             for text, score, box in zip(
@@ -125,7 +185,7 @@ def paddle_page(path: Path) -> Page:
         ),
         key=lambda s: (round(s.yc, 3), s.x0),
     )
-    return Page(boxes, boxes)
+    return Page([w for box in boxes for w in split_line_box(box)], boxes)
 
 
 def tesseract_page(path: Path) -> Page:
