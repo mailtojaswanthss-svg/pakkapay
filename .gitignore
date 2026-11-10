@@ -20,6 +20,12 @@ data/synthetic/*
 data/private/*
 !data/private/.gitkeep
 
+# Local photos and reference files: may show real invoices, so never committed
+data/photos/*
+!data/photos/.gitkeep
+data/guidance/*
+!data/guidance/.gitkeep
+
 # Databases
 *.db
 *.sqlite
