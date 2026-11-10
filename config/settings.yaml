@@ -8,7 +8,16 @@ rules:
 
 matching:
   po_price_tolerance_pct: 2.0
+  po_quantity_tolerance_pct: 0.0   # billing more than the PO ordered is always flagged
   payment_amount_tolerance: 1.00
+  payment_days_before: 30          # a payment this many days before the invoice date can still match
+  payment_days_after: 100
+  payment_near_amount_pct: 12.0    # an unlabelled payment this close to the total is "paid, wrong amount"
+  price_anomaly_ratio: 2.0         # unit price / usual price for this supplier and item
+  price_history_min: 3             # earlier prices needed before the ratio means anything
+
+risk:
+  approval_limit: 200000           # invoices above this need a second approver (company policy)
 
 extraction:
   min_field_confidence: 0.85

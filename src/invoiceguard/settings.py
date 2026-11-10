@@ -30,7 +30,17 @@ class RulesSettings(_Strict):
 
 class MatchingSettings(_Strict):
     po_price_tolerance_pct: float = Field(ge=0, le=100)
+    po_quantity_tolerance_pct: float = Field(ge=0, le=100)
     payment_amount_tolerance: float = Field(ge=0)
+    payment_days_before: int = Field(ge=0)
+    payment_days_after: int = Field(ge=0)
+    payment_near_amount_pct: float = Field(ge=0, le=100)
+    price_anomaly_ratio: float = Field(gt=1)
+    price_history_min: int = Field(ge=1)
+
+
+class RiskSettings(_Strict):
+    approval_limit: int = Field(gt=0)
 
 
 class ExtractionSettings(_Strict):
@@ -81,6 +91,7 @@ class GeneratorSettings(_Strict):
 class AppSettings(_Strict):
     rules: RulesSettings
     matching: MatchingSettings
+    risk: RiskSettings
     extraction: ExtractionSettings
     models: ModelSettings
     generator: GeneratorSettings
