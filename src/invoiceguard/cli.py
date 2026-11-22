@@ -193,6 +193,26 @@ def eval_risk(
     typer.echo(f"Wrote {path}")
 
 
+@app.command("eval-verdict")
+def eval_verdict(
+    data: Path = typer.Option(Path("data/synthetic/full"), help="Generated dataset folder"),
+    split: str = typer.Option("val", help="train | val | test | heldout_type"),
+    engine: str = typer.Option("paddle", help="OCR engine for the image invoices"),
+    limit: int | None = typer.Option(None, help="Max image invoices"),
+    out: Path = typer.Option(Path("docs/results"), help="Where to write the markdown report"),
+    publish: bool = typer.Option(False, help="Fail unless the GST config is verified"),
+) -> None:
+    """Score the misread-vs-real-error verdict and write docs/results/verdict_<split>.md."""
+    from invoiceguard.evaluation.verdict import evaluate_verdict, to_markdown
+
+    note = _config_note(publish)
+    report = evaluate_verdict(data, split, engine, limit)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"verdict_{split}.md"
+    path.write_text(to_markdown(report, note), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {path}")
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),

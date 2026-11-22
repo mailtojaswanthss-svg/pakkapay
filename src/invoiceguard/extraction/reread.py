@@ -58,7 +58,7 @@ def prompt_for(name: str) -> str:
     )
 
 
-def _parse(name: str, text: str, state_names: dict[str, str]) -> Any:
+def parse_reading(name: str, text: str, state_names: dict[str, str]) -> Any:
     if name in AMOUNT_FIELDS:
         return parse_amount(text)
     if name == "invoice_date":
@@ -70,7 +70,7 @@ def _parse(name: str, text: str, state_names: dict[str, str]) -> Any:
     return text.strip() or None
 
 
-def _same(a: Any, b: Any) -> bool:
+def same_reading(a: Any, b: Any) -> bool:
     if isinstance(a, str) and isinstance(b, str):
         return norm(a) == norm(b)
     return bool(a == b)
@@ -95,14 +95,14 @@ def reread_low_confidence(
             seen = reply.get("value") if isinstance(reply, dict) else None
         except (json.JSONDecodeError, OSError):
             seen = None
-        second = _parse(name, str(seen), state_names) if seen not in (None, "") else None
+        second = parse_reading(name, str(seen), state_names) if seen not in (None, "") else None
         if fv.raw is None:  # OCR found no label for it
             if second is not None:
                 fv.value, fv.raw, fv.confidence = second, str(seen), SINGLE_READING_CONFIDENCE
                 fv.note = f"only the {provider.name} re-read found this: needs a human"
                 out.needs_human = True
             continue
-        if second is not None and fv.value is not None and _same(fv.value, second):
+        if second is not None and fv.value is not None and same_reading(fv.value, second):
             fv.confidence = max(fv.confidence, CONFIRMED_CONFIDENCE)
             fv.note = "; ".join(n for n in (fv.note, f"confirmed by {provider.name} re-read") if n)
         else:
