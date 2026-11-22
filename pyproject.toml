@@ -21,6 +21,9 @@ dependencies = [
     "lightgbm>=4.7.0",
     "fastapi[standard]>=0.165.0",
     "streamlit>=1.67.0",
+    "pdfplumber>=0.11",
+    "pytesseract>=0.3.13",
+    "ollama>=0.5",
 ]
 
 [project.scripts]
@@ -40,9 +43,6 @@ dev = [
 ocr = [
     "paddlepaddle-gpu==3.2.0",
     "paddleocr>=3.2",
-    "pdfplumber>=0.11",
-    "pytesseract>=0.3.13",
-    "ollama>=0.5",
     # On Windows the Paddle GPU wheel doesn't bundle CUDA; NVIDIA's pip wheels provide
     # the DLLs inside the venv instead of a system-wide CUDA Toolkit install.
     "nvidia-cuda-runtime-cu12~=12.6.0; sys_platform == 'win32'",
@@ -88,6 +88,10 @@ entrypoint = "invoiceguard.api:app"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: renders files or runs OCR; skipped in quick runs (-m 'not slow')"]
+
+[tool.coverage.run]
+# tests/test_ui.py runs the Streamlit screen through AppTest, which coverage can't trace.
+omit = ["src/invoiceguard/ui.py"]
 
 [tool.mypy]
 python_version = "3.12"

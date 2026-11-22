@@ -6,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from invoiceguard.config import load_state_names
+from invoiceguard.evaluation.verdict import Row, to_markdown
 from invoiceguard.extraction.schema import ExtractedInvoice, ExtractedLine, FieldValue
 from invoiceguard.rules import checks
 from invoiceguard.rules.engine import default_context
@@ -146,3 +147,27 @@ def test_an_identical_file_is_a_real_duplicate_without_any_reading() -> None:
 def test_info_notes_get_no_verdict() -> None:
     note = Finding(code="TAX_RATE_MISMATCH", severity="info", message="not in the rate table")
     assert verdicts(ocr(), FakeReader({}), note) == [None]
+
+
+def test_the_verdict_report_counts_the_dangerous_mistake_on_its_own_line() -> None:
+    rows = [
+        Row("I1", "TOTAL_MISMATCH", "misread", "misread", gated=False),
+        Row("I2", "TOTAL_MISMATCH", "real_error", "real_error", gated=True),
+        Row("I3", "FIELD_MISSING", "misread", "unsure", gated=False),
+    ]
+    report = {
+        "commit": "abc1234",
+        "split": "val",
+        "engine": "paddle",
+        "data_dir": "data/synthetic/full",
+        "model": "qwen3.5:9b",
+        "images": 5,
+        "with_findings": 3,
+        "median_seconds": 4.2,
+        "rows": rows,
+    }
+    md = to_markdown(report, "Development numbers.")
+    assert "| misread | 2 | 1 | 0 | 1 |" in md
+    assert "| real_error | 1 | 0 | 1 | 0 |" in md
+    assert "Real errors called *misread* (the dangerous mistake; want 0) | 0.0%" in md
+    assert "2 of the 3 findings were on invoices that would have passed it" in md
