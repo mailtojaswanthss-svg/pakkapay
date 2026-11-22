@@ -149,6 +149,7 @@ def git_commit() -> str:
 
 
 def evaluate(data_dir: Path, split: str, engines: list[str], limit: int | None) -> dict[str, Any]:
+    commit = git_commit()  # read before the long run, so later edits don't relabel it
     invoices = {
         i["id"]: Invoice.model_validate(i)
         for i in json.loads((data_dir / "invoices.json").read_text(encoding="utf-8"))
@@ -175,7 +176,7 @@ def evaluate(data_dir: Path, split: str, engines: list[str], limit: int | None) 
             layout = "unseen layout" if entry["layout_heldout"] else "seen layout"
             score_one(result, invoices[entry["invoice_id"]], scores[(engine, kind, layout)])
     return {
-        "commit": git_commit(),
+        "commit": commit,
         "split": split,
         "data_dir": data_dir.as_posix(),
         "scores": scores,
