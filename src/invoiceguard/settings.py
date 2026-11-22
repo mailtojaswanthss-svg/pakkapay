@@ -43,6 +43,13 @@ class RiskSettings(_Strict):
     approval_limit: int = Field(gt=0)
 
 
+class ApiSettings(_Strict):
+    reference_data: str = Field(min_length=1)  # relative to the project folder
+    upload_dir: str = Field(min_length=1)
+    max_upload_mb: int = Field(gt=0, le=50)
+    second_reading: bool
+
+
 class ExtractionSettings(_Strict):
     min_field_confidence: float = Field(ge=0, le=1)
 
@@ -93,6 +100,7 @@ class AppSettings(_Strict):
     matching: MatchingSettings
     risk: RiskSettings
     extraction: ExtractionSettings
+    api: ApiSettings
     models: ModelSettings
     generator: GeneratorSettings
 

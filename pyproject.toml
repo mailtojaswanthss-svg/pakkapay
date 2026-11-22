@@ -19,6 +19,8 @@ dependencies = [
     "rapidfuzz>=3.14.6",
     "scikit-learn>=1.9.1",
     "lightgbm>=4.7.0",
+    "fastapi[standard]>=0.165.0",
+    "streamlit>=1.67.0",
 ]
 
 [project.scripts]
@@ -79,6 +81,9 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/invoiceguard/cli.py" = ["B008"]  # typer.Option in defaults is the typer idiom
+
+[tool.fastapi]
+entrypoint = "invoiceguard.api:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

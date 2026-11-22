@@ -33,3 +33,6 @@ data/guidance/*
 # Web
 node_modules/
 web/.next/
+
+# Files uploaded through the API
+data/uploads/

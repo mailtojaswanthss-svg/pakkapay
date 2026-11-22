@@ -22,6 +22,12 @@ risk:
 extraction:
   min_field_confidence: 0.85
 
+api:
+  reference_data: "data/synthetic/sample"  # the buyer's POs, bank lines and past invoices
+  upload_dir: "data/uploads"               # uploaded files (git-ignored)
+  max_upload_mb: 10
+  second_reading: true                     # blind LLM re-read of findings on images (needs Ollama)
+
 models:
   local_llm: "qwen3.5:9b"        # Ollama tag; explanations, low-confidence fields, agent text
   local_llm_small: "qwen3.5:4b"  # fits fully in free VRAM; fallback when the GPU is busy
