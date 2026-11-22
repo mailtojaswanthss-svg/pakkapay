@@ -48,6 +48,8 @@ LINE_FIELDS = ("description", "hsn_sac", "quantity", "unit_price", "tax_rate", "
 class FieldOut(BaseModel):
     value: str | None
     confidence: float
+    printed: str | None = None  # the text it was read from, before any repair
+    note: str | None = None  # e.g. "gstin repaired: checksum fix"
 
 
 class VerdictOut(BaseModel):
@@ -134,7 +136,10 @@ def _fields(read: ExtractedInvoice) -> dict[str, FieldOut]:
     for name in ExtractedInvoice.HEADER_FIELDS:
         fv = getattr(read, name)
         out[name] = FieldOut(
-            value=None if fv.value is None else str(fv.value), confidence=fv.confidence
+            value=None if fv.value is None else str(fv.value),
+            confidence=fv.confidence,
+            printed=fv.raw,
+            note=fv.note,
         )
     return out
 

@@ -158,8 +158,15 @@ def show_extraction(review: dict[str, Any]) -> None:
             f"payment: **{matching['payment']}** {', '.join(matching['payment_txns'])}"
         )
     with st.expander(f"What was read ({review['engine']})"):
+        # "printed" next to "value": a repaired GSTIN shows what the invoice really says.
         fields = [
-            {"field": name, "value": f["value"], "confidence": round(f["confidence"], 2)}
+            {
+                "field": name,
+                "value": f["value"],
+                "printed": f["printed"],
+                "confidence": round(f["confidence"], 2),
+                "note": f["note"],
+            }
             for name, f in review["fields"].items()
         ]
         st.dataframe(fields, hide_index=True, width="stretch")

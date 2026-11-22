@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from invoiceguard.config import load_state_names
-from invoiceguard.evaluation.verdict import Row, to_markdown
+from invoiceguard.evaluation.verdict import Row, same_problem, to_csv, to_markdown
 from invoiceguard.extraction.schema import ExtractedInvoice, ExtractedLine, FieldValue
 from invoiceguard.rules import checks
 from invoiceguard.rules.engine import default_context
@@ -171,3 +171,31 @@ def test_the_verdict_report_counts_the_dangerous_mistake_on_its_own_line() -> No
     assert "| real_error | 1 | 0 | 1 | 0 |" in md
     assert "Real errors called *misread* (the dangerous mistake; want 0) | 0.0%" in md
     assert "2 of the 3 findings were on invoices that would have passed it" in md
+
+
+def test_a_finding_is_only_a_real_error_if_the_same_problem_is_on_the_true_fields() -> None:
+    buyer = Finding(
+        code="GSTIN_INVALID", severity="error", message="b", evidence={"party": "buyer"}
+    )
+    supplier = Finding(
+        code="GSTIN_INVALID", severity="error", message="s", evidence={"party": "supplier"}
+    )
+    assert same_problem(supplier, supplier)
+    assert not same_problem(buyer, supplier)  # OCR broke the buyer's; the supplier's was wrong
+    number = Finding(
+        code="FIELD_MISSING", severity="error", message="n", evidence={"missing": "number"}
+    )
+    both = Finding(
+        code="FIELD_MISSING", severity="error", message="nb", evidence={"missing": "number, date"}
+    )
+    assert same_problem(number, both)
+    assert not same_problem(number, supplier)
+
+
+def test_every_judged_finding_is_written_to_the_csv() -> None:
+    rows = [Row("I1", "GSTIN_INVALID", "misread", "misread", gated=True, message="buyer GSTIN")]
+    lines = to_csv({"rows": rows}).splitlines()
+    assert lines == [
+        "invoice_id,code,truth,verdict,gated,message",
+        "I1,GSTIN_INVALID,misread,misread,True,buyer GSTIN",
+    ]

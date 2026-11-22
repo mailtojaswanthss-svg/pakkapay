@@ -162,3 +162,9 @@ def test_the_queue_lists_uploads_newest_first(client: TestClient) -> None:
     queue = client.get("/invoices").json()
     assert [row["id"] for row in queue] == [second, first]
     assert queue[0]["status"] == "needs_review"
+
+
+def test_the_review_shows_what_was_printed_next_to_what_was_read(client: TestClient) -> None:
+    number = upload(client).json()["fields"]["invoice_number"]
+    assert number["printed"] and number["value"]
+    assert number["note"] is None  # a text PDF needs no repair

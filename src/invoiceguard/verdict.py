@@ -82,7 +82,7 @@ class Reading:
         return self.text is not None and self.value is None
 
 
-def _missing_names(f: Finding) -> list[str]:
+def missing_names(f: Finding) -> list[str]:
     return [n.strip() for n in f.evidence.get("missing", "").split(",") if n.strip()]
 
 
@@ -94,7 +94,7 @@ def fields_behind(f: Finding) -> tuple[list[str], bool]:
     if f.code == "GSTIN_INVALID":
         return [f"{f.evidence.get('party', 'supplier')}_gstin"], False
     if f.code == "FIELD_MISSING":
-        names = _missing_names(f)
+        names = missing_names(f)
         header = [RULE_NAMES.get(n, n) for n in names if not n.startswith("line ")]
         return [n for n in header if n in FIELD_QUESTIONS], len(header) < len(names)
     if f.code == "TOTAL_MISMATCH":
@@ -140,7 +140,7 @@ def _still_fires(f: Finding, after: list[Finding], names: list[str]) -> bool:
     if f.code == "GSTIN_INVALID":
         return any(g.evidence.get("party") == f.evidence.get("party") for g in same)
     if f.code == "FIELD_MISSING":
-        still = {RULE_NAMES.get(n, n) for g in same for n in _missing_names(g)}
+        still = {RULE_NAMES.get(n, n) for g in same for n in missing_names(g)}
         return bool(still & set(names))
     return bool(same)
 

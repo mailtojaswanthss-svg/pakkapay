@@ -203,14 +203,16 @@ def eval_verdict(
     publish: bool = typer.Option(False, help="Fail unless the GST config is verified"),
 ) -> None:
     """Score the misread-vs-real-error verdict and write docs/results/verdict_<split>.md."""
-    from invoiceguard.evaluation.verdict import evaluate_verdict, to_markdown
+    from invoiceguard.evaluation.verdict import evaluate_verdict, to_csv, to_markdown
 
     note = _config_note(publish)
     report = evaluate_verdict(data, split, engine, limit)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"verdict_{split}.md"
     path.write_text(to_markdown(report, note), encoding="utf-8", newline="\n")
-    typer.echo(f"Wrote {path}")
+    rows = out / f"verdict_{split}_findings.csv"
+    rows.write_text(to_csv(report), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {path} and {rows}")
 
 
 @app.command("migrate")
