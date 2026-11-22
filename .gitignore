@@ -36,3 +36,6 @@ web/.next/
 
 # Files uploaded through the API
 data/uploads/
+
+# Browser-test output (screenshots, snapshots)
+.playwright-mcp/
