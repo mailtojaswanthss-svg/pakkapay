@@ -133,7 +133,12 @@ def evaluate_rules(
                 found = {f.code for f in findings if f.severity != "info"}
                 score_invoice(found, label["errors"], score)
         scores[engine] = score
-    return {"commit": git_commit(), "split": split, "data_dir": str(data_dir), "scores": scores}
+    return {
+        "commit": git_commit(),
+        "split": split,
+        "data_dir": data_dir.as_posix(),
+        "scores": scores,
+    }
 
 
 def _precision(tp: int, fp: int) -> str:
