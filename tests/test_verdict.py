@@ -199,3 +199,19 @@ def test_every_judged_finding_is_written_to_the_csv() -> None:
         "invoice_id,code,truth,verdict,gated,message",
         "I1,GSTIN_INVALID,misread,misread,True,buyer GSTIN",
     ]
+
+
+def test_a_near_duplicate_rests_on_line_items_so_agreeing_headers_are_not_enough() -> None:
+    near = Finding(
+        code="DUPLICATE",
+        severity="warn",
+        message="Same items, quantities, prices and total as invoice X",
+        evidence={"first": "INV9", "first_number": "AT/0001", "days": "3"},
+        source="matcher",
+    )
+    reader = FakeReader(
+        {"supplier_gstin": SUPPLIER, "invoice_number": "AT/0007", "total": "5,90,000.00"}
+    )
+    (v,) = verdicts(ocr(), reader, near)
+    assert v is not None and v.label == "unsure"
+    assert "line items" in v.reason

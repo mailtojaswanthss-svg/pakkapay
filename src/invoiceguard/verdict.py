@@ -91,6 +91,9 @@ def fields_behind(f: Finding) -> tuple[list[str], bool]:
     lines = any(key == "line" or key.startswith("line ") for key in f.evidence)
     if f.code == "DUPLICATE" and "file_hash" in f.evidence:
         return [], False  # identical bytes: nothing here depends on reading the image
+    if f.code == "DUPLICATE" and f.source == "matcher":
+        # "Same items and total under a new number": it rests on the line items.
+        return [*FIELDS_BEHIND["DUPLICATE"], "total"], True
     if f.code == "GSTIN_INVALID":
         return [f"{f.evidence.get('party', 'supplier')}_gstin"], False
     if f.code == "FIELD_MISSING":
