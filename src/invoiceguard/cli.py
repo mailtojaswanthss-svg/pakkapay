@@ -174,6 +174,25 @@ def eval_matching(
     typer.echo(f"Wrote {path}")
 
 
+@app.command("eval-risk")
+def eval_risk(
+    data: Path = typer.Option(Path("data/synthetic/full"), help="Generated dataset folder"),
+    split: str = typer.Option("val", help="val | test"),
+    out: Path = typer.Option(Path("docs/results"), help="Where to write the markdown report"),
+    save_model: bool = typer.Option(True, help="Save the trained model to models/"),
+    publish: bool = typer.Option(False, help="Fail unless the GST config is verified"),
+) -> None:
+    """Train the risk model, calibrate it on val, write docs/results/risk_<split>.md."""
+    from invoiceguard.evaluation.risk import evaluate_risk, to_markdown
+
+    note = _config_note(publish)
+    report = evaluate_risk(data, split, save_model)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"risk_{split}.md"
+    path.write_text(to_markdown(report, note), encoding="utf-8", newline="\n")
+    typer.echo(f"Wrote {path}")
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),

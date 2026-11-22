@@ -174,7 +174,12 @@ def evaluate(data_dir: Path, split: str, engines: list[str], limit: int | None) 
             kind = "pdf" if wants_pdf else f"image-{entry['noise']}"
             layout = "unseen layout" if entry["layout_heldout"] else "seen layout"
             score_one(result, invoices[entry["invoice_id"]], scores[(engine, kind, layout)])
-    return {"commit": git_commit(), "split": split, "data_dir": str(data_dir), "scores": scores}
+    return {
+        "commit": git_commit(),
+        "split": split,
+        "data_dir": data_dir.as_posix(),
+        "scores": scores,
+    }
 
 
 def to_markdown(report: dict[str, Any], config_note: str = "") -> str:

@@ -68,7 +68,7 @@ def evaluate_matching(data_dir: Path, split: str) -> dict[str, Any]:
     return {
         "commit": git_commit(),
         "split": split,
-        "data_dir": str(data_dir),
+        "data_dir": data_dir.as_posix(),
         "score": score(analyses, load_labels(data_dir), split),
     }
 
