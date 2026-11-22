@@ -1,6 +1,6 @@
 # Rules + matching results (val split, true fields)
 
-Commit `8e9cb8b-dirty` · data `data\synthetic\full` · 95% Wilson intervals in brackets.
+Commit `6830c8e` · data `data/synthetic/full` · 95% Wilson intervals in brackets.
 **Development numbers: the GST config has 2 unverified part(s), so these results are not for publication** (`invoiceguard doctor` lists them).
 
 Exact rules, PO match, bank reconciliation and supplier history, run on the ground-truth fields of every invoice in arrival order. This measures the checks themselves, without OCR errors.
