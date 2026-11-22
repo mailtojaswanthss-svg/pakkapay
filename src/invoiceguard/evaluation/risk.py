@@ -171,7 +171,8 @@ def evaluate_risk(data_dir: Path, split: str, save_model: bool) -> dict[str, Any
     raw, cal = model.uncalibrated(t.x[chosen]), scores["+ LightGBM"]
     contrib = np.abs(np.asarray(model.booster.predict(t.x[chosen], pred_contrib=True))[:, :-1])
     top = np.argsort(-contrib.mean(axis=0))[:8]
-    heldout = t.rows("heldout_type")
+    # Held-out error types are a milestone measurement (G4): only scored with `test`.
+    heldout = t.rows("heldout_type") if split == "test" else None
     return {
         "commit": git_commit(),
         "split": split,
@@ -189,7 +190,9 @@ def evaluate_risk(data_dir: Path, split: str, save_model: bool) -> dict[str, Any
             "calibrated": (ece(y, cal), brier_score_loss(y, cal)),
         },
         "top_features": [(FEATURE_NAMES[i], float(contrib.mean(axis=0)[i])) for i in top],
-        "heldout": {
+        "heldout": None
+        if heldout is None
+        else {
             "n": int(heldout.sum()),
             "any_finding": int((t.n_any[heldout] > 0).sum()),
             "model": int((model.probability(t.x[heldout]) >= FLAG_AT).sum()),
@@ -267,10 +270,11 @@ def to_markdown(r: dict[str, Any], config_note: str) -> str:
     for name, value in r["top_features"]:
         out.append(f"| `{name}` | {FEATURE_LABELS[name]} | {value:.3f} |")
     h = r["heldout"]
+    out += ["", "## Error types never seen in training (`heldout_type` split)", ""]
+    if h is None:
+        out += ["Scored only in the `test` milestone run (G4).", ""]
+        return "\n".join(out)
     out += [
-        "",
-        "## Error types never seen in training (`heldout_type` split)",
-        "",
         "| Measure | Result |",
         "|---|---|",
         f"| Invoices | {h['n']} |",

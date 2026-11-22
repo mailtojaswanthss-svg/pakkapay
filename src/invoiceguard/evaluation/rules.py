@@ -6,6 +6,9 @@ Exact duplicates need history, so every invoice in the dataset is run in
 arrival order (date, then id) and only the chosen split is scored. In
 extracted mode, invoices outside the split stand in for "already processed"
 history and use their true fields; the scored invoices use extracted fields.
+
+For OCR engines it also measures H1 (G3): when OCR changes a number, do the
+arithmetic rules notice?
 """
 
 import datetime as dt
@@ -20,11 +23,17 @@ from invoiceguard.domain import Invoice
 from invoiceguard.evaluation.extraction import git_commit
 from invoiceguard.evaluation.stats import pct_with_ci
 from invoiceguard.extraction.pipeline import PDF_SUFFIXES, extract, needs_human_extraction
-from invoiceguard.rules.checks import duplicate
+from invoiceguard.rules.checks import duplicate, tax_split_wrong, total_mismatch
 from invoiceguard.rules.engine import default_context, run_rules
-from invoiceguard.rules.types import RuleInvoice
+from invoiceguard.rules.types import RuleContext, RuleInvoice
 
 TRUE_FIELDS = "true"
+OCR_ENGINES = {"paddle", "tesseract"}
+H1_TARGET = 70.0  # percent (G3)
+# H1 uses image invoices with none of these injected, so a flag can only come from OCR.
+ARITHMETIC_ERRORS = {"TOTAL_MISMATCH", "TAX_SPLIT_WRONG", "TAX_RATE_MISMATCH"}
+AMOUNT_FIELDS = ("subtotal", "cgst", "sgst", "igst", "round_off", "total")
+LINE_NUMBERS = ("quantity", "unit_price", "tax_rate", "amount")
 # Week-3 rule codes, and the variants that need week-4 data (PO, bank, history).
 WEEK3_CODES = (
     "GSTIN_INVALID",
@@ -59,6 +68,48 @@ class RuleScore:
     invoices: int = 0
     routed: int = 0  # sent to human extraction before the rules (PLAN.md, Part B step 3)
     routed_with_errors: int = 0
+    # H1, counted before the human-extraction gate
+    h1_changed: int = 0  # OCR changed a number
+    h1_flagged: int = 0  # ...and an arithmetic rule fired
+    h1_caught: int = 0  # ...or the gate sent it to a human
+    h1_unchanged: int = 0
+    h1_false_flags: int = 0  # arithmetic rule fired although OCR changed nothing
+
+
+def ocr_changed_a_number(read: RuleInvoice, true: RuleInvoice) -> bool:
+    """A number was read with the wrong value, or a line-item row was lost or added.
+
+    A field OCR could not read at all doesn't count: that is "not read", and the
+    human-extraction gate handles it.
+    """
+    if len(read.lines) != len(true.lines):
+        return True
+    pairs = [(getattr(read, name), getattr(true, name)) for name in AMOUNT_FIELDS]
+    pairs += [
+        (getattr(r, name), getattr(t, name))
+        for r, t in zip(read.lines, true.lines, strict=True)
+        for name in LINE_NUMBERS
+    ]
+    return any(seen is not None and seen != truth for seen, truth in pairs)
+
+
+def track_h1(
+    read: RuleInvoice, true: RuleInvoice, routed: bool, ctx: RuleContext, score: RuleScore
+) -> None:
+    # Only the two side-effect-free arithmetic checks: run_rules would add the
+    # invoice to the duplicate history a second time.
+    flagged = any(
+        f.severity == "error"
+        for check in (total_mismatch, tax_split_wrong)
+        for f in check(read, ctx)
+    )
+    if ocr_changed_a_number(read, true):
+        score.h1_changed += 1
+        score.h1_flagged += flagged
+        score.h1_caught += flagged or routed
+    else:
+        score.h1_unchanged += 1
+        score.h1_false_flags += flagged
 
 
 def score_invoice(found: set[str], errors: list[dict[str, str]], score: RuleScore) -> None:
@@ -120,6 +171,9 @@ def evaluate_rules(
                 extracted = extract(data_dir / label["file"], engine)
                 routed = bool(needs_human_extraction(extracted, threshold))
                 rule_inv = RuleInvoice.from_extracted(inv.id, extracted)
+                injected = {e["code"] for e in label["errors"]}
+                if engine in OCR_ENGINES and not injected & ARITHMETIC_ERRORS:
+                    track_h1(rule_inv, RuleInvoice.from_domain(inv), routed, ctx, score)
             else:
                 rule_inv = RuleInvoice.from_domain(inv)
             if routed:
@@ -193,4 +247,37 @@ def to_markdown(report: dict[str, Any], config_note: str) -> str:
             cells += [pct_with_ci(tp, tp + fn), _precision(tp, fp)]
         out.append(f"| {code} | " + " | ".join(cells) + " |")
     out.append("")
+    ocr = [e for e in engines if e in OCR_ENGINES]
+    if ocr:
+        out += h1_markdown(report, ocr)
     return "\n".join(out)
+
+
+def h1_markdown(report: dict[str, Any], engines: list[str]) -> list[str]:
+    out = [
+        "## H1: do the arithmetic rules notice when OCR changes a number?",
+        "",
+        "Image invoices with no injected TOTAL_MISMATCH, TAX_SPLIT_WRONG or TAX_RATE_MISMATCH, "
+        "so a flag can only come from OCR. *Changed a number* = a header amount or line-item "
+        "number read with the wrong value, or a line-item row lost or added (fields not read "
+        "at all don't count). *Flagged* = TOTAL_MISMATCH or TAX_SPLIT_WRONG on the extracted "
+        "fields, counted before the human-extraction gate.",
+        "",
+        f"| Engine | OCR changed a number | Flagged by arithmetic (H1 ≥ {H1_TARGET:.0f}%) | "
+        "Caught by the gate or arithmetic | OCR changed nothing | Flagged anyway |",
+        "|---|---|---|---|---|---|",
+    ]
+    for engine in engines:
+        s = report["scores"][engine]
+        out.append(
+            f"| {engine} | {s.h1_changed} | {pct_with_ci(s.h1_flagged, s.h1_changed)} | "
+            f"{pct_with_ci(s.h1_caught, s.h1_changed)} | {s.h1_unchanged} | "
+            f"{pct_with_ci(s.h1_false_flags, s.h1_unchanged)} |"
+        )
+    if report["split"] == "test" and "paddle" in engines:
+        s = report["scores"]["paddle"]
+        rate = 100 * s.h1_flagged / s.h1_changed if s.h1_changed else 0.0
+        verdict = "**pass**" if rate >= H1_TARGET else "**fail**"
+        out += ["", f"**H1 (paddle, the chosen engine):** {rate:.1f}% → {verdict}"]
+    out.append("")
+    return out
