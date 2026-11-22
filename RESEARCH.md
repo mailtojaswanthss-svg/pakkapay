@@ -37,6 +37,13 @@ InvoiceGuard's "never approves on its own" rule puts it in the first camp. That 
 
 ## 4. Gaps InvoiceGuard fills
 
+*Written as a plan on 1 Nov 2026. As built (22 Nov 2026):*
+- *Explanations are fixed plain-language sentences; legal citations wait until they are verified, and there is no RAG.*
+- *There is no agent loop: the pipeline is deterministic plus one blind LLM re-read.*
+- *The audit log records every review and every decision.*
+
+*See the [README](README.md) for what exists.*
+
 Nothing found combines all of these:
 
 1. **Pre-payment** checks. Existing GST tools reconcile at return time.
@@ -91,17 +98,17 @@ Commercial vendors almost never publish which model or OCR engine they use. Wher
 | Result format | Buckets: matched / mismatch / missing | Exception lists, audit trail | Coding + approval routing | JSON/CSV, flags | **Per-invoice findings: code, severity, evidence** |
 | GST rules (GSTIN checksum, tax split, rate, totals) | Partial | Yes | No | Partial (format + arithmetic) | **Yes, 11 coded rules** |
 | Match to PO | No | Yes | Yes | No | **Yes, with a match score** |
-| Match to bank payment | No | Not clear | Partly | No | **Yes, with a match score** |
+| Match to bank payment | No | Not clear | Partly | No | **Yes: by reference or amount, split payments, wrong reference or amount** |
 | Duplicate detection | Input duplicates | Yes (fuzzy) | Yes | Exact only | **Exact + near-duplicate** |
-| Price anomaly vs supplier history | No | No evidence | Some (AppZen) | No | **Yes, model-based** |
+| Price anomaly vs supplier history | No | No evidence | Some (AppZen) | No | **Yes: a rule (2× the supplier's median) plus model features** |
 | Risk score | No | No evidence | Some, opaque | No | **Calibrated probability + top reasons** |
-| Explanation why | Category name only | Reason codes | Little; Vic.ai criticised as opaque | No | **Plain-language text + citation to the GST rule** |
+| Explanation why | Category name only | Reason codes | Little; Vic.ai criticised as opaque | No | **Plain-language text** (citations planned, not built) |
 | Human decision | Implicit | Approver stamps | Varies (Vic.ai can auto-approve) | No | **Always human: approve / reject / needs-fix** |
-| Audit log | No | Yes | Yes | InvoxelAI only | **Append-only, every agent tool call** |
+| Audit log | No | Yes | Yes | InvoxelAI only | **Append-only and hash-chained: every review and decision** |
 | Published accuracy | No | No | Vendor claims | No | **Yes, re-runnable from a seed** |
 | Cost / openness | Paid or free tool | Paid SaaS | Paid SaaS ($$$) | Free, open | **Free, open, runs locally (Ollama)** |
 
-**What one InvoiceGuard result looks like for the reviewer:**
+**What one InvoiceGuard result looks like for the reviewer** (the 1 Nov plan; the [README](README.md) screenshot shows what was built, without the citation):
 - **Status badge:** "Needs review: 2 errors, 1 warning, risk 0.81".
 - **Extracted invoice:** each field with its confidence; low-confidence fields highlighted.
 - **Findings list:** e.g. `TAX_SPLIT_WRONG` (error): "Supplier is in Tamil Nadu (33) and place of supply is Tamil Nadu, so CGST + SGST is expected, but IGST ₹18,000 was charged." Evidence: supplier GSTIN state code, place of supply, tax lines.

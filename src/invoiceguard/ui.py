@@ -9,6 +9,7 @@ through the same single decision route as any other client (H5).
 """
 
 import os
+import re
 from typing import Any, Literal
 
 import httpx
@@ -39,6 +40,16 @@ VERDICT_BADGE: dict[str, tuple[str, Colour]] = {
     "unsure": ("Unsure: check the paper", "gray"),
 }
 DECISIONS = {"approve": "Approve", "needs_fix": "Send back for a fix", "reject": "Reject"}
+# Characters Streamlit would read as Markdown, links, colours or LaTeX.
+MARKDOWN_SPECIALS = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~$:])")
+
+
+def plain(text: str | None) -> str:
+    """Show untrusted text (read from an invoice, or typed by a user) literally.
+
+    Without this, an invoice number like "[pay here](http://...)" would become a link.
+    """
+    return MARKDOWN_SPECIALS.sub(r"\\\1", text or "")
 
 
 def percent(p: float) -> str:
@@ -83,7 +94,7 @@ def sidebar(client: httpx.Client) -> None:
         for row in queue:
             label, _ = STATUS_BADGE.get(row["status"], (row["status"], "gray"))
             risk = "" if row["risk"] is None else f" · risk {percent(row['risk'])}"
-            title = f"{row['number'] or row['file_name']} · {label}{risk}"
+            title = f"{plain(row['number'] or row['file_name'])} · {label}{risk}"
             if st.button(title, key=row["id"], width="stretch"):
                 st.session_state.selected = row["id"]
 
@@ -103,7 +114,7 @@ def show_findings(review: dict[str, Any]) -> None:
         with st.container(border=True):
             label, colour = SEVERITY_BADGE[f["severity"]]
             st.badge(f"{label} · {f['code']}", color=colour)
-            st.write(f["message"])
+            st.write(plain(f["message"]))
             st.caption(f["explanation"])
             verdict = f["verdict"]
             if verdict:
@@ -143,7 +154,7 @@ def show_extraction(review: dict[str, Any]) -> None:
     if matching:
         st.subheader("Purchase order and payment")
         st.write(
-            f"PO **{matching['po_number'] or 'none'}** ({matching['po_match']} match) · "
+            f"PO **{plain(matching['po_number'] or 'none')}** ({matching['po_match']} match) · "
             f"payment: **{matching['payment']}** {', '.join(matching['payment_txns'])}"
         )
     with st.expander(f"What was read ({review['engine']})"):
@@ -161,7 +172,7 @@ def decision_form(client: httpx.Client, detail: dict[str, Any]) -> None:
     st.subheader("Your decision")
     if review["status"] in ("approved", "rejected"):
         d = detail["decision"]
-        st.info(f"{review['status'].capitalize()} by {d['reviewer']}. Decisions are final.")
+        st.info(f"{review['status'].capitalize()} by {plain(d['reviewer'])}. Decisions are final.")
         return
     with st.form("decide"):
         choice = st.radio(
@@ -226,9 +237,9 @@ def main() -> None:
     detail = r.json()
     review = detail["review"]
     label, colour = STATUS_BADGE.get(review["status"], (review["status"], "gray"))
-    st.header(review["fields"]["invoice_number"]["value"] or review["file_name"])
+    st.header(plain(review["fields"]["invoice_number"]["value"] or review["file_name"]))
     st.badge(label, color=colour)
-    st.caption(f"{review['id']} · {review['file_name']}")
+    st.caption(f"{review['id']} · {plain(review['file_name'])}")
     left, right = st.columns([3, 2])
     with left:
         show_findings(review)
@@ -239,4 +250,5 @@ def main() -> None:
     show_audit(client, detail)
 
 
-main()
+if __name__ == "__main__":  # `streamlit run` runs this file as __main__; tests import it
+    main()

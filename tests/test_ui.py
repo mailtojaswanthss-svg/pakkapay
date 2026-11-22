@@ -14,6 +14,7 @@ from streamlit.testing.v1 import AppTest
 
 from invoiceguard.api import create_app
 from invoiceguard.config import PROJECT_ROOT
+from invoiceguard.ui import plain
 
 UI = PROJECT_ROOT / "src" / "invoiceguard" / "ui.py"
 PDF = PROJECT_ROOT / "data" / "synthetic" / "sample" / "files" / "INV000001.pdf"
@@ -91,3 +92,10 @@ def test_without_the_api_the_screen_says_how_to_start_it(monkeypatch: pytest.Mon
     monkeypatch.setattr(httpx, "Client", lambda **_: offline)
     at = screen()
     assert "Can't reach the API" in at.error[0].value
+
+
+def test_text_from_an_invoice_is_shown_literally_not_as_a_link() -> None:
+    assert plain("[pay here](http://evil.example)") == r"\[pay here\]\(http\://evil\.example\)"
+    assert plain(":red[urgent] $x$") == r"\:red\[urgent\] \$x\$"
+    assert plain("CIX00002") == "CIX00002"
+    assert plain(None) == ""
