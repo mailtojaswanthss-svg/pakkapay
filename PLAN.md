@@ -348,10 +348,10 @@ Changing a target means a dated note in this section saying why.
 |---|---|---|---|
 | **1. Foundations + data** ✅ | GSTIN module, config, DB models + audit log, generator, splits, CLI | `generate` builds the dataset; tests green | [docs/data.md](docs/data.md) |
 | **2. Extraction (core)** ✅ | pdfplumber, PaddleOCR and Tesseract engines; field mapper; GSTIN repair; `eval-extraction` | `extract <file>` returns a valid `ExtractedInvoice`; val table written | [docs/results/extraction_val.md](docs/results/extraction_val.md) |
-| **3. Fix line items, then rules** | 1) Row-aligned line-item scoring 2) Word-level boxes from PaddleOCR (or a parser that accepts line boxes) 3) Re-run val and apply the C2 engine choice 4) Rules engine per E3, week-3 codes, table-driven + property tests 5) `eval-rules` 6) `LLMProvider` + blind re-read | Clean-image cells ≥ 85% on val; rules meet the G4 rule targets on val; `eval-rules` writes `rules_val.md` | `extraction_val.md`, `rules_val.md` |
-| **4. Matching + risk** | Migration 0002 (`payment_matches`, drop `labels`); matcher (week-4 codes); price median rule; features; logistic regression + LightGBM; calibration on val; SHAP top 3; **milestone run on `test`** | Matching and risk results written; G4 targets checked | `matching_<split>.md`, `ablation_<split>.md`, `calibration_<split>.md` |
-| **5. Explain + brief + API** *(add-on)* | `citations.yaml` (verified); templates; `build_review_brief()`; FastAPI routes; e2e test | `test_e2e` passes: file → findings → brief → human decision → audit rows | API route table in `docs/api.md` |
-| **6. UI + ship** *(add-on)* | Next.js queue / detail / decide / audit; Docker Compose (API + web, CPU); README; demo video; final milestone run | `docker compose up` works; CI green | Results page, 2-minute video |
+| **3. Fix line items, then rules** ✅ | 1) Row-aligned line-item scoring 2) Word-level boxes from PaddleOCR (or a parser that accepts line boxes) 3) Re-run val and apply the C2 engine choice 4) Rules engine per E3, week-3 codes, table-driven + property tests 5) `eval-rules` 6) `LLMProvider` + blind re-read | Clean-image cells ≥ 85% on val; rules meet the G4 rule targets on val; `eval-rules` writes `rules_val.md` | `extraction_val.md`, `rules_val.md` |
+| **4. Matching + risk** ✅ (no migration 0002: matching reads the dataset files) | Migration 0002 (`payment_matches`, drop `labels`); matcher (week-4 codes); price median rule; features; logistic regression + LightGBM; calibration on val; SHAP top 3; **milestone run on `test`** | Matching and risk results written; G4 targets checked | `matching_<split>.md`, `ablation_<split>.md`, `calibration_<split>.md` |
+| **5. Explain + brief + API** *(add-on)* ✅ partly: fixed explanation sentences, no citations until verified; the stored review document replaces `build_review_brief()`; API tests are the e2e test | `citations.yaml` (verified); templates; `build_review_brief()`; FastAPI routes; e2e test | `test_e2e` passes: file → findings → brief → human decision → audit rows | API route table in `docs/api.md` |
+| **6. UI + ship** *(add-on)* ✅ partly: Streamlit review screen instead of Next.js (Owner's decision); no Docker Compose; demo script instead of a video; third milestone not used | Next.js queue / detail / decide / audit; Docker Compose (API + web, CPU); README; demo video; final milestone run | `docker compose up` works; CI green | Results page, 2-minute video |
 
 **Week 4 decisions to fix before coding:** match score weights and the "matched" threshold; quantity tolerance; fuzzy-duplicate fields and threshold; feature list; price-ratio threshold. All go in `settings.yaml` and are set on `val` only.
 
@@ -371,12 +371,13 @@ The repo is the source of truth for file names. These are the packages and their
 | `domain` | Ground-truth Pydantic models | No I/O |
 | `generator/` | Synthetic data, layouts, rendering, noise, error injection, splits | Only writer of ground truth |
 | `extraction/` | Engines (`ENGINES` dict), field mapper, GSTIN repair, pipeline | New engines are added to `ENGINES` |
-| `rules/` | Exact rules (`gstin` now; `engine` in week 3) | Pure functions; no DB, no LLM |
-| `matching/`, `risk/` | Week 4 | Read the DB, write findings and scores |
+| `rules/` | The 8 exact checks (`engine`, `checks`, `gstin`) | Pure functions; no DB, no LLM |
+| `matching/`, `risk/`, `analysis` | PO match, bank reconciliation, supplier history; features, LightGBM, calibration, SHAP reasons | Read the dataset files; never the labels |
+| `verdict`, `explain` | Misread or real error (blind re-read + rules referee); fixed explanation sentences | Never edits an invoice or removes a finding |
 | `llm/` | `LLMProvider` (Ollama, Groq) | Calls the cloud guard |
 | `evaluation/` | Scoring and stats; the only reader of labels | Writes `docs/results/` |
 | `db/` | Models, session, audit, migrations, loader | |
-| `api/` (week 5), `web/` (week 6) | | Human decisions only through the API |
+| `review`, `store`, `api`, `ui` | One upload end to end; storage; FastAPI routes; Streamlit screen | Only `store.record_decision`, called only by the decision route, can approve |
 
 ---
 
@@ -483,6 +484,63 @@ Review: [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx), 
 Recorded the scope cut (C2), the blind re-read, the rules interface (E3), the taxonomy and split tables, `payment_matches`, the data-flow rule, numeric hypotheses, row-aligned scoring and week-3 re-planning. Deliberately skipped as over-engineered for this scope: HMAC hash anchoring, auth on localhost, a conditional rate table, a model-swap manager, injection-suite categories, 150 explanations and a 50-case agent evaluation.
 
 **Still on the Owner:** verify the pre-change rates, the SAC codes and `state_codes.yaml`; book the CA interview ([FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md)); decide on pushing to GitHub.
+
+### Phase 0: gated rerun, checklist, secret scan (22 Nov 2026, commit `8e9cb8b`)
+- `eval-rules` re-run with the human-extraction gate ([rules_val.md](docs/results/rules_val.md)). PaddleOCR sends 59.7% of val images to a person; on the ones it checks automatically, clean invoices with no finding rise from 63.6% (no gate) to 97.7%. Tesseract sends 99.2% to a person, so it can't check anything on its own.
+- [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): every unverified rate, SAC code and state code, with the official source to check it against.
+- Secret scan: no secrets in the git history; `.env` is not tracked.
+
+### Week 4: matching + risk (22 Nov 2026, commits `03ebfd1`, `3fd80e2`)
+**Built:** PO match (exact number, else the closest PO from the same supplier); bank reconciliation (split payments, wrong reference, wrong amount; a payment is used once); supplier history (price anomaly, near-duplicates); 30 risk features; LightGBM + Platt calibration + SHAP top 3; logistic-regression baseline; `eval-matching`, `eval-risk`. Thresholds were set on `val` only (`settings.yaml`).
+**Not done:** migration 0002. Matching reads the dataset files; the evaluation doesn't need the database.
+**Measured on val** ([matching_val.md](docs/results/matching_val.md), [risk_val.md](docs/results/risk_val.md)): PO top 1 99.9%; clean invoices with no finding 100%; LightGBM and logistic regression tie (PR-AUC 0.996 vs 0.997). On val, the model adds nothing over the simple baseline.
+
+### Milestone 2, end of week 4: `test` and `heldout_type` (22 Nov 2026)
+Every look, with its commit. Nothing was tuned after any of them.
+
+| What | Split | Commit | Report |
+|---|---|---|---|
+| Extraction | test | `5a855cc` | [extraction_test.md](docs/results/extraction_test.md) |
+| Rules + H1 | test | `1b67628` | [rules_test.md](docs/results/rules_test.md) |
+| Matching, risk (H2, H3) | test | `6830c8e` | [matching_test.md](docs/results/matching_test.md), [risk_test.md](docs/results/risk_test.md) |
+| Matching + model flag rate | heldout_type | `6830c8e` | [matching_heldout_type.md](docs/results/matching_heldout_type.md), [risk_test.md](docs/results/risk_test.md) |
+
+An earlier val run of `eval-risk` (`03ebfd1-dirty`, not committed) also printed the heldout_type flag rate (100%). Since then, `eval-risk` scores heldout_type only in the test run.
+
+**Results:**
+- **H1 fails.** Arithmetic flags 27.2% of image invoices where OCR changed a number. With the gate, 99.7% are flagged or sent to a person.
+- **H2 passes.** Soft-pattern PR-AUC is 0.748 vs 0.288 for rules + matching.
+- **H3 fails.** ECE is 0.133: calibration fitted on known suppliers doesn't carry over to new ones.
+- **On unseen suppliers, LightGBM clearly beats logistic regression** (PR-AUC 0.886 vs 0.769), unlike on val. LightGBM was the pre-registered choice, so the model was not picked on test.
+- **Other G4 targets on test are met:** PO top 1 99.9%, clean no-finding 99.9%, header fields 97.0% (clean) / 93.9% (mild), unseen layouts within 5 points on clean and mild images.
+- **GSTIN repair on test was not measured:** the evaluation has no repair metric yet.
+
+### Phase 3: verdict, upload API, review screen (22 Nov 2026, commits `cfddc17` to `c02c993`)
+**Built:**
+- Misread-vs-real-error verdict: a blind re-read of the header fields behind each finding, one LLM request per invoice, refereed by the single-invoice rules.
+- `eval-verdict`.
+- Fixed explanation sentences, with no citations until they are verified.
+- FastAPI: upload, queue, detail, decision, audit verification.
+- The review document is stored inside its audit event, so what the reviewer saw can't be edited.
+- Streamlit review screen.
+- Tests: H5 (every other route called; one caller of `record_decision`), AppTest on the screen against the real API.
+- 219 fast tests, coverage 84%.
+
+**Measured on val:** 201 findings on 165 image invoices (commit `f938d43`). Real errors called misread: 0 of 31 [0.0-11.0]. Misreads called real errors: 0 of 170 [0.0-2.2]. Correct labels: 62.9% of misreads, 61.3% of real errors; 37.3% left unsure. One second reading (INV000005) timed out and counts as unsure.
+- The first run (commit `22107f9`) judged truth by error code only and reported one real error called a misread. On INV001399 the finding was about the buyer's GSTIN, which OCR misread; the injected error was in the supplier's GSTIN. The evaluation now compares the same problem (code plus party or field), and the near-duplicate from the history check is never called a real error (`f938d43`).
+- The same invoice showed that GSTIN repair can turn a misprinted GSTIN into a valid one. Repaired values were already sent to a person; the screen now also shows the printed text next to them.
+
+**Deviations from the plan:**
+- Streamlit instead of Next.js (Owner's decision).
+- No Docker Compose.
+- No `citations.yaml` (H4 only partly run).
+- The second reading uses the local model only, because an upload may be a real invoice.
+
+**Still on the Owner:**
+- Verify the GST config (checklist).
+- Choose a licence before the repo goes public.
+- Make the GitHub repo public when ready (it starts private).
+- Book the CA interview.
 
 ## Working rules
 

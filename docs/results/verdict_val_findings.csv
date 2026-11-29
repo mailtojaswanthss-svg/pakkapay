@@ -1,0 +1,202 @@
+invoice_id,code,truth,verdict,gated,message
+INV000005,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: subtotal + tax + round-off = 139442.00, not 13944200"
+INV000022,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000066,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 2 HSN/SAC
+INV000201,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 18198475.56% charged; HSN/SAC 8504 is 18% on 2026-09-03
+INV000201,TAX_RATE_MISMATCH,misread,unsure,True,Line 2: 188021.51% charged; HSN/SAC 998713 is 18% on 2026-09-03
+INV000225,FIELD_MISSING,real_error,real_error,True,Required by Rule 46 but missing: buyer_gstin
+INV000293,TAX_RATE_MISMATCH,real_error,unsure,False,Line 1: 12% charged; HSN/SAC 3923 is 18% on 2025-08-20
+INV000335,GSTIN_INVALID,misread,unsure,True,"supplier GSTIN 24SBFFB20211Z1 is invalid: length is 14, expected 15"
+INV000335,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV000345,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000399,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000446,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 52965.2218% charged; HSN/SAC 3923 is 18% on 2026-06-20
+INV000491,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000504,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000529,TOTAL_MISMATCH,real_error,unsure,True,"Amounts don't add up: 5 x 22699.73 = 113498.65, not 103416.38"
+INV000550,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: place_of_supply, buyer_gstin"
+INV000581,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 60327490.36, charged 7627.12"
+INV000581,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV000584,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 1.8% charged; HSN/SAC 8443 is 18% on 2025-10-05
+INV000584,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 46821.61, charged 54550.63"
+INV000584,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: place_of_supply
+INV000601,TAX_RATE_MISMATCH,real_error,unsure,False,Line 1: 5% charged; HSN/SAC 8443 is 18% on 2025-10-29
+INV000608,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: place_of_supply
+INV000641,TAX_SPLIT_WRONG,real_error,real_error,True,Inter-state supply should charge IGST only
+INV000646,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000647,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: place_of_supply
+INV000652,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: lines add up to 18187165.20, not 187165.20"
+INV000655,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date"
+INV000667,GSTIN_INVALID,misread,unsure,True,supplier GSTIN 24VUFCM0322812N is invalid: characters 3-12 (VUFCM03228) are not PAN-shaped
+INV000667,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV000668,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV000692,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000694,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV000697,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV000698,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000717,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV000719,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: lines add up to 21814203.53, not 214203.53"
+INV000719,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: place_of_supply
+INV000756,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000772,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000781,FIELD_MISSING,real_error,real_error,True,Required by Rule 46 but missing: buyer_gstin
+INV000818,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000842,GSTIN_INVALID,misread,unsure,True,supplier GSTIN 19FZNPR001621ZA is invalid: characters 3-12 (FZNPR00162) are not PAN-shaped
+INV000842,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV000862,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: 8504 x 27424.59 = 233218713.36, not 246821.31"
+INV000862,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV000898,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000907,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV000938,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin, line 3 HSN/SAC, line 4 HSN/SAC, line 5 HSN/SAC, line 6 HSN/SAC"
+INV000957,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV000986,TOTAL_MISMATCH,misread,misread,False,"Amounts don't add up: tax should be 51127.53, charged 0; subtotal + tax + round-off = 262465.47, not 313593.00"
+INV001014,TOTAL_MISMATCH,misread,misread,False,"Amounts don't add up: tax should be 19550.74, charged 0; subtotal + tax + round-off = 108615.26, not 128166.00"
+INV001071,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin, line 1 HSN/SAC, line 2 HSN/SAC, line 3 HSN/SAC, line 4 HSN/SAC, line 5 HSN/SAC"
+INV001098,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin, line 1 HSN/SAC, line 2 HSN/SAC"
+INV001119,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV001140,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, place_of_supply, buyer_gstin"
+INV001163,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, line 1 HSN/SAC, line 2 HSN/SAC"
+INV001242,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, buyer_gstin"
+INV001284,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV001316,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: line 1 HSN/SAC, line 2 HSN/SAC"
+INV001360,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 3 HSN/SAC
+INV001372,TOTAL_MISMATCH,real_error,real_error,False,"Amounts don't add up: subtotal + tax + round-off = 140065.00, not 138851.00"
+INV001390,GSTIN_INVALID,misread,misread,True,"buyer GSTIN 29OAHCD2768C1Z5 is invalid: check character is 5, expected 7"
+INV001390,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV001397,GSTIN_INVALID,misread,misread,True,"buyer GSTIN 33OAHCD2768C1ZG is invalid: check character is G, expected I"
+INV001399,GSTIN_INVALID,misread,misread,True,"buyer GSTIN 29OAHCD2768C1Z5 is invalid: check character is 5, expected 7"
+INV001422,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001434,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: 2 x 16348.21 = 32696.42, not 1832696.42"
+INV001434,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV001438,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001439,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply"
+INV001449,GSTIN_INVALID,misread,misread,True,"buyer GSTIN 33OAHCD2768C1ZG is invalid: check character is G, expected I"
+INV001449,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV001453,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, supplier_gstin"
+INV001488,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001508,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001513,TOTAL_MISMATCH,misread,misread,True,"Amounts don't add up: tax should be 11546.05, charged 0"
+INV001513,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, place_of_supply"
+INV001515,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001519,GSTIN_INVALID,misread,misread,True,"buyer GSTIN 33OAHCD2768C1ZG is invalid: check character is G, expected I"
+INV001519,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV001534,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV001536,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001538,GSTIN_INVALID,misread,misread,True,"buyer GSTIN 33OAHCD2768C1ZG is invalid: check character is G, expected I"
+INV001594,TAX_SPLIT_WRONG,real_error,unsure,True,Inter-state supply should charge IGST only
+INV001594,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV001615,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, buyer_gstin"
+INV001644,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV001676,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV001705,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 478.255% charged; HSN/SAC 0902 is 5% on 2026-04-02
+INV001705,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 43454.37, charged 2714.21"
+INV001718,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV001734,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV001883,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV001914,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: line 1 HSN/SAC, line 3 HSN/SAC, line 5 HSN/SAC"
+INV001950,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 54480.1218% charged; HSN/SAC 8504 is 18% on 2025-09-25
+INV001950,TAX_RATE_MISMATCH,misread,unsure,True,Line 2: 10476.7518% charged; HSN/SAC 998713 is 18% on 2025-09-25
+INV001950,TAX_RATE_MISMATCH,misread,unsure,True,Line 3: 137339.4018% charged; HSN/SAC 8443 is 18% on 2025-09-25
+INV001953,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, buyer_gstin"
+INV001955,TOTAL_MISMATCH,real_error,real_error,True,"Amounts don't add up: subtotal + tax + round-off = 115109.00, not 113212.00"
+INV001955,FIELD_MISSING,real_error,unsure,True,"Required by Rule 46 but missing: line 1 HSN/SAC, line 2 HSN/SAC"
+INV001983,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, place_of_supply, buyer_gstin"
+INV001985,GSTIN_INVALID,misread,unsure,True,"supplier GSTIN 24GKRPB2370O12 is invalid: length is 14, expected 15"
+INV001985,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV002077,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV002081,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: 7 x 734.867318 = 5144.07, not 125144.02; 64 x 361.142523 = 23113.12, not 2823112.96; lines add up to 2948256.98, not 28256.98"
+INV002081,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: line 1 HSN/SAC, line 2 HSN/SAC"
+INV002158,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV002165,TOTAL_MISMATCH,misread,misread,True,"Amounts don't add up: subtotal + tax + round-off = 108919.45, not 128525.00"
+INV002165,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, line 1 HSN/SAC"
+INV002220,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, buyer_gstin"
+INV002224,GSTIN_INVALID,real_error,real_error,True,"supplier GSTIN 27ROYCC1828X1ZA is invalid: check character is A, expected 1"
+INV002240,TAX_SPLIT_WRONG,real_error,unsure,True,Inter-state supply should charge IGST only
+INV002240,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: line 1 HSN/SAC, line 2 HSN/SAC"
+INV002249,TOTAL_MISMATCH,real_error,real_error,False,"Amounts don't add up: subtotal + tax + round-off = 41492.00, not 40261.00"
+INV002284,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV002919,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV002929,TOTAL_MISMATCH,real_error,unsure,True,"Amounts don't add up: lines add up to 970264.70, not 130792.22; tax should be 64413.89, charged 22440.26; subtotal + tax + round-off = 153232.00, not 155207.00"
+INV002929,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV002931,GSTIN_INVALID,misread,unsure,True,"supplier GSTIN UIN36CLSCB3653S1Z1 is invalid: length is 18, expected 15"
+INV002931,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 3 HSN/SAC
+INV002944,TAX_SPLIT_WRONG,real_error,real_error,True,Inter-state supply should charge IGST only
+INV002944,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV002964,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV003013,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, buyer_gstin"
+INV003348,TAX_SPLIT_WRONG,real_error,real_error,False,Inter-state supply should charge IGST only
+INV003565,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: buyer_gstin
+INV003604,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 399.855% charged; HSN/SAC 0902 is 5% on 2025-12-25
+INV003611,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 14877451.22, charged 66137.33"
+INV003613,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 20047138.78, charged 38651.16"
+INV003626,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV003708,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 32065635.06, charged 14414.76"
+INV003785,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV003803,TOTAL_MISMATCH,real_error,unsure,False,"Amounts don't add up: 10 x 20365.07 = 203650.70, not 240293.58"
+INV003864,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, buyer_gstin, line 1 HSN/SAC, line 2 HSN/SAC, line 3 HSN/SAC, line 4 HSN/SAC, line 5 HSN/SAC"
+INV003866,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 2 HSN/SAC
+INV003912,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: 2 x 18780.848504 = 37561.70, not 1837561.68; 2 x 59769.818471 = 119539.64, not 18119539.62; lines add up to 38077296.99, not 277296.99"
+INV003912,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, line 1 HSN/SAC, line 2 HSN/SAC, line 3 HSN/SAC"
+INV003937,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, line 3 HSN/SAC"
+INV003956,TOTAL_MISMATCH,misread,unsure,False,"Amounts don't add up: 1 x 34998.48 = 34998.48, not 3499848; lines add up to 3671701.02, not 206851.50; tax should be 660906.18, charged 37233.27"
+INV003992,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, buyer_gstin, line 1 HSN/SAC, line 2 HSN/SAC, line 3 HSN/SAC"
+INV004004,TAX_SPLIT_WRONG,real_error,real_error,True,Inter-state supply should charge IGST only
+INV004004,TOTAL_MISMATCH,real_error,real_error,True,"Amounts don't add up: subtotal + tax + round-off = 266629.00, not 266618.00"
+INV004099,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: buyer_gstin, line 1 HSN/SAC, line 2 HSN/SAC, line 3 HSN/SAC, line 4 HSN/SAC"
+INV004101,TAX_RATE_MISMATCH,real_error,unsure,True,Line 1: 28% charged; HSN/SAC 997212 is 18% on 2025-05-15
+INV004101,TOTAL_MISMATCH,misread,misread,True,"Amounts don't add up: tax should be 38131.28, charged 0"
+INV004132,GSTIN_INVALID,misread,unsure,True,"buyer GSTIN 29QAJHCD2768C1Z5 is invalid: length is 16, expected 15"
+INV004168,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: lines add up to 19975212.51, not 175212.51"
+INV004202,TAX_SPLIT_WRONG,real_error,unsure,True,Inter-state supply should charge IGST only
+INV004202,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: buyer_gstin
+INV004240,TAX_SPLIT_WRONG,real_error,real_error,False,Inter-state supply should charge IGST only
+INV004294,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 16953922.28, charged 7411.53"
+INV004304,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 127470.8418% charged; HSN/SAC 997212 is 18% on 2026-07-28
+INV004304,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 162488152.80, charged 22944.75"
+INV004317,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: line 1 HSN/SAC, line 2 HSN/SAC"
+INV004335,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: 5 x 31845.86 = 159229.30, not 18159229.30"
+INV004342,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV004364,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV004375,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: lines add up to 18151874.30, not 151874.30"
+INV004409,GSTIN_INVALID,real_error,real_error,True,"supplier GSTIN 32IWHCD9484X1ZW is invalid: check character is W, expected Z"
+INV004409,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: buyer_gstin
+INV004425,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: place_of_supply
+INV004426,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: buyer_gstin
+INV004430,FIELD_MISSING,real_error,unsure,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV004434,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV004443,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: date
+INV004448,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV004461,FIELD_MISSING,misread,unsure,True,Required by Rule 46 but missing: line 1 HSN/SAC
+INV004521,TAX_RATE_MISMATCH,misread,unsure,True,Line 1: 1.8% charged; HSN/SAC 8443 is 18% on 2026-08-09
+INV004521,TOTAL_MISMATCH,misread,unsure,True,"Amounts don't add up: tax should be 7563.52, charged 22393.64"
+INV004536,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV004959,TAX_RATE_MISMATCH,real_error,unsure,False,Line 1: 12% charged; HSN/SAC 998314 is 18% on 2025-05-11
+INV004983,TOTAL_MISMATCH,real_error,real_error,False,"Amounts don't add up: subtotal + tax + round-off = 351934.00, not 352686.00"
+INV005025,GSTIN_INVALID,misread,unsure,True,"supplier GSTIN 22ENQCM8974X126 is invalid: 14th character is 2, expected Z"
+INV005025,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV005056,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, supplier_gstin, place_of_supply, buyer_gstin"
+INV005262,FIELD_MISSING,real_error,real_error,True,Required by Rule 46 but missing: buyer_gstin
+INV005281,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, buyer_gstin"
+INV005301,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, buyer_gstin"
+INV005314,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, supplier_gstin, place_of_supply, buyer_gstin"
+INV005324,TOTAL_MISMATCH,misread,misread,True,"Amounts don't add up: subtotal + tax + round-off = 258456.84, not 304979.00"
+INV005342,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: buyer_gstin
+INV005352,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, buyer_gstin"
+INV005401,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, supplier_gstin, buyer_gstin"
+INV005455,GSTIN_INVALID,real_error,real_error,True,supplier GSTIN 40FEAPN5295W1ZL is invalid: unknown state code 40
+INV005466,FIELD_MISSING,real_error,real_error,True,Required by Rule 46 but missing: buyer_gstin
+INV005538,TAX_SPLIT_WRONG,real_error,real_error,True,Inter-state supply should charge IGST only
+INV005619,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: supplier_gstin, buyer_gstin"
+INV005624,FIELD_MISSING,real_error,real_error,True,Required by Rule 46 but missing: buyer_gstin
+INV005628,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, supplier_gstin, buyer_gstin"
+INV005661,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: date, supplier_gstin, buyer_gstin, line 1 HSN/SAC, line 2 HSN/SAC, line 3 HSN/SAC, line 4 HSN/SAC, line 5 HSN/SAC"
+INV005689,FIELD_MISSING,misread,unsure,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV005699,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: date
+INV006016,GSTIN_INVALID,misread,unsure,True,supplier GSTIN 67HRQCS0923Z1Z1 is invalid: unknown state code 67
+INV006016,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV006017,TOTAL_MISMATCH,misread,misread,True,"Amounts don't add up: subtotal + tax + round-off = 395263.61, not 466411.00"
+INV006017,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: date
+INV006030,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: number
+INV006134,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, place_of_supply"
+INV006212,FIELD_MISSING,misread,misread,True,"Required by Rule 46 but missing: number, date, place_of_supply, buyer_gstin"
+INV006223,FIELD_MISSING,misread,misread,True,Required by Rule 46 but missing: date
