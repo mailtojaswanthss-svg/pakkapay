@@ -94,6 +94,12 @@ def test_without_the_api_the_screen_says_how_to_start_it(monkeypatch: pytest.Mon
     assert "Can't reach the API" in at.error[0].value
 
 
+def test_the_hosted_demo_shows_its_note(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("INVOICEGUARD_DEMO_NOTE", "Public demo: text PDFs only.")
+    at = screen()
+    assert at.warning[0].value == "Public demo: text PDFs only."
+
+
 def test_text_from_an_invoice_is_shown_literally_not_as_a_link() -> None:
     assert plain("[pay here](http://evil.example)") == r"\[pay here\]\(http\://evil\.example\)"
     assert plain(":red[urgent] $x$") == r"\:red\[urgent\] \$x\$"

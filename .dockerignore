@@ -1,8 +1,19 @@
 .git
 .venv
 .env
-data/private
-data/synthetic
+.claude
 *.db
 **/__pycache__
 **/node_modules
+# Only the small synthetic sample goes into the image (the demo's reference data).
+data/*
+!data/synthetic
+data/synthetic/*
+!data/synthetic/sample
+# Never in an image, whatever the rules above allow.
+data/private
+data/photos
+data/guidance
+docs
+tests
+egm-review

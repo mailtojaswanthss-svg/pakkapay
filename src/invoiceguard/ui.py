@@ -16,6 +16,7 @@ import httpx
 import streamlit as st
 
 API = os.environ.get("INVOICEGUARD_API", "http://127.0.0.1:8000")
+DEMO_NOTE = os.environ.get("INVOICEGUARD_DEMO_NOTE", "")  # set by the hosted demo
 UPLOAD_TIMEOUT_S = 600  # OCR plus a second reading by the local LLM can take a while
 DISCLAIMER = (
     "Research prototype tested on synthetic data only. Not tax or legal advice. "
@@ -226,6 +227,8 @@ def main() -> None:
     st.set_page_config(page_title="InvoiceGuard review", layout="wide")
     st.title("InvoiceGuard")
     st.caption(DISCLAIMER)
+    if DEMO_NOTE:
+        st.warning(DEMO_NOTE)
     client = api()
     try:
         client.get("/health").raise_for_status()
