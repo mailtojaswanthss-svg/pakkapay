@@ -3,6 +3,8 @@ name = "invoiceguard"
 version = "0.1.0"
 description = "Checks synthetic Indian GST invoices before payment, explains findings, and leaves every decision to a human."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "pydantic>=2.9",

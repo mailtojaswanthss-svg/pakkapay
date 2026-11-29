@@ -151,3 +151,7 @@ uv run invoiceguard eval-verdict --split val
 ## Privacy
 
 Local mode is the default. `data/private/` (an optional sanity set of your own invoices) is git-ignored, refused by every cloud provider in code (tested), and reported only as aggregates. Uploads to the API are never sent to a cloud model.
+
+## Licence
+
+[MIT](LICENSE). The code is free to reuse. The synthetic data it generates describes no real company, and nothing here is tax or legal advice.

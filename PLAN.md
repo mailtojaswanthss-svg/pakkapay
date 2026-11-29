@@ -538,7 +538,7 @@ An earlier val run of `eval-risk` (`03ebfd1-dirty`, not committed) also printed 
 
 **Still on the Owner:**
 - Verify the GST config (checklist).
-- Choose a licence before the repo goes public.
+- Licence chosen: MIT (29 Nov 2026).
 - Make the GitHub repo public when ready (it starts private).
 - Book the CA interview.
 
