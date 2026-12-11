@@ -1,54 +1,6 @@
-# Thresholds and generator settings. Amounts are in rupees.
-
-rules:
-  amount_tolerance: 1.00        # allowed difference when sums are compared
-  round_off_max: 0.50           # largest allowed round-off on the grand total
-  invoice_number_max_length: 16 # to confirm with a CA (FIELDWORK_GUIDE.md, Q6)
-  duplicate_window_days: 7
-
-matching:
-  po_price_tolerance_pct: 2.0
-  po_quantity_tolerance_pct: 0.0   # billing more than the PO ordered is always flagged
-  payment_amount_tolerance: 1.00
-  payment_days_before: 30          # a payment this many days before the invoice date can still match
-  payment_days_after: 100
-  payment_near_amount_pct: 12.0    # an unlabelled payment this close to the total is "paid, wrong amount"
-  price_anomaly_ratio: 2.0         # unit price / usual price for this supplier and item
-  price_history_min: 3             # earlier prices needed before the ratio means anything
-
-risk:
-  approval_limit: 200000           # invoices above this need a second approver (company policy)
-
-extraction:
-  min_field_confidence: 0.85
-
-api:
-  reference_data: "data/synthetic/sample"  # the buyer's POs, bank lines and past invoices
-  upload_dir: "data/uploads"               # uploaded files (git-ignored)
-  max_upload_mb: 10
-  second_reading: true                     # blind LLM re-read of findings on images (needs Ollama)
+# Settings for InvoiceGuard v2. Amounts are in rupees.
+# Each v2 module adds its own section here when it is built (PLAN.md, Part 7).
 
 models:
-  local_llm: "qwen3.5:9b"        # Ollama tag; explanations, low-confidence fields, agent text
+  local_llm: "qwen3.5:9b"        # Ollama tag; offline fallback for the resolver
   local_llm_small: "qwen3.5:4b"  # fits fully in free VRAM; fallback when the GPU is busy
-  layout_ocr: "glm-ocr:q8_0"     # document parser via Ollama
-
-generator:
-  seed: 42
-  start_date: 2025-04-01        # spans the September 2025 rate change on purpose
-  end_date: 2026-09-30
-  n_suppliers: 30
-  n_test_suppliers: 10          # never seen in training
-  n_invoices: 6000              # ~80 examples per hard error type
-  error_rate: 0.20              # share of invoices with injected errors
-  two_error_share: 0.20         # share of those with two errors instead of one
-  soft_share: 0.30              # share of injected errors that are soft patterns
-  heldout_error_types: [DATE_SUSPECT, PLACE_OF_SUPPLY_SUSPECT]
-  n_layouts: 20
-  n_heldout_layouts: 4
-  pdf_share: 0.5                # the rest are rendered images
-  noise_weights: {clean: 0.4, mild: 0.4, heavy: 0.2}
-  approval_limit: 200000        # used by the split-invoice soft pattern
-  payment_probability: 0.85
-  supplier_states: ["33", "29", "27", "07", "36", "32", "24", "09", "19", "06"]
-  val_share: 0.2

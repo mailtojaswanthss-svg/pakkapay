@@ -4,7 +4,7 @@
 
 Status: **closed; weeks 1-4 done, weeks 5-6 partly (see the progress log).** Revised 1 Nov 2026 after the EGM review ([egm-review/consolidated_review_report.md](egm-review/consolidated_review_report.md)). Based on [RESEARCH.md](RESEARCH.md). Roles: **Owner** = the project author (approves pushes, spending and GST verification); the coding assistant writes code and docs.
 
-Numbers about the dataset live in [docs/data.md](docs/data.md) and measured results live in [docs/results/](docs/results/). This plan points to them instead of copying them.
+Numbers about the dataset live in [docs/v1/data.md](docs/v1/data.md) and measured results live in [docs/v1/results/](docs/v1/results/). This plan points to them instead of copying them.
 
 > Not tax or legal advice. Not affiliated with any company or government body. All *published* data is synthetic; a small private real-invoice set is used locally and reported only as totals (Part F).
 
@@ -59,7 +59,7 @@ Read rule texts from official CBIC and GST portal pages and record each source i
 
 ### A2. Installs
 
-Done. See [docs/setup.md](docs/setup.md), and run `uv run invoiceguard doctor` to check the machine.
+Done. See [docs/v1/setup.md](docs/v1/setup.md), and run `uv run invoiceguard doctor` to check the machine.
 
 ### A3. Decisions already made
 
@@ -240,13 +240,13 @@ The `labels` table is dropped from the operational DB in migration 0002 (see the
 - **Output:** a `Finding` Pydantic model (code, severity, message, evidence dict, source).
 - **Entry point:** `run_rules(inv: RuleInvoice, ctx: RuleContext) -> list[Finding]`. `RuleContext` holds the rate table, settings, `as_of_date`, and (from week 4) PO lookup, bank transactions and prior invoices.
 - **Reuse decision:** finding codes reuse the names from `generator/inject.py`. The arithmetic is **written again on purpose** and does not import the generator's `recompute`, so the generator and the rules can't share a bug.
-- **Week-3 command:** `invoiceguard eval-rules --split val` writes `docs/results/rules_<split>.md`.
+- **Week-3 command:** `invoiceguard eval-rules --split val` writes `docs/v1/results/rules_<split>.md`.
 
 ---
 
 ## Part F. Synthetic data and splits
 
-Seeded (`invoiceguard generate`, seed 42): 30 suppliers across 10 states, 6,000 base invoices plus injected extras, 20 procedural layouts (4 held out), half text PDFs and half images at clean / mild / heavy noise, a bank file with late payments, split payments and short references, and 17 error types (Part E2). Current counts are in [docs/data.md](docs/data.md).
+Seeded (`invoiceguard generate`, seed 42): 30 suppliers across 10 states, 6,000 base invoices plus injected extras, 20 procedural layouts (4 held out), half text PDFs and half images at clean / mild / heavy noise, a bank file with late payments, split payments and short references, and 17 error types (Part E2). Current counts are in [docs/v1/data.md](docs/v1/data.md).
 
 | Split | What goes in it | Used for |
 |---|---|---|
@@ -269,7 +269,7 @@ The seen vs unseen layout comparison is made **within `test` only**, so a suppli
 
 ## Part G. Evaluation
 
-Every published number comes from an `invoiceguard eval-*` command, which writes to `docs/results/`.
+Every published number comes from an `invoiceguard eval-*` command, which writes to `docs/v1/results/`.
 
 ### G1. Extraction head-to-head (same invoices for every variant)
 
@@ -348,16 +348,16 @@ Changing a target means a dated note in this section saying why.
 
 | Week | Build, in this order | Done when | Output |
 |---|---|---|---|
-| **1. Foundations + data** ✅ | GSTIN module, config, DB models + audit log, generator, splits, CLI | `generate` builds the dataset; tests green | [docs/data.md](docs/data.md) |
-| **2. Extraction (core)** ✅ | pdfplumber, PaddleOCR and Tesseract engines; field mapper; GSTIN repair; `eval-extraction` | `extract <file>` returns a valid `ExtractedInvoice`; val table written | [docs/results/extraction_val.md](docs/results/extraction_val.md) |
+| **1. Foundations + data** ✅ | GSTIN module, config, DB models + audit log, generator, splits, CLI | `generate` builds the dataset; tests green | [docs/v1/data.md](docs/v1/data.md) |
+| **2. Extraction (core)** ✅ | pdfplumber, PaddleOCR and Tesseract engines; field mapper; GSTIN repair; `eval-extraction` | `extract <file>` returns a valid `ExtractedInvoice`; val table written | [docs/v1/results/extraction_val.md](docs/v1/results/extraction_val.md) |
 | **3. Fix line items, then rules** ✅ | 1) Row-aligned line-item scoring 2) Word-level boxes from PaddleOCR (or a parser that accepts line boxes) 3) Re-run val and apply the C2 engine choice 4) Rules engine per E3, week-3 codes, table-driven + property tests 5) `eval-rules` 6) `LLMProvider` + blind re-read | Clean-image cells ≥ 85% on val; rules meet the G4 rule targets on val; `eval-rules` writes `rules_val.md` | `extraction_val.md`, `rules_val.md` |
 | **4. Matching + risk** ✅ (no migration 0002: matching reads the dataset files) | Migration 0002 (`payment_matches`, drop `labels`); matcher (week-4 codes); price median rule; features; logistic regression + LightGBM; calibration on val; SHAP top 3; **milestone run on `test`** | Matching and risk results written; G4 targets checked | `matching_<split>.md`, `ablation_<split>.md`, `calibration_<split>.md` |
-| **5. Explain + brief + API** *(add-on)* ✅ partly: fixed explanation sentences, no citations until verified; the stored review document replaces `build_review_brief()`; API tests are the e2e test | `citations.yaml` (verified); templates; `build_review_brief()`; FastAPI routes; e2e test | `test_e2e` passes: file → findings → brief → human decision → audit rows | API route table in `docs/api.md` |
+| **5. Explain + brief + API** *(add-on)* ✅ partly: fixed explanation sentences, no citations until verified; the stored review document replaces `build_review_brief()`; API tests are the e2e test | `citations.yaml` (verified); templates; `build_review_brief()`; FastAPI routes; e2e test | `test_e2e` passes: file → findings → brief → human decision → audit rows | API route table in `docs/v1/api.md` |
 | **6. UI + ship** *(add-on)* ✅ partly: Streamlit review screen instead of Next.js (Owner's decision); no Docker Compose; demo script instead of a video; third milestone not used | Next.js queue / detail / decide / audit; Docker Compose (API + web, CPU); README; demo video; final milestone run | `docker compose up` works; CI green | Results page, 2-minute video |
 
 **Week 4 decisions to fix before coding:** match score weights and the "matched" threshold; quantity tolerance; fuzzy-duplicate fields and threshold; feature list; price-ratio threshold. All go in `settings.yaml` and are set on `val` only.
 
-**Minimum version (must ship): weeks 1-4, plus `POST /invoices` (upload → findings + risk JSON) and the `docs/results/` tables.** Weeks 5-6 are add-ons. Each week is time-boxed: ship what works and move on. Anything new goes to "Future work".
+**Minimum version (must ship): weeks 1-4, plus `POST /invoices` (upload → findings + risk JSON) and the `docs/v1/results/` tables.** Weeks 5-6 are add-ons. Each week is time-boxed: ship what works and move on. Anything new goes to "Future work".
 
 **If a week slips:** the UI order is queue → detail → decide → audit view.
 
@@ -377,7 +377,7 @@ The repo is the source of truth for file names. These are the packages and their
 | `matching/`, `risk/`, `analysis` | PO match, bank reconciliation, supplier history; features, LightGBM, calibration, SHAP reasons | Read the dataset files; never the labels |
 | `verdict`, `explain` | Misread or real error (blind re-read + rules referee); fixed explanation sentences | Never edits an invoice or removes a finding |
 | `llm/` | `LLMProvider` (Ollama, Groq) | Calls the cloud guard |
-| `evaluation/` | Scoring and stats; the only reader of labels | Writes `docs/results/` |
+| `evaluation/` | Scoring and stats; the only reader of labels | Writes `docs/v1/results/` |
 | `db/` | Models, session, audit, migrations, loader | |
 | `review`, `store`, `api`, `ui` | One upload end to end; storage; FastAPI routes; Streamlit screen | Only `store.record_decision`, called only by the decision route, can approve |
 
@@ -445,7 +445,7 @@ Fixed in review:
 - `.env` was only found from the project folder.
 - The buyer address showed the wrong city.
 
-Installed (on F:, see [docs/setup.md](docs/setup.md)): Ollama with `qwen3.5:9b`, `qwen3.5:4b` and `glm-ocr:q8_0`; PaddlePaddle 3.2 GPU + PaddleOCR; Tesseract 5.4.
+Installed (on F:, see [docs/v1/setup.md](docs/v1/setup.md)): Ollama with `qwen3.5:9b`, `qwen3.5:4b` and `glm-ocr:q8_0`; PaddlePaddle 3.2 GPU + PaddleOCR; Tesseract 5.4.
 Review: [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx), an earlier assistant review on a 1-5 scale.
 
 ### Week 2: extraction core (done, 1 Nov 2026, commit `5aafa80`)
@@ -467,7 +467,7 @@ Review: [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx), 
 - Courier spacing split phrases.
 - Description words fell into the Qty column.
 
-**Measured on val** ([extraction_val.md](docs/results/extraction_val.md)):
+**Measured on val** ([extraction_val.md](docs/v1/results/extraction_val.md)):
 - Text PDFs: 100% on header fields and cells.
 - PaddleOCR header fields: 99.6% clean, 95.4% mild, 41.7% heavy.
 - PaddleOCR line-item cells: only 48.6% clean and 29.9% mild. Tesseract cells reach 81.8% on clean images.
@@ -477,7 +477,7 @@ Review: [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx), 
 
 ### Week 3: line items + rules engine (1 Nov 2026, commits `c610781`, `18c6329`)
 **Built:** row-aligned line-item scoring; PaddleOCR line boxes split into words, deskew, glued HSN codes, "GST" header; rules engine (E3) with the 8 week-3 checks; `eval-rules`; `LLMProvider` (Ollama, Groq) + blind re-read; the human-extraction gate (`needs_human_extraction`). Two generator bugs found by the rules and fixed (dataset regenerated).
-**Measured on val** ([extraction_val.md](docs/results/extraction_val.md), [rules_val.md](docs/results/rules_val.md), [rules_heldout_type.md](docs/results/rules_heldout_type.md)):
+**Measured on val** ([extraction_val.md](docs/v1/results/extraction_val.md), [rules_val.md](docs/v1/results/rules_val.md), [rules_heldout_type.md](docs/v1/results/rules_heldout_type.md)):
 - PaddleOCR line-item cells: clean **48.6% → 99.2%** (target ≥ 85% met), mild 29.9% → 76.0%, heavy 2.4%.
 - Rules on true fields and text PDFs: 100% recall on every week-3 type, 100% of clean invoices raise nothing (targets met). Held-out types: 100%.
 - Rules on OCR'd images *without* the gate: many false FIELD_MISSING findings (clean-invoice precision 63.6% PaddleOCR, 28.8% Tesseract). The gate was added for this; **the gated rerun of `eval-rules` is still to do.**
@@ -488,24 +488,24 @@ Recorded the scope cut (C2), the blind re-read, the rules interface (E3), the ta
 **Still on the Owner:** verify the pre-change rates, the SAC codes and `state_codes.yaml`; book the CA interview ([FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md)); decide on pushing to GitHub.
 
 ### Phase 0: gated rerun, checklist, secret scan (22 Nov 2026, commit `8e9cb8b`)
-- `eval-rules` re-run with the human-extraction gate ([rules_val.md](docs/results/rules_val.md)). PaddleOCR sends 59.7% of val images to a person; on the ones it checks automatically, clean invoices with no finding rise from 63.6% (no gate) to 97.7%. Tesseract sends 99.2% to a person, so it can't check anything on its own.
+- `eval-rules` re-run with the human-extraction gate ([rules_val.md](docs/v1/results/rules_val.md)). PaddleOCR sends 59.7% of val images to a person; on the ones it checks automatically, clean invoices with no finding rise from 63.6% (no gate) to 97.7%. Tesseract sends 99.2% to a person, so it can't check anything on its own.
 - [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): every unverified rate, SAC code and state code, with the official source to check it against.
 - Secret scan: no secrets in the git history; `.env` is not tracked.
 
 ### Week 4: matching + risk (22 Nov 2026, commits `03ebfd1`, `3fd80e2`)
 **Built:** PO match (exact number, else the closest PO from the same supplier); bank reconciliation (split payments, wrong reference, wrong amount; a payment is used once); supplier history (price anomaly, near-duplicates); 30 risk features; LightGBM + Platt calibration + SHAP top 3; logistic-regression baseline; `eval-matching`, `eval-risk`. Thresholds were set on `val` only (`settings.yaml`).
 **Not done:** migration 0002. Matching reads the dataset files; the evaluation doesn't need the database.
-**Measured on val** ([matching_val.md](docs/results/matching_val.md), [risk_val.md](docs/results/risk_val.md)): PO top 1 99.9%; clean invoices with no finding 100%; LightGBM and logistic regression tie (PR-AUC 0.996 vs 0.997). On val, the model adds nothing over the simple baseline.
+**Measured on val** ([matching_val.md](docs/v1/results/matching_val.md), [risk_val.md](docs/v1/results/risk_val.md)): PO top 1 99.9%; clean invoices with no finding 100%; LightGBM and logistic regression tie (PR-AUC 0.996 vs 0.997). On val, the model adds nothing over the simple baseline.
 
 ### Milestone 2, end of week 4: `test` and `heldout_type` (22 Nov 2026)
 Every look, with its commit. Nothing was tuned after any of them.
 
 | What | Split | Commit | Report |
 |---|---|---|---|
-| Extraction | test | `5a855cc` | [extraction_test.md](docs/results/extraction_test.md) |
-| Rules + H1 | test | `1b67628` | [rules_test.md](docs/results/rules_test.md) |
-| Matching, risk (H2, H3) | test | `6830c8e` | [matching_test.md](docs/results/matching_test.md), [risk_test.md](docs/results/risk_test.md) |
-| Matching + model flag rate | heldout_type | `6830c8e` | [matching_heldout_type.md](docs/results/matching_heldout_type.md), [risk_test.md](docs/results/risk_test.md) |
+| Extraction | test | `5a855cc` | [extraction_test.md](docs/v1/results/extraction_test.md) |
+| Rules + H1 | test | `1b67628` | [rules_test.md](docs/v1/results/rules_test.md) |
+| Matching, risk (H2, H3) | test | `6830c8e` | [matching_test.md](docs/v1/results/matching_test.md), [risk_test.md](docs/v1/results/risk_test.md) |
+| Matching + model flag rate | heldout_type | `6830c8e` | [matching_heldout_type.md](docs/v1/results/matching_heldout_type.md), [risk_test.md](docs/v1/results/risk_test.md) |
 
 An earlier val run of `eval-risk` (`03ebfd1-dirty`, not committed) also printed the heldout_type flag rate (100%). Since then, `eval-risk` scores heldout_type only in the test run.
 

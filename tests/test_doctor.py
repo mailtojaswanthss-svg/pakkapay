@@ -32,15 +32,16 @@ def test_local_mode_is_ok() -> None:
 
 
 def test_cloud_mode_without_key_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    assert check_env(_env(llm_provider="groq")).status == "fail"
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert check_env(_env(llm_provider="claude")).status == "fail"
 
 
 def test_cloud_mode_with_key_warns() -> None:
-    result = check_env(_env(llm_provider="groq", groq_api_key="test-key"))
+    result = check_env(_env(llm_provider="claude", anthropic_api_key="test-key"))
     assert result.status == "warn"
     assert "synthetic data only" in result.detail
 
 
-def test_unreachable_ollama_fails() -> None:
-    assert check_ollama(_env(ollama_host="http://127.0.0.1:9")).status == "fail"
+def test_unreachable_ollama_is_only_a_warning() -> None:
+    # Ollama is an optional offline fallback in v2, so it can't block the project.
+    assert check_ollama(_env(ollama_host="http://127.0.0.1:9")).status == "warn"

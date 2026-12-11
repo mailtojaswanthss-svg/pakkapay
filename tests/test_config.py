@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from invoiceguard.config import load_rate_table, load_settings, load_state_names
+from invoiceguard.config import load_rate_table, load_state_names
 
 
 def test_state_codes_include_common_states() -> None:
@@ -31,6 +31,6 @@ def test_rate_rows_never_overlap() -> None:
             assert earlier.effective_to < later.effective_from
 
 
-def test_supplier_states_exist() -> None:
+def test_state_codes_are_two_digits() -> None:
     names = load_state_names()
-    assert all(code in names for code in load_settings().generator.supplier_states)
+    assert all(len(code) == 2 and code.isdigit() for code in names)

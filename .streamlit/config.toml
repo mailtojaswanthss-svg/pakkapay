@@ -1,6 +1,0 @@
-[server]
-# Same limit as the API (config/settings.yaml, api.max_upload_mb)
-maxUploadSize = 10
-
-[browser]
-gatherUsageStats = false

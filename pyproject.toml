@@ -1,30 +1,20 @@
 [project]
 name = "invoiceguard"
 version = "0.1.0"
-description = "Checks synthetic Indian GST invoices before payment, explains findings, and leaves every decision to a human."
+description = "A verified payables agent: holds a vendor's GST until the input tax credit is safe; AI proposes, code verifies, a human approves."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
+# Only what the remaining code imports. Each v2 phase adds its own
+# dependencies when it needs them (Faker in phase 1, FastAPI in phase 8, ...).
 dependencies = [
     "pydantic>=2.9",
-    "sqlalchemy>=2.0",
-    "pyyaml>=6.0",
-    "faker>=30.0",
-    "reportlab>=4.2",
-    "pillow>=11.0",
-    "pypdfium2>=4.30",
-    "numpy>=2.0",
-    "typer>=0.12",
     "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
     "alembic>=1.14",
-    "rapidfuzz>=3.14.6",
-    "scikit-learn>=1.9.1",
-    "lightgbm>=4.7.0",
-    "fastapi[standard]>=0.165.0",
-    "streamlit>=1.67.0",
-    "pdfplumber>=0.11",
-    "pytesseract>=0.3.13",
+    "pyyaml>=6.0",
+    "typer>=0.12",
     "ollama>=0.5",
 ]
 
@@ -41,31 +31,9 @@ dev = [
     "types-PyYAML",
     "pre-commit>=4.0",
 ]
-# Extraction stack (multi-GB with GPU libraries). CI can skip it with --no-group ocr.
-ocr = [
-    "paddlepaddle-gpu==3.2.0",
-    "paddleocr>=3.2",
-    # On Windows the Paddle GPU wheel doesn't bundle CUDA; NVIDIA's pip wheels provide
-    # the DLLs inside the venv instead of a system-wide CUDA Toolkit install.
-    "nvidia-cuda-runtime-cu12~=12.6.0; sys_platform == 'win32'",
-    "nvidia-cublas-cu12~=12.6.0; sys_platform == 'win32'",
-    "nvidia-cudnn-cu12~=9.5; sys_platform == 'win32'",
-    "nvidia-cufft-cu12~=11.3.0; sys_platform == 'win32'",
-    "nvidia-curand-cu12~=10.3.7; sys_platform == 'win32'",
-    "nvidia-cusolver-cu12~=11.7.1; sys_platform == 'win32'",
-    "nvidia-cusparse-cu12~=12.5.4; sys_platform == 'win32'",
-]
 
 [tool.uv]
-default-groups = ["dev", "ocr"]
-
-[[tool.uv.index]]
-name = "paddle-cu126"
-url = "https://www.paddlepaddle.org.cn/packages/stable/cu126/"
-explicit = true
-
-[tool.uv.sources]
-paddlepaddle-gpu = { index = "paddle-cu126" }
+default-groups = ["dev"]
 
 [build-system]
 requires = ["hatchling"]
@@ -84,20 +52,13 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 "src/invoiceguard/cli.py" = ["B008"]  # typer.Option in defaults is the typer idiom
 
-[tool.fastapi]
-entrypoint = "invoiceguard.api:app"
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: renders files or runs OCR; skipped in quick runs (-m 'not slow')"]
-
-[tool.coverage.run]
-# tests/test_ui.py runs the Streamlit screen through AppTest, which coverage can't trace.
-omit = ["src/invoiceguard/ui.py"]
+markers = ["slow: calls a live model or API; skipped in quick runs (-m 'not slow')"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
-# reportlab, pypdfium2 and parts of SQLAlchemy ship without full type hints
+# parts of SQLAlchemy and Alembic ship without full type hints
 disallow_untyped_calls = false

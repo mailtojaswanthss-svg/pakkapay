@@ -1,4 +1,4 @@
-"""Small statistics helpers used by every evaluation (PLAN_v1.md, Part G4)."""
+"""Small statistics helpers used by every evaluation (PLAN.md, Part 6)."""
 
 import math
 

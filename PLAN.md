@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **draft for the Owner's approval, 12 Dec 2026. No v2 code exists yet.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phase 0 is done (see the progress log); Phase 1 is next.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -59,12 +59,12 @@ The brief is strong on positioning and the eval harness. Checked against the rep
 | `guards.py` (privacy guard, unverified-config guard) | **Keep** | It stops real data from reaching a cloud model, and stops results being published on unverified config. |
 | `llm/base.py` `LLMProvider` | **Change** | Add a Claude Agent SDK provider with structured output. Ollama stays for offline development. Groq is dropped from v2. |
 | `generator/parties.py`, `catalog.py`, `config/hsn_rates.csv` | **Reuse** in the new `data_gen` | Vendors, valid GSTINs, HSN codes and rates already exist. |
-| `evaluation/stats.py` (Wilson intervals, bootstrap) | **Reuse** | Every rate in `eval/report.md` gets an interval. |
+| `evaluation/stats.py` (Wilson intervals, percentiles) | **Reuse** | Every rate in `eval/report.md` gets an interval. |
 | v1 evaluation protocol (pre-registration, one look at the held-out set, commit hash per look) | **Reuse** | It is the strongest honesty signal for the panel. |
 | `extraction/` (PaddleOCR, Tesseract, GSTIN repair), `verdict.py` | **Remove from main** (decision D2) | The brief takes structured inputs, and RazorpayX already does OCR intake. Multi-GB GPU dependencies make "one command reproduces everything" slow. |
 | `risk/` (LightGBM + SHAP), `matching/po.py`, `matching/history.py` | **Remove from main** (D2) | Not part of the ITC→payout loop. The near-duplicate idea is re-implemented simply in the matcher. |
 | `ui.py` (Streamlit review screen) | **Depends on D1** | Reuse its structure for the approval queue, or replace it with Next.js. |
-| `docs/results/*`, the write-up, the RESEARCH notes | **Keep** | They are v1's evidence, and they stay at the `v1.0` tag regardless. |
+| `docs/v1/results/*`, the write-up, the RESEARCH notes | **Keep** | They are v1's evidence, and they stay at the `v1.0` tag regardless. |
 
 **D2, recommended: tag `v1.0`, then remove the v1-only modules from `main`.** The panel can pick *any file* to walk through, and a lean repo is one you can defend line by line. v1 stays complete at the tag, and it is still a separate portfolio piece.
 
@@ -298,7 +298,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 
 | Phase | Build | Done when |
 |---|---|---|
-| **0. Setup** | Tag `v1.0`; apply D1–D4; make OCR an opt-in group; migration 0002 skeleton | The tests that remain pass; `uv sync` is light |
+| **0. Setup** ✅ | Tag `v1.0`; apply D1–D4; remove the OCR group (no code uses it any more) | The tests that remain pass; `uv sync` is light |
 | **0. Owner** | Check the buildathon form; RazorpayX test account + test keys; try MCP `fetch_all_payouts` in test mode; set an Anthropic API budget | The answers are written into this plan |
 | 1. `data_gen` | Generator + labels + the README mix table | Determinism and label tests pass |
 | 2. `matcher` | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
@@ -355,6 +355,36 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 | The LLM costs more than expected | Haiku by default, cost reported from the 10-invoice pilot, cache, Owner cap |
 | The buildathon is closed | AI Builders form; the project stands as a portfolio piece and a paper |
 | The audit chain forks under concurrent writes | A concurrent-writer test in Phase 7; serialise writes |
+
+## Progress log
+
+### Phase 0: setup (done, 12 Dec 2026)
+**Done:**
+- Tagged the last v1 commit (`bf75f4c`) as `v1.0`. The tag is local only until the Owner approves a push.
+- Applied D2: removed from `main` the v1-only code (`extraction/`, `risk/`, `matching/`, `generator/`, `verdict.py`, `explain.py`, `analysis.py`, `review.py`, `store.py`, `api.py`, `ui.py`, `domain.py`, `db/load.py`, the v1 rules engine and v1 evaluations), their tests, the trained model, the sample PDFs and the v1 demo container.
+- Moved v1's docs to `docs/v1/`.
+- Dependencies: down to 7 runtime packages. The OCR/GPU group is gone, so `uv sync` no longer pulls multi-GB wheels. CI installs the default groups.
+- Dropped the Groq provider (`LLM_PROVIDER` is now `ollama` or `claude`).
+- `doctor` lost its GPU, Paddle and Tesseract checks. An unreachable Ollama is now a warning, since in v2 it is only the offline fallback.
+- Added tests for `evaluation/stats.py`; its old tests were in the removed extraction tests. They check that it reproduces v1's published intervals.
+
+**Result:** 60 tests pass, coverage 93%, ruff and mypy clean.
+
+**Deviations from the plan:**
+- **Migration 0002 moves to Phase 1.** An empty skeleton would be dead code; it will be written when the v2 tables exist. `db/models.py` still holds the v1 tables until then.
+- **The OCR group was removed, not made opt-in,** because no code uses it now. It still exists at `v1.0`.
+
+**D1 to D4:**
+- D1: Streamlit, built in Phase 12.
+- D2: done.
+- D3: Haiku plus an Owner-set cap. Nothing runs live before the Phase 4 pilot.
+- D4: try RazorpayX test payouts during the Owner's Week 0.
+
+**Still on the Owner (Week 0):**
+- Check the buildathon form still accepts responses.
+- Get RazorpayX test keys and try `fetch_all_payouts` through the MCP server.
+- Set an Anthropic API budget.
+- Run `git pull` in the main checkout (local `main` is 19 commits behind GitHub).
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

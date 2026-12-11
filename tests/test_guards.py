@@ -19,7 +19,7 @@ from invoiceguard.settings import EnvSettings
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize("provider", ["groq", "claude"])
+@pytest.mark.parametrize("provider", ["claude", "any-other-cloud"])
 def test_private_files_never_go_to_cloud(provider: str) -> None:
     with pytest.raises(PrivacyError):
         assert_cloud_allowed(PRIVATE_DIR / "my_invoice.pdf", provider)
@@ -30,7 +30,7 @@ def test_private_files_can_be_processed_locally() -> None:
 
 
 def test_synthetic_files_may_use_cloud() -> None:
-    assert_cloud_allowed(PROJECT_ROOT / "data" / "synthetic" / "x.pdf", "groq")
+    assert_cloud_allowed(PROJECT_ROOT / "data" / "synthetic" / "x.pdf", "claude")
 
 
 def test_path_tricks_do_not_escape_the_check() -> None:
@@ -38,9 +38,9 @@ def test_path_tricks_do_not_escape_the_check() -> None:
     assert is_private(sneaky)
 
 
-def test_private_folder_is_gitignored_and_dockerignored() -> None:
+def test_private_folder_is_gitignored() -> None:
+    # v2 has no container yet; when one is added, its .dockerignore must exclude data/private.
     assert "data/private/*" in (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert "data/private" in (PROJECT_ROOT / ".dockerignore").read_text(encoding="utf-8")
 
 
 def test_current_config_is_flagged_unverified() -> None:

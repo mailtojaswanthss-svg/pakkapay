@@ -118,7 +118,7 @@ Commercial vendors almost never publish which model or OCR engine they use. Wher
 - **Decision buttons:** Approve / Reject / Needs fix, plus a note. Recorded with reviewer name and time.
 - **Audit trail:** every step the agent took, with inputs and outputs.
 
-Across all invoices: a review queue sorted by risk, and `docs/results.md` with accuracy, ablation and calibration tables.
+Across all invoices: a review queue sorted by risk, and `docs/v1/results.md` with accuracy, ablation and calibration tables.
 
 ## 8. How InvoiceGuard is better, and where it is not
 

@@ -3,7 +3,7 @@
 import logging
 
 FORMAT = "%(asctime)s %(levelname)-7s %(name)s: %(message)s"
-NOISY_LIBRARIES = ("paddle", "paddlex", "ppocr", "httpx", "PIL", "urllib3")
+NOISY_LIBRARIES = ("httpx", "urllib3")
 
 
 def configure_logging(verbose: bool = False) -> None:

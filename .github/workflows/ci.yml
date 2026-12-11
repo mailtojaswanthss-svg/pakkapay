@@ -14,9 +14,8 @@ jobs:
         with:
           enable-cache: true
 
-      # The OCR group (Paddle GPU, CUDA) is multi-GB and needs a GPU; CI skips it.
       - name: Install
-        run: uv sync --python 3.12 --no-group ocr
+        run: uv sync --python 3.12
 
       - name: Refuse private data
         run: |
