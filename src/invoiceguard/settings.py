@@ -6,10 +6,11 @@
   or .env (never committed).
 """
 
+import re
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"  # found from any working directory
@@ -24,9 +25,60 @@ class ModelSettings(_Strict):
     local_llm_small: str = Field(min_length=1)
 
 
+PERIOD_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
+SHARE_TOLERANCE = 1e-9
+
+
+class DataGenSettings(_Strict):
+    """The synthetic dataset (PLAN.md, Part 4.2). Amounts are in rupees."""
+
+    seed: int
+    n_vendors: int = Field(ge=5)
+    buyer_state: str = Field(pattern=r"^\d{2}$")
+    other_states: list[str] = Field(min_length=1)
+    intra_state_share: float = Field(ge=0, le=1)
+    periods: list[str] = Field(min_length=2)  # one batch per GSTR-2B period
+    heldout_batch: int = Field(ge=2)  # needs an earlier batch for re-entered duplicates
+    invoices_per_batch: int = Field(ge=50)
+    case_shares: dict[str, float]  # keys are the case names in data_gen/truth.py
+    unseen_share: float = Field(ge=0, le=1)  # share of each case using unseen forms (held-out)
+    taxable_buckets: list[tuple[int, int, float]] = Field(min_length=1)  # (min, max, weight)
+    rounding_gap_max: int = Field(ge=1)
+    tax_mismatch_min_taxable: int = Field(gt=0)
+    tax_short_min: int = Field(gt=0)
+    tax_short_max: int = Field(gt=0)
+    split_min_taxable: int = Field(gt=0)
+    non_3b_vendors_per_batch: int = Field(ge=2)
+    gstr2b_only_rows: int = Field(ge=0)
+    prior_payout_share: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if any(not re.match(PERIOD_PATTERN, p) for p in self.periods):
+            raise ValueError("periods must look like YYYY-MM")
+        if self.periods != sorted(set(self.periods)):
+            raise ValueError("periods must be distinct and in order")
+        if self.heldout_batch > len(self.periods):
+            raise ValueError("heldout_batch must be one of the periods")
+        if any(s < 0 for s in self.case_shares.values()):
+            raise ValueError("case_shares must be non-negative")
+        if abs(sum(self.case_shares.values()) - 1) > SHARE_TOLERANCE:
+            raise ValueError("case_shares must add up to 1")
+        if self.tax_short_min > self.tax_short_max:
+            raise ValueError("tax_short_min must not exceed tax_short_max")
+        if self.tax_short_min <= self.rounding_gap_max:
+            raise ValueError("a tax shortfall must be bigger than a rounding gap")
+        if any(lo > hi or w <= 0 for lo, hi, w in self.taxable_buckets):
+            raise ValueError("each taxable bucket needs min <= max and a positive weight")
+        if self.non_3b_vendors_per_batch >= self.n_vendors:
+            raise ValueError("non_3b_vendors_per_batch must leave other vendors")
+        return self
+
+
 class AppSettings(_Strict):
-    # v2 modules add their own sections (data_gen, matcher, policy, ...) as they are built.
+    # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
+    data_gen: DataGenSettings
 
 
 class EnvSettings(BaseSettings):

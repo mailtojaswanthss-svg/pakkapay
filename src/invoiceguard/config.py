@@ -51,12 +51,25 @@ class RateTable:
         for row in rows:
             self._rows.setdefault(row.hsn_sac, []).append(row)
 
-    def rate_for(self, hsn_sac: str, on: date) -> Decimal | None:
-        """Return the rate in force on `on`, or None if the code is unknown."""
+    def row_for(self, hsn_sac: str, on: date) -> RateRow | None:
+        """Return the row in force on `on`, or None if the code is unknown."""
         for row in self._rows.get(hsn_sac, []):
             if row.effective_from <= on and (row.effective_to is None or on <= row.effective_to):
-                return row.rate
+                return row
         return None
+
+    def rate_for(self, hsn_sac: str, on: date) -> Decimal | None:
+        """Return the rate in force on `on`, or None if the code is unknown."""
+        row = self.row_for(hsn_sac, on)
+        return row.rate if row else None
+
+    def verified_codes_on(self, on: date) -> list[str]:
+        """Codes whose rate on `on` is VERIFIED (the generator uses only these)."""
+        return [
+            code
+            for code in self.codes()
+            if (row := self.row_for(code, on)) is not None and row.status == "VERIFIED"
+        ]
 
     def codes(self) -> list[str]:
         return sorted(self._rows)

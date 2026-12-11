@@ -4,3 +4,36 @@
 models:
   local_llm: "qwen3.5:9b"        # Ollama tag; offline fallback for the resolver
   local_llm_small: "qwen3.5:4b"  # fits fully in free VRAM; fallback when the GPU is busy
+
+data_gen:                         # PLAN.md, Part 4.2
+  seed: 2026
+  n_vendors: 25
+  buyer_state: "33"               # Tamil Nadu
+  other_states: ["29", "27", "07", "36", "32", "24", "09", "19", "06"]
+  intra_state_share: 0.4          # vendors in the buyer's state charge CGST + SGST
+  periods: ["2026-04", "2026-05", "2026-06"]  # batch 1, 2, 3 (one GSTR-2B period each)
+  heldout_batch: 3                # never tuned on; scored once at the final milestone
+  invoices_per_batch: 200
+  case_shares:                    # mostly clean; every hard case appears several times
+    clean: 0.60
+    missing_2b: 0.08
+    gstr1_not_3b: 0.05
+    invoice_number_typo: 0.06
+    rounding_gap: 0.05
+    tax_mismatch: 0.04
+    duplicate: 0.04
+    wrong_gstin: 0.04
+    split_or_credit_note: 0.04
+  unseen_share: 0.4               # held-out batch: share of each case in forms never seen before
+  taxable_buckets:                # [min, max, weight] for an invoice's taxable value
+    - [5000, 20000, 0.50]
+    - [20000, 100000, 0.35]
+    - [100000, 500000, 0.15]
+  rounding_gap_max: 10            # a "rounding gap" is 1..10 rupees
+  tax_mismatch_min_taxable: 20000 # so a shortfall of up to tax_short_max still fits
+  tax_short_min: 100              # GSTR-2B tax lower than the invoice by 100..2000 rupees
+  tax_short_max: 2000
+  split_min_taxable: 20000        # so every part of a split stays a sensible amount
+  non_3b_vendors_per_batch: 2     # vendors that filed GSTR-1 but not GSTR-3B this period
+  gstr2b_only_rows: 3             # supplier uploaded it; the buyer never booked it
+  prior_payout_share: 0.10        # invoices that already had an advance paid
