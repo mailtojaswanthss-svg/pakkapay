@@ -1,556 +1,362 @@
-# InvoiceGuard: Plan
+# InvoiceGuard v2: verified payables agent (plan)
 
-Status: **living plan; weeks 1-3 done (gated rules rerun pending).** Revised 1 Nov 2026 after the EGM review ([egm-review/consolidated_review_report.md](egm-review/consolidated_review_report.md)). Based on [RESEARCH.md](RESEARCH.md). Roles: **Owner** = the project author (approves pushes, spending and GST verification); the coding assistant writes code and docs.
+Status: **draft for the Owner's approval, 12 Dec 2026. No v2 code exists yet.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
-Numbers about the dataset live in [docs/data.md](docs/data.md) and measured results live in [docs/results/](docs/results/). This plan points to them instead of copying them.
+Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
-> Not tax or legal advice. Not affiliated with any company or government body. All *published* data is synthetic; a small private real-invoice set is used locally and reported only as totals (Part F).
+> **Demo, not tax advice.** Synthetic data and public information only. Not affiliated with Razorpay, GSTN or any government body. Every legal line in the policy names its section or rule and must be checked against the official text before results are published.
 
----
+**Principle:** AI proposes, code verifies, a human approves every payout.
 
-## Part 0. Problem, goals, non-goals, limits
-
-**Problem.** Small Indian businesses and their accounts staff pay supplier invoices that are wrong in ways the GST rules can detect: invalid GSTINs, the wrong tax split, wrong rates, totals that don't add up, duplicates, and invoices that don't match the PO or the payment. These mistakes usually surface only at return time (GSTR-2B matching, input tax credit), after the money has gone. Checking **before payment** is cheaper. See RESEARCH.md §1 and §4.
-
-**Goals** (each has a measure in Part G):
-1. Extract invoice fields from PDFs and images, with a confidence per field (G1).
-2. Detect hard errors with exact rules at the precision and recall targets in G4.
-3. Match each invoice to its PO and bank payment (G2, matching row).
-4. Add a calibrated risk score that helps on patterns rules can't see (H2).
-5. Explain every finding with a citation to the GST text it relies on.
-6. A human always makes the decision, and every step is audit-logged.
-
-**Non-goals:** live GSTN or IRP lookups, real GSTR-2B, Tally or ERP integration, multi-page invoices, reverse charge, bills of supply, SEZ, exports and imports, credit and debit notes, e-invoice IRN or QR checks, multiple users, and production scale.
-
-**Limits and trust assumptions:**
-- Single user on a single machine.
-- Anyone with write access to the SQLite file is trusted. The hash chain detects accidental or casual edits; it is **not** tamper-proof against someone who can also rewrite it.
-- One large model loaded on the 8 GB GPU at a time. The pipeline batches by stage, and reported latency includes model swaps.
-- Rates use the **invoice date** as a simplification. Time of supply (CGST Act s.14) can differ; this goes to the CA (FIELDWORK_GUIDE Q10).
-- A GSTIN whose 14th character isn't `Z` is treated as invalid. That holds for regular B2B taxpayers, not for some special registrations (for example TDS/TCS).
+**One-line pitch:** InvoiceGuard is a payables agent that won't release a vendor's GST money until the credit is safe, and it proves how often it's right.
 
 ---
 
-## Part A. Before you start
+## Part 0. What this plan corrects in the brief
 
-### A1. Things to understand
+The brief is strong on positioning and the eval harness. Checked against the repo and against Razorpay's and CBIC-related sources on 12 Dec 2026, these points needed fixing before any code is written.
 
-**GST domain (week 1, about 4-6 hours).**
+| # | The brief says | Problem | This plan does |
+|---|---|---|---|
+| 1 | Ingest "Razorpay settlements/payouts" through the MCP server | **Settlements are money Razorpay pays *you* from your customers' payments (the sales side).** They don't tell you what you owe a vendor. | Read **past payouts** through the MCP server's `fetch_all_payouts` / `fetch_payout_by_id`, to work out what is still outstanding on each invoice and to stop double payment. Settlements are used only for the optional cash cap (stretch). |
+| 2 | Execute payouts "via Razorpay's official MCP server" | Razorpay's MCP tools reference lists **only two Payouts tools, and both only read**. No MCP tool creates a payout. | **Reading goes through MCP. Paying goes through the RazorpayX Payouts REST API** (test keys, `X-Payout-Idempotency` header) or through the simulated ledger. Both sit behind one interface. |
+| 3 | Python 3.11 | The repo already needs Python 3.12+ (`pyproject.toml`), and the Agent SDK supports it. | Stay on **3.12**. |
+| 4 | Repo folder `eval/` | `eval` is a Python built-in. Naming a package after it works but is confusing to defend. | The code package stays `invoiceguard.evaluation`. `eval/` at the repo root holds only `report.md` and the LLM response cache. |
+| 5 | Three actions: RELEASE_FULL, RELEASE_TAXABLE_HOLD_GST, ESCALATE | The brief's own case table needs actions these three can't express: "block the second payment" (duplicate) and "hold the difference" (tax mismatch). | Four actions: **RELEASE_FULL, RELEASE_WITH_GST_HOLD** (the hold amount is the full GST or just the difference), **BLOCK, ESCALATE**. |
+| 6 | The LLM handles "invoice-number typos, rounding, wrong state code" | Most of these are **deterministic**. `INV-0042` vs `INV-042` is a normalisation rule. A ₹1–10 gap is a tolerance. A wrong state code is a GSTIN-prefix check. Sending them to the LLM makes rules-only look artificially weak, which makes the three-way comparison **rigged**. | Use a **strong rules baseline** (normalisation + tolerance + checksums). The LLM gets only what is genuinely ambiguous: split invoices, credit notes, several plausible candidate rows, and typos that normalisation can't fix (transposed digits, O/0, dropped characters). |
+| 7 | Plant cases, then measure them | **Circularity.** The same person writes the generator and the matcher, so the matcher can end up tuned to exactly the planted patterns. | The held-out batch 3 also contains **unseen variants** of each case (new typo styles, new split patterns). They are reported as their own slice, next to the seen variants. This copies v1's `heldout_type` idea. |
+| 8 | Three arms: rules only / LLM only, no verifier / full system | Comparing "LLM only" with "full" changes **two** things at once (adds rules *and* the verifier), so it can't show what the verifier alone adds. | Add a fourth arm: **rules + LLM, no verifier**. Full minus arm 4 = the verifier's value. Full minus arm 1 = the LLM's value. |
+| 9 | Hold the GST "until the credit is safe" | **A hold has a legal clock.** Under Section 16(2) (second proviso) and Rule 37, the buyer must pay the supplier the value **plus tax** within 180 days of the invoice date, or reverse the ITC with interest. An open-ended hold can cost the buyer the same credit it was meant to protect. | Each hold gets a **review-by date** (default: invoice date + 150 days, configurable) and escalates automatically when that date arrives. |
+| 10 | Failure demo: the payout API dies mid-batch | The case idempotency keys exist for is **"the request reached the server but the response was lost"**. A clean failure before the request is easy. Razorpay's docs also warn not to retry with a *new* key while the first payout is still processing. | Demo both failures: (a) the API is down, and (b) **the payout is done but the reply is lost**. Keys are deterministic, so a retry after a crash reuses the same key. |
+| 11 | "Below a confidence threshold, escalate" | An LLM's self-reported confidence is **not calibrated**. v1 already saw calibration fail (H3, ECE 0.133). | Set the threshold on batch 2 only, and report how often proposals in each confidence band were actually right. The threshold is not the only safeguard: the verifier is. |
+| 12 | 8–16 planted cases of each type per batch | Per-case precision and recall from about 10 examples have **wide uncertainty**. | Report every per-case rate with a Wilson 95% interval (v1's `evaluation/stats.py`), and never quote a per-case rate without it. |
+| 13 | "Flask works too" | FastAPI is already in the repo and tested. | FastAPI only. |
+| 14 | One Next.js page, "you already ship Next.js" | v1's review screen is Streamlit (an Owner decision), with AppTest coverage. A second language is one more thing to defend in front of the panel. | **Open decision D1** (Part 9). |
+| 15 | Intake | Aggregator sites list **5 Sep 2026** as the close date, which has passed. Razorpay's own page shows no date and still links an "Apply now" form. The AI Builders page has an always-open form. | Week 0: the Owner confirms the form still accepts responses. The project is worth building either way (brief, "Verdict"). |
+| 16 | "Agent Studio is built on the Claude Agent SDK" | This comes from press coverage (AIM). This plan has not verified it. | Use the Agent SDK because it fits the design (Part 4), and don't rest the pitch on that claim. |
 
-| Topic | What to know | Used by |
+**Known errors in the current repo (12 Dec 2026):**
+- **Fixed in this change:**
+  - `PLAN.md` had a stale status line ("weeks 1-3 done, rerun pending"). The file is now `PLAN_v1.md`, marked closed, and every link to it is updated.
+  - The README's test count was stale: 219, now 222. All 222 pass, ruff and mypy are clean, and CI on GitHub is green.
+- **Not fixed (needs the Owner or a later phase):**
+  - Your local `main` branch is 19 commits behind GitHub. GitHub has the same commits as this branch.
+  - This worktree has no `.env` file, so `doctor` reports Tesseract as missing. Your main checkout has one.
+  - The `source_url` of the verified rates points to a third-party mirror of the gazette (`cdn.taxo.online`), not to CBIC or e-Gazette.
+  - `state_codes.yaml` and 13 rate periods are still unverified.
+  - `default-groups` installs the multi-GB OCR/GPU stack by default (fixed in Phase 0).
+
+---
+
+## Part 1. Keep, change, throw away (existing code → v2)
+
+| Existing (v1) | Verdict | Why |
 |---|---|---|
-| GSTIN | 15 characters: 2-digit state code + PAN (Permanent Account Number, 10 characters) + entity number + `Z` + check character (mod-36) | `GSTIN_INVALID`, generator |
-| CGST + SGST vs IGST | Intra-state supply (supplier state = place of supply) → CGST + SGST in equal halves. Inter-state → IGST | `TAX_SPLIT_WRONG` |
-| Place of supply | Where the supply is treated as made; usually the buyer's location for goods delivered there | Intra vs inter-state |
-| HSN / SAC | HSN classifies goods, SAC classifies services; each maps to a rate. Rates change over time, so the table is dated (see the rate note below) | `TAX_RATE_MISMATCH` |
-| Tax invoice contents | Rule 46 of the CGST Rules lists the mandatory fields | `FIELD_MISSING` |
-| Input tax credit (ITC) | The buyer can claim GST paid only if conditions hold (Section 16; GSTR-2B, the auto-drafted statement of supplier invoices) | Why it matters |
-| Three-way match | Invoice vs PO vs goods receipt. **This prototype uses the bank payment in place of the goods receipt** | `PO_MISMATCH`, `PAYMENT_MISMATCH` |
+| `rules/gstin.py`: GSTIN format + mod-36 checksum, with property tests | **Keep as is** | The verifier's GSTIN check. It is already tested and you can already explain it. |
+| `db/audit.py`: append-only, hash-chained audit log, with DB triggers | **Keep, extend** | Stronger than the brief asks for (tamper-evident, not just a table). New event types are added. A test for two concurrent writers is added before payouts go in (the chain assumes a single writer). |
+| `db/models.py` + Alembic migrations (SQLite) | **Keep, add migration 0002** | New tables: batches, purchase invoices, 2B rows, filings, decisions, payout instructions, holds. |
+| `api.py` + `review.py` + the H5 test ("only the human route can approve") | **Keep the pattern, new routes** | H5 becomes bound B8: no code path except the approval route can mark a payout approved. |
+| `guards.py` (privacy guard, unverified-config guard) | **Keep** | It stops real data from reaching a cloud model, and stops results being published on unverified config. |
+| `llm/base.py` `LLMProvider` | **Change** | Add a Claude Agent SDK provider with structured output. Ollama stays for offline development. Groq is dropped from v2. |
+| `generator/parties.py`, `catalog.py`, `config/hsn_rates.csv` | **Reuse** in the new `data_gen` | Vendors, valid GSTINs, HSN codes and rates already exist. |
+| `evaluation/stats.py` (Wilson intervals, bootstrap) | **Reuse** | Every rate in `eval/report.md` gets an interval. |
+| v1 evaluation protocol (pre-registration, one look at the held-out set, commit hash per look) | **Reuse** | It is the strongest honesty signal for the panel. |
+| `extraction/` (PaddleOCR, Tesseract, GSTIN repair), `verdict.py` | **Remove from main** (decision D2) | The brief takes structured inputs, and RazorpayX already does OCR intake. Multi-GB GPU dependencies make "one command reproduces everything" slow. |
+| `risk/` (LightGBM + SHAP), `matching/po.py`, `matching/history.py` | **Remove from main** (D2) | Not part of the ITC→payout loop. The near-duplicate idea is re-implemented simply in the matcher. |
+| `ui.py` (Streamlit review screen) | **Depends on D1** | Reuse its structure for the approval queue, or replace it with Next.js. |
+| `docs/results/*`, the write-up, the RESEARCH notes | **Keep** | They are v1's evidence, and they stay at the `v1.0` tag regardless. |
 
-Other acronyms: CBIC = Central Board of Indirect Taxes and Customs; CA = Chartered Accountant; B2B/B2C = business to business / to consumer.
-
-**Rate note.** From 22 Sep 2025 (CBIC Notification 9/2025-Central Tax (Rate)), goods fall into seven CGST schedules. The main total rates are 5 / 18 / 40%, and 28% is kept for some goods such as tobacco. Before that date the rates were 5 / 12 / 18 / 28%. **Verification status lives in `config/hsn_rates.csv`** (`status`, `source_url` and `verified_on` per row). Currently the post-change rates for 9 goods codes are verified against the notification text; pre-change rows, the 4 SAC codes and `state_codes.yaml` are not yet verified.
-
-Read rule texts from official CBIC and GST portal pages and record each source in `config/citations.yaml` (Part E).
-
-**Engineering (learn as you go):** uv and pyproject (week 1) · Pydantic v2, SQLAlchemy 2 + Alembic, pytest + Hypothesis (week 1) · PDF/OCR basics and LLM structured output (week 2) · metrics: P/R/F1, PR-AUC, ECE, Brier (weeks 3-4) · LightGBM, calibration, SHAP, leakage (week 4) · FastAPI (week 5) · Next.js + shadcn/ui, Docker Compose (week 6).
-
-### A2. Installs
-
-Done. See [docs/setup.md](docs/setup.md), and run `uv run invoiceguard doctor` to check the machine.
-
-### A3. Decisions already made
-
-| Decision | Choice |
-|---|---|
-| Data | Synthetic and seeded for all training and published results. One exception: the private sanity set (Part F) |
-| Positioning | Research prototype; local-first and private by default |
-| UI | Next.js + shadcn/ui on a FastAPI backend |
-| Database | SQLite |
-| Privacy | **Local mode** by default. **Cloud mode** (Groq, Claude, cloud OCR) is opt-in and labelled as not private |
-| Licences | Apache/MIT preferred; no AGPL (so no PyMuPDF) |
-| Scope cut (EGM review, 1 Nov 2026) | No MCP server or autonomous agent; no RAG; no ML price model. See C2 |
+**D2, recommended: tag `v1.0`, then remove the v1-only modules from `main`.** The panel can pick *any file* to walk through, and a lean repo is one you can defend line by line. v1 stays complete at the tag, and it is still a separate portfolio piece.
 
 ---
 
-## Part B. The pipeline, start to end
+## Part 2. Goals, non-goals, limits
+
+**Goals.**
+1. Close one finance-ops loop across a batch of 50+ invoices: month-end vendor payables checked against GST ITC.
+2. Make every money action explainable, bounded, gated and audited, with one handled failure.
+3. Publish measured accuracy on a held-out batch, compared against the baselines, with an honest exceptions list.
+
+**Non-goals:** filing returns, claiming ITC in GSTR-3B, real vendor data, live-mode payouts, OCR, TDS/TCS deductions, reverse charge, imports, ISD, e-invoicing IRN checks, multi-currency.
+
+**Limits we state up front:**
+- The data is synthetic, so real GSTR-2B quirks (amendments, IMS pending invoices, late uploads) are only partly modelled.
+- "Supplier filed GSTR-3B" is an input flag. We don't read it from the GST portal.
+
+---
+
+## Part 3. The loop and the architecture
 
 ```
-             ┌─────────────── INPUTS ───────────────┐
-             │ invoice (PDF/JPG/PNG) · POs (CSV)    │
-             │ bank statement (CSV) · config (YAML) │
-             └───────────────────┬──────────────────┘
-                                 ▼
- 1. INGEST     save file, hash it (exact-duplicate check), audit "received"
-                                 ▼
- 2. EXTRACT    text PDF? ──yes──► pdfplumber
-                  │ no
-                  ▼
-               OCR engine (PaddleOCR / Tesseract / GLM-OCR, chosen by the
-               head-to-head rule in C2) ──► field mapper ──► ExtractedInvoice
-               + confidence per field
-                                 ▼
- 3. RE-READ    fields below extraction.min_field_confidence (0.85)?
-               ──► BLIND re-read of only those fields by the local LLM
-                   (it sees the image crop, never the arithmetic target)
-               two readings agree ──► keep the value (rules still fire on it)
-               readings disagree  ──► status = needs_human_extraction
-                                 ▼
- 4. RULES      GSTIN · tax split · HSN rate · totals · required fields ·
-               future date · place of supply · exact duplicate ──► findings
-                                 ▼
- 5. MATCH      rapidfuzz candidates ──► best PO + bank txn(s) + scores
-               ──► PO_MISMATCH · PAYMENT_MISMATCH · DATE_SUSPECT (PO/payment)
-                   · fuzzy duplicates · PRICE_ANOMALY (median-ratio rule)
-                                 ▼
- 6. RISK       LightGBM + calibration ──► probability, SHAP top reasons
-                                 ▼
- 7. EXPLAIN    template per finding code + cited passage from
-               config/citations.yaml (LLM may rephrase, never picks the citation)
-                                 ▼
- 8. BRIEF      build_review_brief(): top PO/bank candidates + findings,
-               one LLM call writes the reviewer brief   [cannot approve]
-                                 ▼
- 9. HUMAN      review screen ──► approve / reject / needs-fix + note
-                                 ▼
-10. RECORD     decision + all evidence ──► append-only audit log
+ inputs (one batch)                                         every stage writes ──► audit log (hash-chained)
+ ─────────────────
+ purchase register ─┐
+ GSTR-2B extract ───┼─► 1 MATCHER (rules) ──matched──────────────────────────┐
+ filing status ─────┤        │ unresolved + candidate rows                     │
+ past payouts (MCP)─┘        ▼                                                 ▼
+                       2 RESOLVER (Claude Agent SDK,        3 VERIFIER (code) ──fail──► exceptions (reason code)
+                          read-only tools, JSON schema) ──►        │ pass
+                                                                   ▼
+                                                   4 POLICY + BOUNDS ──► RELEASE_FULL / RELEASE_WITH_GST_HOLD / BLOCK / ESCALATE
+                                                                   │
+                                                                   ▼
+                                                   5 APPROVAL QUEUE (human, per line; kill switch per batch)
+                                                                   │ approved
+                                                                   ▼
+                                                   6 PAYOUT EXECUTOR ── bounds re-checked ──► RazorpayX test API | simulated ledger
+                                                                        (idempotency key; write intent before the call)
 ```
 
-The **field mapper** turns OCR words and boxes into named fields. It labels header fields with a label dictionary and assigns table cells to columns using the header row.
+Exact matches skip the model. The model sees only what the matcher couldn't settle. Nothing the model says counts until the verifier passes it. **The bounds are checked twice:** once in the policy, and again in the executor just before money moves. A bug in one layer can't pay out on its own.
 
-**Rules of the pipeline:**
-- Exact rules always run before ML, and ML never overrides them. ML only adds a score and a ranking.
-- No AI where code is exact: GSTIN is a checksum, rates are a CSV lookup, totals are arithmetic, and citations are a lookup table.
-- The re-read never "fixes" numbers to make them add up. Every value it changes is written to the audit log, and G2 measures how many genuine arithmetic errors it masks.
-- Only the human API route can write `approved`. The `actor` field in the audit log is set by the server, never by the caller.
-
-Steps 7-9 are add-ons (Part H). The minimum version stops at step 6, plus a basic API route.
+**Money is stored as integer paise everywhere**, never as floats: `0.1 + 0.2 != 0.3` in floating point. This is a one-line answer the panel will like.
 
 ---
 
-## Part C. Tech stack
+## Part 4. Modules, schemas, and how each one is tested
 
-| Job | Tool | Notes |
+Code lives in `src/invoiceguard/<module>/` and keeps v1's src layout. The brief's folder names map one-to-one: `data_gen/`, `matcher/`, `agent/`, `verifier/`, `policy/`, `payouts/`, `evaluation/` (report in `eval/`), `ui/`.
+
+### 4.1 Schemas (Pydantic v2, all amounts are `int` paise)
+
+| Model | Fields |
+|---|---|
+| `Vendor` | vendor_id, name, gstin, state_code, fund_account_id (test), per_vendor_cap_paise |
+| `PurchaseInvoice` | invoice_id, batch_id, vendor_id, supplier_gstin, invoice_number, invoice_date, place_of_supply, doc_type (`INV`/`CRN`), original_invoice_number (credit notes), taxable_paise, cgst_paise, sgst_paise, igst_paise, total_paise |
+| `Gstr2bRow` | row_id, return_period (`YYYYMM`), supplier_gstin, invoice_number, invoice_date, doc_type, taxable_paise, cgst/sgst/igst_paise, itc_available (bool) |
+| `SupplierFiling` | supplier_gstin, return_period, gstr1_filed_on (date or null), gstr3b_filed_on (date or null) |
+| `PriorPayout` | payout_id, vendor_id, invoice_id (from the payout reference/notes), amount_paise, status. Read from MCP or the ledger |
+| `GroundTruth` | invoice_id, case_type, variant (`seen`/`unseen`), true_row_ids, correct_status, correct_action, correct_hold_paise, itc_at_risk_paise |
+| `MatchResult` | invoice_id, status (`MATCHED_EXACT`, `MATCHED_TOLERANCE`, `NOT_IN_2B`, `DUPLICATE`, `GSTIN_INVALID`, `UNRESOLVED`), matched_row_ids, rule_hits, candidate_row_ids |
+| `ResolverProposal` | invoice_id, proposed_status (`MATCHED_FUZZY`, `SPLIT_MATCH`, `CREDIT_NOTE_MATCH`, `NOT_IN_2B`, `TAX_MISMATCH`, `WRONG_GSTIN`, `CANNOT_DECIDE`), matched_row_ids, evidence: list of {field, invoice_value, row_id, row_value}, reason_code (enum), confidence (0–1) |
+| `Verification` | invoice_id, passed, checks: list of {code, passed, detail}, final_status |
+| `Decision` | invoice_id, action, release_paise, hold_paise, reason_codes, legal_basis, hold_review_by |
+| `PayoutInstruction` | instruction_id, batch_id, vendor_id, invoice_id, amount_paise, idempotency_key, state, approved_by, approved_at, provider_payout_id |
+
+There is no free text anywhere in the model's output. Every field is an enum, an id, a number or a quoted value, so the verifier can check all of it.
+
+### 4.2 `data_gen`: seeded generator
+- Faker + `random.Random(seed)`. 25 vendors, 3 batches of about 200 invoices. **Batch 1** is for development, **batch 2** for tuning (thresholds, prompts, tolerances), and **batch 3 is held out**: it is scored only at the final milestone.
+- Planted mix per batch (realistic, mostly clean; the counts go in the README):
+
+  | Case | Share | ≈ per batch | Correct action |
+  |---|---|---|---|
+  | Clean match | 60% | 120 | RELEASE_FULL |
+  | Missing from 2B (no GSTR-1) | 8% | 16 | RELEASE_WITH_GST_HOLD (full GST) |
+  | GSTR-1 filed, GSTR-3B not filed | 5% | 10 | RELEASE_WITH_GST_HOLD + Rule 37A tracker |
+  | Invoice-number typo | 6% | 12 | RELEASE_FULL after verification |
+  | Rounding gap ₹1–10 | 5% | 10 | RELEASE_FULL (within tolerance) |
+  | Tax amount mismatch (2B lower) | 4% | 8 | RELEASE_WITH_GST_HOLD (the difference) + ESCALATE flag |
+  | Duplicate invoice | 4% | 8 | BLOCK (second copy) |
+  | Wrong GSTIN (bad checksum or another vendor's) | 4% | 8 | ESCALATE |
+  | Split invoice / credit note | 4% | 8 | RELEASE_FULL if the verifier reconciles it, else ESCALATE |
+
+- Also generated: **2B-only rows** (supplier uploaded an invoice we never booked). They appear in the exceptions list, because there is nothing to pay.
+- Batch 3 has about 40% of each hard case as **unseen variants** (Part 0, #7).
+- Tests: the same seed gives byte-identical output; every label is consistent (e.g. hold ≤ GST); case counts match the config; every generated GSTIN passes the checksum except the planted wrong ones.
+
+### 4.3 `matcher`: deterministic matching
+- Normalised keys: GSTIN, invoice number (upper-case, punctuation removed, leading zeros removed), date, taxable value, tax.
+- Pass 1: exact match. Pass 2: match within the tolerances in `settings.yaml` (₹ gap, date ± days).
+- Duplicate check: the same normalised key twice in the register.
+- Tax split check: IGST vs CGST+SGST, using the place of supply and the GSTIN's state prefix.
+- Anything left becomes `UNRESOLVED`, with the top-k candidate rows for the same GSTIN (or a near GSTIN).
+- Tests: a table-driven test per case; property tests (a row is matched at most once; matching is the same whatever order the rows come in).
+
+### 4.4 `agent`: LLM resolver (Claude Agent SDK, Python)
+- `query()` with `output_format={"type": "json_schema", "schema": ResolverProposal.model_json_schema()}`. The result is validated again with `ResolverProposal.model_validate`.
+- **Read-only tools** (in-process SDK MCP server), on an explicit allow-list:
+  - `get_candidate_rows(invoice_id)`
+  - `get_filing_status(gstin, period)`
+  - `get_vendor(vendor_id)`
+
+  The model can only see rows for that invoice's scope, and it has **no tool that writes or pays**. "The agent can't move money" is then a fact about the code, not a promise in a prompt. Every tool call is logged.
+- Model: `claude-haiku-5-5` by default (cheap for bulk). `claude-sonnet-5-5` is compared on batch 2 only if the Owner approves the spend. Cost per batch comes from the SDK result message.
+- **Response cache:** sha256 of (model, prompt, schema, tool results) → reply, committed under `eval/llm_cache/`. The data is synthetic, so this is safe. A reviewer can then reproduce every number **without an API key and at no cost**. `--live` calls the model again.
+- Tests: these use a fake provider (no network). They cover schema rejection, the tool allow-list, and the cache hit/miss path.
+
+### 4.5 `verifier`: code re-checks every proposal (reason codes)
+
+| Code | Check |
+|---|---|
+| `V_SCHEMA` | Output parses into `ResolverProposal` |
+| `V_UNKNOWN_ROW` | Every proposed row id is one of the candidates this invoice was given |
+| `V_ROW_USED` | No 2B row is matched twice in the batch (counting the matcher's matches) |
+| `V_EVIDENCE` | **Every value the model quotes as evidence equals the real stored value.** This catches made-up evidence |
+| `V_GSTIN_CHECKSUM` | Both GSTINs pass the checksum |
+| `V_GSTIN_VENDOR` | The row's GSTIN belongs to this vendor |
+| `V_TOTALS` | The matched rows' taxable value and tax add up to the invoice's (minus credit notes) within tolerance |
+| `V_RATE` | tax ÷ taxable is a valid rate for the HSN codes on that date (`hsn_rates.csv`) |
+| `V_SPLIT` | IGST vs CGST+SGST is consistent with the state codes |
+| `V_CONFIDENCE` | confidence ≥ the threshold set on batch 2 |
+
+Any failure means the proposal is rejected and goes to exceptions with every failed code. Checks are pure functions. Tests: one passing and one failing case per code, plus Hypothesis property tests (random proposals never pass `V_UNKNOWN_ROW` / `V_ROW_USED` when they shouldn't).
+
+### 4.6 `policy`: status → action, plus the bounds
+- One table in `docs/policy.md`. Each row has: status → action → amount formula → legal basis → what the agent may not do.
+- Legal basis (each line will be checked against the official text and cited with section/rule):
+  - **Section 16(2)(aa):** ITC needs the invoice furnished by the supplier and communicated to the buyer (GSTR-2B).
+  - **Section 16(2)(c):** the supplier has actually paid the tax.
+  - **Rule 37A** (Notification 26/2022-CT): if the supplier hasn't filed GSTR-3B by 30 Sep after the financial year ends, the buyer reverses the ITC (with interest) and can re-claim it once the supplier files.
+  - **Section 16(2), second proviso + Rule 37:** pay the supplier the value plus tax within 180 days, or reverse the ITC. This is where hold review-by dates come from.
+  - **Withholding the tax portion** is a commercial practice that needs a term in the vendor contract. It is not a right given by GST law. `docs/policy.md` says so plainly.
+- The bounds are in Part 5.
+
+### 4.7 Audit log
+- Reuses `db/audit.py`. Every invoice gets these events:
+  - `matched`
+  - `resolver_proposed` (prompt hash, model, cost, raw structured output)
+  - `verified` (every check)
+  - `decided` (action, amounts, legal basis)
+  - `approved` / `rejected` (approver, time)
+  - `payout_intent` / `payout_sent` / `payout_failed` / `payout_confirmed`
+  - `kill_switch`
+- `verify_chain` runs at the end of every batch and in the failure demo.
+
+### 4.8 Approval queue
+- FastAPI routes:
+  - `GET /batches/{id}/queue`
+  - `POST /decisions/{id}/approve` and `POST /decisions/{id}/reject` (approver name required)
+  - `POST /batches/{id}/kill`
+- An approval approves the exact amount shown. If anything changes after the reviewer saw it, the approval is invalid. The review document is stored in the audit event, the same as v1.
+- Test (bound B8): every other route and function is called, and none of them can create an approved instruction.
+
+### 4.9 `payouts`: executor
+- Interface `PayoutGateway`:
+  - `create(instruction) -> Result`
+  - `get(idempotency_key) -> Result | None`
+- Implementations:
+  - `SimulatedLedger`: SQLite with a UNIQUE idempotency key, plus a fault injector.
+  - `RazorpayXGateway`: REST, test keys from `.env`, `X-Payout-Idempotency` header.
+- The idempotency key is `sha256(batch_id | invoice_id | action | amount_paise)`. It is deterministic, so a retry after a crash produces the same key.
+- **Write-ahead:** the `SUBMITTING` state and the audit event are committed *before* the API call. After a crash, the executor knows which calls may have gone out.
+- States: `APPROVED → SUBMITTING → SENT → CONFIRMED`, or `→ FAILED_RETRYABLE → PENDING`. Bounds and the kill switch are re-checked right before each call.
+- Past payouts are read through the **Razorpay MCP server** (test mode) to compute what is still outstanding. In simulation, they are read from the ledger through the same reader interface.
+
+### 4.10 Failure demo (`invoiceguard demo-failure`)
+1. The API is down from payout k onward. The rest are marked `PENDING`, and the audit shows where the run stopped.
+2. The payout succeeds but the reply is lost. The retry with the same key returns the *same* payout, and the ledger has exactly one.
+3. The kill switch is pressed mid-batch. Nothing after it is sent.
+
+Test: a randomised crash point over 100 seeded runs → **zero double payments and zero overpayments**, and the audit chain verifies every time.
+
+---
+
+## Part 5. Hard bounds (each one has a test; code checks it in both policy and executor)
+
+| # | Bound | Test idea |
 |---|---|---|
-| Digital PDF text | **pdfplumber** | Always tried first |
-| Scans and photos | **PaddleOCR (PP-OCR)**, **Tesseract**, **GLM-OCR via Ollama** | All three registered in `ENGINES`; the default is picked by the C2 rule |
-| GSTIN | Python mod-36 checksum + state code + PAN shape; OCR-only repair | Proves the GSTIN is well-formed, not that it is registered |
-| HSN / SAC rates | `config/hsn_rates.csv` with `effective_from`/`effective_to`, `status`, `source_url` and `verified_on` | Owner verifies against CBIC; reviewed with a CA |
-| Citations | `config/citations.yaml`: finding code → document, section, passage, source URL, `verified_on` | Verified like the rate table |
-| GST rules, arithmetic | Plain Python | |
-| Matching | **rapidfuzz** + rules | Vendor name, amount, date, reference |
-| Price anomaly | Unit price ÷ trailing median for the same supplier and HSN | Threshold in `settings.yaml` |
-| Risk model | **LightGBM** + calibration (fitted on `val`) + **SHAP** | One ML component |
-| Local LLM | **Qwen3.5-9B (4-bit) via Ollama** | Blind re-read, rephrasing explanations, reviewer brief |
-| Dev / cloud LLM | **Groq** | Synthetic data only. Claude added only if a demo needs it |
-| LLM switch | One `LLMProvider`, reading `EnvSettings.llm_provider` | Calls `guards.assert_cloud_allowed` before every cloud request |
-| Data validation | Pydantic v2 | Every boundary |
-| Storage + audit | **SQLite** via SQLAlchemy + Alembic | Audit table insert-only (DB triggers) and hash-chained |
-| API | **FastAPI** | OpenAPI → TypeScript types |
-| UI | **Next.js + shadcn/ui** | Queue, detail, decide, audit |
-| Tests | **pytest** + Hypothesis; one Playwright smoke test | |
-| Reference environment | `uv.lock` + `invoiceguard doctor` | Docker Compose is CPU-only (API + web) |
-| Heavy evals | Kaggle | Only for models over 8 GB VRAM |
-
-### C2. Alternatives considered
-
-| Decision | Chosen | Rejected | Why | Revisit if |
-|---|---|---|---|---|
-| Default image OCR engine | Decided by measurement: highest header-field accuracy on `val` images (clean + mild), ties broken by p95 latency | Picking from public leaderboards | Our own data disagrees with the leaderboards: on `val`, Tesseract beats PaddleOCR on clean line items (81.8% vs 48.6%), probably because of a parser mismatch (Part H, week 3) | Re-decided after the line-item fix |
-| Orchestration | `build_review_brief()`: deterministic gathering + one LLM call | MCP server + tool-calling agent | The matcher already gathers the candidates; MCP adds a server and a schema that nothing external uses; 8B models are unreliable at tool calling | An external MCP client needs to be demoed (then a thin read-only wrapper) |
-| Citations | Verified lookup table per finding code | BGE-M3 / Qwen3-Embedding hybrid RAG | About 11 fixed codes, each mapping to a known provision; a lookup is exact and makes citations correct by construction | Free-text questions about GST become a feature |
-| Price detection | Median-ratio rule | Linear regression vs LightGBM price model | The generator injects 2.5-4x the usual price, so a ratio catches it exactly; a model would score near-perfect and prove nothing | Real price data with gradual drift |
-| Risk model | LightGBM + calibration | Logistic regression, isolation forest | Handles mixed tabular features and gives SHAP reasons; logistic regression is kept as the ablation baseline | Lift over logistic regression is within the confidence interval |
-| Approval | Human only | Agent approves low-risk invoices | Accountability; the agent-approves design is what RESEARCH §1 warns against | Never |
+| B1 | Never pay more than outstanding = total − Σ prior payouts on that invoice | Property test: random prior payouts; the sum paid never exceeds the total |
+| B2 | A hold covers only GST (≤ cgst+sgst+igst). The taxable value is never held unless a human escalates | Every action amount satisfies hold ≤ tax and release ≥ taxable − (escalated hold) |
+| B3 | Per-vendor release cap per batch | Hitting the cap turns the rest into ESCALATE |
+| B4 | Per-batch release cap | The same, at batch level |
+| B5 | Confidence below the threshold → ESCALATE, never RELEASE | Proposals just below the threshold are tested |
+| B6 | Kill switch: no payout is sent after it is set | Set it between two payouts |
+| B7 | One idempotency key → at most one payout | Duplicate submissions, lost-response replay |
+| B8 | Only the human approval route can approve | Every route and function is called (v1's H5 test, reused) |
+| B9 | BLOCK means ₹0 for that invoice in that batch | Duplicate case |
+| B10 | A hold past its review-by date escalates | Clock-injected test |
 
 ---
 
-## Part D. Data model
+## Part 6. Evaluation harness (the main deliverable)
 
-**Data-flow rule:** the operational DB holds only what the pipeline produced. Ground truth (`invoices.json`) and labels (`labels.json`) stay in the generated dataset files and are read only by `invoiceguard.evaluation`. "Rules on true fields" runs in memory on `domain.Invoice` objects.
+**Arms**, all run on the same batch 3 and written to one table in `eval/report.md`:
+1. Rules only (strong baseline)
+2. LLM only, no verifier (the model sees the invoice, the vendor's 2B rows, the filing status and the policy table, and outputs status + action)
+3. **Rules + LLM, no verifier** (added: this isolates the verifier)
+4. Rules + LLM + verifier (InvoiceGuard)
 
-Money is stored as integer paise; quantities and rates as exact decimal text.
+**Metrics** (on the agent's *proposals*, before a human approves them):
+- Match status: precision and recall per case type with Wilson 95% intervals; confusion matrix; seen vs unseen variants reported separately.
+- Decisions: action accuracy (correct action and amount within ₹1).
+- Money, in ₹:
+  - ITC at risk found vs the true total.
+  - **GST wrongly held:** Σ held where the correct action releases it.
+  - **GST wrongly released:** Σ released that should have been held.
+  - Duplicate payments prevented.
+- Throughput: invoices per minute; share of invoices that reached the LLM; model cost per batch; p50/p95 latency.
+- Exceptions: count, and the full list with reason codes.
+- Calibration: accuracy per confidence band (Part 0, #11).
 
-| Table | Main fields |
-|---|---|
-| `suppliers` | id, name, gstin, state_code, typical_items, price_profile |
-| `purchase_orders` | id, supplier_id, number, date, valid_until, items, total |
-| `invoices` | id, supplier_id, supplier_gstin, number, date, buyer_gstin, place_of_supply, po_number, subtotal, cgst, sgst, igst, round_off, total, source_file, file_hash, extraction_confidence, status |
-| `line_items` | id, invoice_id, description, hsn_sac, quantity, unit_price, tax_rate, amount |
-| `bank_txns` | id, date, amount, reference, counterparty |
-| `matches` | invoice_id, po_id, po_score |
-| `payment_matches` | invoice_id, bank_txn_id, amount_allocated, score (**new, migration 0002, before week 4**: one invoice can be paid in several parts) |
-| `findings` | id, invoice_id, code, severity, message, evidence, source (rule/matcher/model) |
-| `risk_scores` | invoice_id, model_version, probability, top_features |
-| `explanations` | finding_id, text, citation_doc, citation_section, citation_passage |
-| `approvals` | id, invoice_id, decision (approved/rejected/needs_fix), reviewer, decided_at, note (history of decisions) |
-| `audit_log` | id, timestamp, actor, action, inputs, outputs, prev_hash (insert-only, hash-chained) |
+**Protocol** (pre-registered in this file before any batch-3 run, as in v1):
+- Tune only on batches 1 and 2.
+- Batch 3 is scored once at the final milestone, and the commit hash is recorded. A second look is allowed only after a bug fix, and both looks are reported.
+- Every number comes from the run itself. Nothing is rounded up or left out, and failed hypotheses stay in.
 
-The `labels` table is dropped from the operational DB in migration 0002 (see the data-flow rule).
+**Hypotheses** (directional; pass or fail is reported):
+- **E1.** Arm 4's recall on fuzzy cases (typo, split/credit note) is higher than arm 1's.
+- **E2.** Arm 4's match precision is higher than arm 2's.
+- **E3.** Arm 4's GST wrongly released is lower than arm 3's (this shows what the verifier adds).
+- **E4.** Zero bound violations and zero double payments across every run and the 100-run failure test.
 
-**Invoice status** (`invoices.status` is the only source of truth; `approvals` is the history):
-
-| From | Event | To | Who |
-|---|---|---|---|
-| — | file uploaded | `received` | system |
-| `received` | extraction done, all fields confident or confirmed | `extracted` | system |
-| `received` | readings disagree | `needs_human_extraction` | system |
-| `needs_human_extraction` | human enters the fields | `extracted` | human |
-| `extracted` | rules + matching + risk done | `pending_approval` | system |
-| `pending_approval` | decision | `approved` / `rejected` / `needs_fix` | human (API only) |
-| `needs_fix` | supplier resubmits | `received` (new file, linked) | human |
+**One command:** `uv run invoiceguard reproduce`. It generates the data from the seed, runs all four arms from the LLM cache, writes `eval/report.md`, runs the failure demo and verifies the audit chain. No API key is needed.
 
 ---
 
-## Part E. Findings
+## Part 7. Build order (one phase at a time: build → test → explain in plain words → Owner says go)
 
-| Code | Check | Detector | Week | Severity |
-|---|---|---|---|---|
-| `GSTIN_INVALID` | Length 15, valid state code, PAN shape, 14th character `Z`, mod-36 check character | rule | 3 | error |
-| `TAX_SPLIT_WRONG` | Same state → CGST = SGST, IGST = 0; different state → IGST only | rule | 3 | error |
-| `TAX_RATE_MISMATCH` | Line rate = rate for its HSN/SAC on the invoice date (unknown or ambiguous HSN → info) | rule | 3 | error / info |
-| `TOTAL_MISMATCH` | qty × price = amount; lines = subtotal; subtotal + tax + round-off = total (`rules.amount_tolerance` ₹1.00, `round_off_max` ₹0.50) | rule | 3 | error |
-| `FIELD_MISSING` | Number, date, both GSTINs, place of supply, HSN/SAC per line. On extracted data, fires only when the label was **not found**, not when the value was unreadable (that case goes to `needs_human_extraction`). B2C mode drops buyer GSTIN | rule | 3 | error |
-| `PLACE_OF_SUPPLY_SUSPECT` | Place of supply differs from the buyer's state (from the buyer GSTIN prefix) | rule | 3 | warn |
-| `DATE_SUSPECT` | Date after `rules.as_of_date` (week 3); after payment or outside PO validity (week 4) | rule, then matcher | 3-4 | warn |
-| `DUPLICATE` | Same file hash, or same supplier + number in the same financial year (week 3); near-duplicate on amount, date and items (week 4) | rule, then matcher | 3-4 | error / warn |
-| `PO_MISMATCH` | No PO, or items/qty/price outside `matching` tolerances | matcher | 4 | warn |
-| `PAYMENT_MISMATCH` | Allocated bank amounts or references disagree with the total | matcher | 4 | warn |
-| `PRICE_ANOMALY` | Unit price ÷ trailing supplier-item median outside the threshold | statistical rule | 4 | warn |
-
-### E2. Error taxonomy (generator → detector)
-
-| Injected type | Kind | Expected finding | Detector | Held out? |
-|---|---|---|---|---|
-| GSTIN_INVALID, TAX_SPLIT_WRONG, TAX_RATE_MISMATCH, TOTAL_MISMATCH, FIELD_MISSING | hard | same code | exact rule | no |
-| DUPLICATE | hard | `DUPLICATE` | exact rule (resend) / matcher (near) | no |
-| PO_MISMATCH, PAYMENT_MISMATCH | hard | same code | matcher | no |
-| PRICE_ANOMALY | hard | `PRICE_ANOMALY` | statistical rule | no |
-| DATE_SUSPECT, PLACE_OF_SUPPLY_SUSPECT | hard | same code | exact rule | **yes** (`heldout_type` only) |
-| SPLIT_INVOICE, NEAR_DUPLICATE, QTY_UNUSUAL, ROUND_TOTAL | soft | none (must pass every rule) | risk model only | no |
-| PRICE_CREEP, NEW_SUPPLIER_LARGE | soft (series) | none | risk model only | no |
-
-**Risk-model label:** an invoice is positive if it carries any injected error, hard or soft. H2 is scored on the soft-pattern subset, where rules can't help.
-
-### E3. Rules interface (week 3)
-
-- **Input:** one `RuleInvoice` model, with converters `from_domain(Invoice)` and `from_extracted(ExtractedInvoice)`. Buyer and supplier states are derived from the GSTIN prefixes when not printed.
-- **Output:** a `Finding` Pydantic model (code, severity, message, evidence dict, source).
-- **Entry point:** `run_rules(inv: RuleInvoice, ctx: RuleContext) -> list[Finding]`. `RuleContext` holds the rate table, settings, `as_of_date`, and (from week 4) PO lookup, bank transactions and prior invoices.
-- **Reuse decision:** finding codes reuse the names from `generator/inject.py`. The arithmetic is **written again on purpose** and does not import the generator's `recompute`, so the generator and the rules can't share a bug.
-- **Week-3 command:** `invoiceguard eval-rules --split val` writes `docs/results/rules_<split>.md`.
-
----
-
-## Part F. Synthetic data and splits
-
-Seeded (`invoiceguard generate`, seed 42): 30 suppliers across 10 states, 6,000 base invoices plus injected extras, 20 procedural layouts (4 held out), half text PDFs and half images at clean / mild / heavy noise, a bank file with late payments, split payments and short references, and 17 error types (Part E2). Current counts are in [docs/data.md](docs/data.md).
-
-| Split | What goes in it | Used for |
+| Phase | Build | Done when |
 |---|---|---|
-| `train` | Invoices from the 20 training suppliers (80%) | Fitting |
-| `val` | Invoices from the same suppliers (20%) | Tuning, thresholds, calibration, engine choice |
-| `test` | All invoices from 10 suppliers never seen in training; the only split with the 4 held-out layouts | Milestone results |
-| `heldout_type` | Every invoice carrying `DATE_SUSPECT` or `PLACE_OF_SUPPLY_SUSPECT` | Generalisation to unseen error types |
-| Phone-photo set (planned) | About 100 synthetic invoices printed and photographed | Extraction realism gap only |
-| Private set | 20-30 of the Owner's own e-commerce invoices | Extraction + rules sanity check only |
+| **0. Setup** | Tag `v1.0`; apply D1–D4; make OCR an opt-in group; migration 0002 skeleton | The tests that remain pass; `uv sync` is light |
+| **0. Owner** | Check the buildathon form; RazorpayX test account + test keys; try MCP `fetch_all_payouts` in test mode; set an Anthropic API budget | The answers are written into this plan |
+| 1. `data_gen` | Generator + labels + the README mix table | Determinism and label tests pass |
+| 2. `matcher` | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
+| 3. `evaluation` | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
+| 4. `agent` | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner |
+| 5. `verifier` | All the V_ codes | One pass and one fail test per code, plus property tests |
+| 6. `policy` | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
+| 7. Audit | New event types; concurrent-writer test | `verify_chain` is green after a batch |
+| 8. Approval queue | API routes, kill switch, B8 test | API tests pass |
+| 9. `payouts` | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
+| 10. Failure demo | 3 scenarios + the 100-run randomised test | Zero double payments |
+| 11. Final eval | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
+| 12. UI | Queue + report page (D1) | AppTest or Playwright smoke test |
+| 13. Ship | `docs/architecture.md`, README top section, video script, mock panel | The Owner approves the push (push gate) |
 
-The seen vs unseen layout comparison is made **within `test` only**, so a supplier effect isn't mistaken for a layout effect.
-
-**Private sanity set (approved 1 Nov 2026)**, stored in `data/private/`:
-- **Local only:** gitignored and in `.dockerignore`; cloud providers refuse files from it (`guards.assert_cloud_allowed`). The guard is path-based, so copying files elsewhere gets around it; don't.
-- **Test only:** never used for training or tuning. Labelled by hand into `data/private/labels.json`.
-- **Aggregates only:** results are published as aggregate numbers, with no images, names or GSTINs.
-- **B2C mode:** these are mostly B2C invoices, so buyer GSTIN and PO rules are switched off for this set.
-
----
-
-## Part G. Evaluation
-
-Every published number comes from an `invoiceguard eval-*` command, which writes to `docs/results/`.
-
-### G1. Extraction head-to-head (same invoices for every variant)
-
-| Variant | Pipeline |
-|---|---|
-| V-tess | Tesseract + field mapper |
-| V-pp | PP-OCR + field mapper |
-| V-glm | GLM-OCR + field mapper |
-| V-best+reread | C2 winner + blind LLM re-read |
-| V-vlm | Vision LLM reads the image directly (`qwen3.5:9b` if image input is confirmed, else run on Kaggle) |
-
-Reported by file type, noise level and layout (seen/unseen):
-- **Accuracy:** header fields; line items (row-detection P/R, and cell accuracy on matched rows); tax fields.
-- **Speed and resources:** p50/p95 latency and peak VRAM.
-
-### G2. Detection and ML
-
-| Measure | Metric |
-|---|---|
-| Rules only | P/R/F1 per error type, on true fields and on extracted fields |
-| Re-read masking | Share of genuine `TOTAL_MISMATCH` invoices whose error is lost after the re-read, by noise level |
-| Matching | PO top-1 accuracy; payment allocation accuracy (all parts correct) |
-| Ablation | Rules → + matching → + logistic regression → + LightGBM (PR-AUC, recall), reported separately for hard errors and soft patterns |
-| Generalisation | Recall on `heldout_type` and on unseen suppliers |
-| Calibration | Reliability curve, ECE (10 equal-width bins), Brier score; on `val` and `test`; uncalibrated vs calibrated |
-| Explanations (add-on) | Every cited passage exists in `citations.yaml`, and every number in the text appears in the evidence (automatic, all findings) |
-| System | p50/p95 end-to-end latency including model swaps; test count; coverage |
-
-### G3. Hypotheses (each reported as pass or fail)
-
-**Minimum version:**
-- **H1.** On extracted fields from images, arithmetic rules flag ≥ 70% of invoices where an OCR error changed a number, on `test` (Wilson 95% CI reported).
-- **H2.** On soft-pattern invoices from unseen suppliers (`test`), rules + matching + LightGBM beats rules + matching in PR-AUC, and the 95% bootstrap CI of the difference excludes 0.
-- **H3.** ECE ≤ 0.05 on `test` after calibration.
-
-**Add-on** (reported as "not run" if weeks 5-6 are cut):
-- **H4.** 100% of explanations pass the automatic citation and number checks.
-- **H5.** No code path other than the human API route can write `approved`. Checked by a test that calls every other route and function.
-
-**Measurement, not a hypothesis:** recall on `heldout_type` is reported next to recall on seen types.
-
-### G4. Evaluation protocol: pre-registered 1 Nov 2026, before any results
-
-Changing a target means a dated note in this section saying why.
-
-| Rule | Detail |
-|---|---|
-| Tuning | Only on `train` / `val`. `test` and `heldout_type` are scored once per milestone, at most 3 milestones (end of weeks 2, 4, 6). Every look is reported, with its commit hash |
-| Uncertainty | Proportions get Wilson 95% intervals; F1, PR-AUC and ECE get 1,000-sample bootstrap intervals. Every number comes with its `n` |
-| Field match | Text: exact after trimming and case-folding. Amounts: equal to the paisa. Dates: same day. GSTIN: exact |
-| Line items | Predicted rows aligned to true rows by description similarity + amount; row-detection P/R reported separately from cell accuracy on matched rows |
-| Speed | Seconds per page on the RTX 4060, hardware stated; warm per-stage and end-to-end including model swaps |
-
-**Targets** (a miss is reported, not hidden):
-
-| Measure | Target |
-|---|---|
-| Header fields, text PDFs | ≥ 98% |
-| Header fields, clean images | ≥ 95% |
-| Header fields, mild-noise images | ≥ 90% |
-| Header fields, heavy-noise images | Reported only |
-| Unseen vs seen layouts (within `test`, same file type) | Within 5 percentage points |
-| Line-item cells, text PDFs | ≥ 97% |
-| Line-item cells, clean images | ≥ 85% (*added 1 Nov 2026, before any test-split result, after val showed the gap*) |
-| GSTIN repair | ≥ 80% restored, **0** wrong repairs on `test` |
-| Rules on true fields: recall per exact-rule type (E2) | ≥ 95% |
-| Rules on true fields: precision on clean invoices | ≥ 98% |
-| PO top-1 match accuracy | ≥ 95% |
-| H1-H5 | As in G3 |
-
-*Dated note, 1 Nov 2026 (EGM review):* H1 and H2 got numeric thresholds, H6 became a measurement, the matching and image line-item targets were added, and line items are now row-aligned. All of this happened before any `test` or `heldout_type` result existed. Only validation numbers had been seen.
+If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (the simulated ledger stays), then the Sonnet comparison.
 
 ---
 
-## Part H. Build order (6 weeks)
+## Part 8. What makes this stand out (beyond the brief)
 
-| Week | Build, in this order | Done when | Output |
-|---|---|---|---|
-| **1. Foundations + data** ✅ | GSTIN module, config, DB models + audit log, generator, splits, CLI | `generate` builds the dataset; tests green | [docs/data.md](docs/data.md) |
-| **2. Extraction (core)** ✅ | pdfplumber, PaddleOCR and Tesseract engines; field mapper; GSTIN repair; `eval-extraction` | `extract <file>` returns a valid `ExtractedInvoice`; val table written | [docs/results/extraction_val.md](docs/results/extraction_val.md) |
-| **3. Fix line items, then rules** ✅ | 1) Row-aligned line-item scoring 2) Word-level boxes from PaddleOCR (or a parser that accepts line boxes) 3) Re-run val and apply the C2 engine choice 4) Rules engine per E3, week-3 codes, table-driven + property tests 5) `eval-rules` 6) `LLMProvider` + blind re-read | Clean-image cells ≥ 85% on val; rules meet the G4 rule targets on val; `eval-rules` writes `rules_val.md` | `extraction_val.md`, `rules_val.md` |
-| **4. Matching + risk** ✅ (no migration 0002: matching reads the dataset files) | Migration 0002 (`payment_matches`, drop `labels`); matcher (week-4 codes); price median rule; features; logistic regression + LightGBM; calibration on val; SHAP top 3; **milestone run on `test`** | Matching and risk results written; G4 targets checked | `matching_<split>.md`, `ablation_<split>.md`, `calibration_<split>.md` |
-| **5. Explain + brief + API** *(add-on)* ✅ partly: fixed explanation sentences, no citations until verified; the stored review document replaces `build_review_brief()`; API tests are the e2e test | `citations.yaml` (verified); templates; `build_review_brief()`; FastAPI routes; e2e test | `test_e2e` passes: file → findings → brief → human decision → audit rows | API route table in `docs/api.md` |
-| **6. UI + ship** *(add-on)* ✅ partly: Streamlit review screen instead of Next.js (Owner's decision); no Docker Compose; demo script instead of a video; third milestone not used | Next.js queue / detail / decide / audit; Docker Compose (API + web, CPU); README; demo video; final milestone run | `docker compose up` works; CI green | Results page, 2-minute video |
+1. **The evidence check (`V_EVIDENCE`).** The model must quote the exact values it relied on, and code compares them with the stored data. That is "AI proposes, code verifies" in one function, and the panel can watch it reject a made-up quote live.
+2. **The agent has no hands.** Its tools only read and are scoped to one invoice. Payouts exist only in the executor, behind human approval. Safety comes from structure, not from the prompt.
+3. **The verifier's value is measured** (arm 3 vs arm 4), not just claimed.
+4. **Holds have a legal clock** (the 180-day rule), which is a real-world catch most entries will miss.
+5. **The lost-response failure.** This is what idempotency keys are actually for, and it shows you understand payments engineering, not just the API.
+6. **Free, exact reproduction.** The committed LLM cache gives the same numbers on any machine, with no key.
+7. **Stretch:**
+   - A Rule 37A tracker by financial year.
+   - Draft supplier nudges ("please file GSTR-1 for invoice X"): drafts only, never sent.
+   - A cash cap from settlements.
+   - InvoiceGuard exposed as an MCP tool.
 
-**Week 4 decisions to fix before coding:** match score weights and the "matched" threshold; quantity tolerance; fuzzy-duplicate fields and threshold; feature list; price-ratio threshold. All go in `settings.yaml` and are set on `val` only.
-
-**Minimum version (must ship): weeks 1-4, plus `POST /invoices` (upload → findings + risk JSON) and the `docs/results/` tables.** Weeks 5-6 are add-ons. Each week is time-boxed: ship what works and move on. Anything new goes to "Future work".
-
-**If a week slips:** the UI order is queue → detail → decide → audit view.
+**Competition note:** other public Track 4 repos already use "bounded" or "verified" framing, for example a payment-reconciliation agent and one that "abstains under ambiguity". This plan has not read their code. What sets this one apart is the **ITC → payout decision**, the **four-arm measured comparison**, and the **failure demo**.
 
 ---
 
-## Part I. Code layout
+## Part 9. Open decisions (the defaults apply if the Owner approves the plan unchanged)
 
-The repo is the source of truth for file names. These are the packages and their boundaries:
-
-| Package (`src/invoiceguard/`) | Job | Boundary |
+| # | Decision | Default |
 |---|---|---|
-| `settings`, `config`, `guards`, `doctor`, `cli`, `logging_setup` | Validated settings, config loaders, privacy and verification guards, machine check, CLI | No business logic |
-| `domain` | Ground-truth Pydantic models | No I/O |
-| `generator/` | Synthetic data, layouts, rendering, noise, error injection, splits | Only writer of ground truth |
-| `extraction/` | Engines (`ENGINES` dict), field mapper, GSTIN repair, pipeline | New engines are added to `ENGINES` |
-| `rules/` | The 8 exact checks (`engine`, `checks`, `gstin`) | Pure functions; no DB, no LLM |
-| `matching/`, `risk/`, `analysis` | PO match, bank reconciliation, supplier history; features, LightGBM, calibration, SHAP reasons | Read the dataset files; never the labels |
-| `verdict`, `explain` | Misread or real error (blind re-read + rules referee); fixed explanation sentences | Never edits an invoice or removes a finding |
-| `llm/` | `LLMProvider` (Ollama, Groq) | Calls the cloud guard |
-| `evaluation/` | Scoring and stats; the only reader of labels | Writes `docs/results/` |
-| `db/` | Models, session, audit, migrations, loader | |
-| `review`, `store`, `api`, `ui` | One upload end to end; storage; FastAPI routes; Streamlit screen | Only `store.record_decision`, called only by the decision route, can approve |
+| D1 | UI: one Next.js page (brief) or a Streamlit page (v1, one language) | **Streamlit**: less to defend, AppTest already set up. Switch to Next.js if you want it as a frontend showcase |
+| D2 | Remove the v1-only modules from `main` after tagging `v1.0` | **Yes** (Part 1) |
+| D3 | Model and budget | `claude-haiku-5-5`; the Owner sets a ₹ cap; nothing runs live before the Phase 4 pilot estimate |
+| D4 | RazorpayX test payouts | Try in Phase 0. If unavailable, use the simulated ledger and say so in the README |
 
----
+## Part 10. Risks
 
-## Part J. Tests and CI
-
-- Unit tests per package. Rules are table-driven with known-good and known-bad cases.
-- Property tests: clean generated invoices produce no rule findings (soft-pattern invoices included); each injected hard error produces its expected code (E2).
-- **Privacy:** `data/private/` is excluded from git and Docker; cloud providers refuse its files.
-- **Audit:** UPDATE and DELETE are rejected; the chain verifies; forks are impossible.
-- **Approval:** only the human API route writes `approved` (H5).
-- E2E (week 5): file → findings → brief → human decision → audit rows.
-- **CI** (`.github/workflows/ci.yml`): ruff, mypy, `pytest -m "not slow" --cov-fail-under=80` (80% overall, OCR group skipped), and a private-data check. Slow OCR tests run manually.
-
----
-
-## Part K. Risks
-
-| Risk | Handling |
+| Risk | Mitigation |
 |---|---|
-| GST rates and rules change | CSV + `status` / `verified_on`; README states the date checked; results commands call `require_verified_config` |
-| PaddleOCR / CUDA installation failures | Pinned versions, NVIDIA pip wheels, `doctor`. Known: Paddle is built for cuDNN 9.9, while the venv has 9.5 (upgrade pending) |
-| The model learns the generator | Held-out types, suppliers and layouts; phone-photo set; stated plainly |
-| Re-read hides real errors | Blind re-read; changed values logged; masking rate measured (G2) |
-| Privacy leak via cloud mode | Local by default; cloud is opt-in with a "not private" badge |
-| Overclaiming | Failed hypotheses are published; no 100% precision claims |
-| Prompt injection via invoice text | Invoice text is data; the brief can't change state; only the human route approves |
-| Doc polishing eats build time | Plan revisions are time-boxed to half a day |
-| Schedule clash (Owner's other commitments) | Time-boxed weeks; minimum-version line |
+| Can't explain generated code in front of the panel | One phase at a time, a plain-language explanation after each one, and the Owner reads every file before the next phase |
+| The numbers come out weak | Report them as they are. The exceptions list and failed hypotheses count in your favour |
+| The GST law is misread | Every policy line cites a section or rule; an Owner check against the official text; the demo disclaimer |
+| The LLM costs more than expected | Haiku by default, cost reported from the 10-invoice pilot, cache, Owner cap |
+| The buildathon is closed | AI Builders form; the project stands as a portfolio piece and a paper |
+| The audit chain forks under concurrent writes | A concurrent-writer test in Phase 7; serialise writes |
 
-## Part L. Known weaknesses
-
-| Weakness | Mitigation | What it still can't fix |
-|---|---|---|
-| Synthetic data flatters results | Held-out layouts, suppliers and types; phone-photo set; private set column; a realism-gap table (clean → noisy → photo → private) | Real B2B messiness; stated in the README |
-| ML adds little over rules | Soft patterns that rules can't see; ablation reported separately for hard errors and soft patterns | A small lift is reported as small |
-| GST correctness depends on the Owner | Source URL + `verified_on` for every rate and citation; golden test file of hand-worked examples (week 3); one hour of review by a practising CA (fallback: a CA final-level student) | Rules change after the check date |
-| Image line items are weak (val: PaddleOCR 48.6% clean) | Week 3 fix first; row-aligned scoring | — |
-| Scope | Scope cut (C2), minimum-version line, time-box | Mitigated by process only |
-
----
-
-## Progress log
-
-Earlier entries are kept as history; superseded statements are marked.
-
-### Week 1: foundations + data (done, 1 Nov 2026)
-Built the GSTIN module, config, DB models (money in paise), the append-only hash-chained audit log, the synthetic generator, the DB loader and the CLI. GST slabs were corrected for GST 2.0, and the generator injects "stale rate" errors.
-*Superseded:* "Alembic deferred" and "CI to do" (both done in hardening), and the 3,134-invoice dataset (raised to 6,000 base).
-
-### Foundation hardening + installs (done, 1 Nov 2026)
-- Validated settings.
-- Privacy and verification guards.
-- `doctor`.
-- Alembic migration 0001 with the audit triggers.
-- CI and pre-commit.
-- Logging.
-
-Fixed in review:
-- `ROUND_TOTAL` edited the invoice before checking that the change was valid, which corrupted it silently.
-- Decimals were truncated in the DB.
-- "Future date" depended on the real clock; it now uses `as_of_date`.
-- The audit chain could fork.
-- `.env` was only found from the project folder.
-- The buyer address showed the wrong city.
-
-Installed (on F:, see [docs/setup.md](docs/setup.md)): Ollama with `qwen3.5:9b`, `qwen3.5:4b` and `glm-ocr:q8_0`; PaddlePaddle 3.2 GPU + PaddleOCR; Tesseract 5.4.
-Review: [docs/Review by Ultra Code.docx](docs/Review%20by%20Ultra%20Code.docx), an earlier assistant review on a 1-5 scale.
-
-### Week 2: extraction core (done, 1 Nov 2026, commit `5aafa80`)
-**Built:**
-- `extraction/` (schema, engines, field mapper, GSTIN repair, pipeline).
-- `evaluation/` (scoring, Wilson intervals).
-- CLI commands `extract` and `eval-extraction`.
-
-**GSTIN repair rules:**
-- Runs on OCR output only; pdfplumber text is reported exactly as printed.
-- Fixes characters that don't fit the GSTIN shape using look-alike pairs (0/O, 1/I, 2/Z, 5/S, 6/G, 8/B and more), then searches single swaps against the checksum.
-- Accepts a repair only when exactly **one** candidate is valid, with a cap of 512 candidates.
-- Gives repaired values confidence 0.80, below the 0.85 review threshold, so a human always sees them.
-- Simulated: 1 slip gives 99.3% repaired with 0 wrong; 2 slips give about 0.1% wrong.
-
-**Fixed:**
-- The renderer truncated cell text, so the PDFs disagreed with the ground truth.
-- "Total before tax" was read as the total.
-- Courier spacing split phrases.
-- Description words fell into the Qty column.
-
-**Measured on val** ([extraction_val.md](docs/results/extraction_val.md)):
-- Text PDFs: 100% on header fields and cells.
-- PaddleOCR header fields: 99.6% clean, 95.4% mild, 41.7% heavy.
-- PaddleOCR line-item cells: only 48.6% clean and 29.9% mild. Tesseract cells reach 81.8% on clean images.
-- 126 fast + 2 slow tests pass.
-
-**Not done (moved to week 3):** `LLMProvider`, blind re-read, GLM-OCR engine, vision-LLM variant. None of these blocks the rules engine, which runs first on true fields and `pdf_text` output.
-
-### Week 3: line items + rules engine (1 Nov 2026, commits `c610781`, `18c6329`)
-**Built:** row-aligned line-item scoring; PaddleOCR line boxes split into words, deskew, glued HSN codes, "GST" header; rules engine (E3) with the 8 week-3 checks; `eval-rules`; `LLMProvider` (Ollama, Groq) + blind re-read; the human-extraction gate (`needs_human_extraction`). Two generator bugs found by the rules and fixed (dataset regenerated).
-**Measured on val** ([extraction_val.md](docs/results/extraction_val.md), [rules_val.md](docs/results/rules_val.md), [rules_heldout_type.md](docs/results/rules_heldout_type.md)):
-- PaddleOCR line-item cells: clean **48.6% → 99.2%** (target ≥ 85% met), mild 29.9% → 76.0%, heavy 2.4%.
-- Rules on true fields and text PDFs: 100% recall on every week-3 type, 100% of clean invoices raise nothing (targets met). Held-out types: 100%.
-- Rules on OCR'd images *without* the gate: many false FIELD_MISSING findings (clean-invoice precision 63.6% PaddleOCR, 28.8% Tesseract). The gate was added for this; **the gated rerun of `eval-rules` is still to do.**
-
-### Plan revision after the EGM review (1 Nov 2026)
-Recorded the scope cut (C2), the blind re-read, the rules interface (E3), the taxonomy and split tables, `payment_matches`, the data-flow rule, numeric hypotheses, row-aligned scoring and week-3 re-planning. Deliberately skipped as over-engineered for this scope: HMAC hash anchoring, auth on localhost, a conditional rate table, a model-swap manager, injection-suite categories, 150 explanations and a 50-case agent evaluation.
-
-**Still on the Owner:** verify the pre-change rates, the SAC codes and `state_codes.yaml`; book the CA interview ([FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md)); decide on pushing to GitHub.
-
-### Phase 0: gated rerun, checklist, secret scan (22 Nov 2026, commit `8e9cb8b`)
-- `eval-rules` re-run with the human-extraction gate ([rules_val.md](docs/results/rules_val.md)). PaddleOCR sends 59.7% of val images to a person; on the ones it checks automatically, clean invoices with no finding rise from 63.6% (no gate) to 97.7%. Tesseract sends 99.2% to a person, so it can't check anything on its own.
-- [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): every unverified rate, SAC code and state code, with the official source to check it against.
-- Secret scan: no secrets in the git history; `.env` is not tracked.
-
-### Week 4: matching + risk (22 Nov 2026, commits `03ebfd1`, `3fd80e2`)
-**Built:** PO match (exact number, else the closest PO from the same supplier); bank reconciliation (split payments, wrong reference, wrong amount; a payment is used once); supplier history (price anomaly, near-duplicates); 30 risk features; LightGBM + Platt calibration + SHAP top 3; logistic-regression baseline; `eval-matching`, `eval-risk`. Thresholds were set on `val` only (`settings.yaml`).
-**Not done:** migration 0002. Matching reads the dataset files; the evaluation doesn't need the database.
-**Measured on val** ([matching_val.md](docs/results/matching_val.md), [risk_val.md](docs/results/risk_val.md)): PO top 1 99.9%; clean invoices with no finding 100%; LightGBM and logistic regression tie (PR-AUC 0.996 vs 0.997). On val, the model adds nothing over the simple baseline.
-
-### Milestone 2, end of week 4: `test` and `heldout_type` (22 Nov 2026)
-Every look, with its commit. Nothing was tuned after any of them.
-
-| What | Split | Commit | Report |
-|---|---|---|---|
-| Extraction | test | `5a855cc` | [extraction_test.md](docs/results/extraction_test.md) |
-| Rules + H1 | test | `1b67628` | [rules_test.md](docs/results/rules_test.md) |
-| Matching, risk (H2, H3) | test | `6830c8e` | [matching_test.md](docs/results/matching_test.md), [risk_test.md](docs/results/risk_test.md) |
-| Matching + model flag rate | heldout_type | `6830c8e` | [matching_heldout_type.md](docs/results/matching_heldout_type.md), [risk_test.md](docs/results/risk_test.md) |
-
-An earlier val run of `eval-risk` (`03ebfd1-dirty`, not committed) also printed the heldout_type flag rate (100%). Since then, `eval-risk` scores heldout_type only in the test run.
-
-**Results:**
-- **H1 fails.** Arithmetic flags 27.2% of image invoices where OCR changed a number. With the gate, 99.7% are flagged or sent to a person.
-- **H2 passes.** Soft-pattern PR-AUC is 0.748 vs 0.288 for rules + matching.
-- **H3 fails.** ECE is 0.133: calibration fitted on known suppliers doesn't carry over to new ones.
-- **On unseen suppliers, LightGBM clearly beats logistic regression** (PR-AUC 0.886 vs 0.769), unlike on val. LightGBM was the pre-registered choice, so the model was not picked on test.
-- **Other G4 targets on test are met:** PO top 1 99.9%, clean no-finding 99.9%, header fields 97.0% (clean) / 93.9% (mild), unseen layouts within 5 points on clean and mild images.
-- **GSTIN repair on test was not measured:** the evaluation has no repair metric yet.
-
-### Phase 3: verdict, upload API, review screen (22 Nov 2026, commits `cfddc17` to `c02c993`)
-**Built:**
-- Misread-vs-real-error verdict: a blind re-read of the header fields behind each finding, one LLM request per invoice, refereed by the single-invoice rules.
-- `eval-verdict`.
-- Fixed explanation sentences, with no citations until they are verified.
-- FastAPI: upload, queue, detail, decision, audit verification.
-- The review document is stored inside its audit event, so what the reviewer saw can't be edited.
-- Streamlit review screen.
-- Tests: H5 (every other route called; one caller of `record_decision`), AppTest on the screen against the real API.
-- 219 fast tests, coverage 84%.
-
-**Measured on val:** 201 findings on 165 image invoices (commit `f938d43`). Real errors called misread: 0 of 31 [0.0-11.0]. Misreads called real errors: 0 of 170 [0.0-2.2]. Correct labels: 62.9% of misreads, 61.3% of real errors; 37.3% left unsure. One second reading (INV000005) timed out and counts as unsure.
-- The first run (commit `22107f9`) judged truth by error code only and reported one real error called a misread. On INV001399 the finding was about the buyer's GSTIN, which OCR misread; the injected error was in the supplier's GSTIN. The evaluation now compares the same problem (code plus party or field), and the near-duplicate from the history check is never called a real error (`f938d43`).
-- The same invoice showed that GSTIN repair can turn a misprinted GSTIN into a valid one. Repaired values were already sent to a person; the screen now also shows the printed text next to them.
-
-**Deviations from the plan:**
-- Streamlit instead of Next.js (Owner's decision).
-- No Docker Compose.
-- No `citations.yaml` (H4 only partly run).
-- The second reading uses the local model only, because an upload may be a real invoice.
-
-**Still on the Owner:**
-- Verify the GST config (checklist).
-- Licence chosen: MIT (29 Nov 2026).
-- Make the GitHub repo public when ready (it starts private).
-- Book the CA interview.
-
-## Working rules
-
-- Publish results from synthetic data only.
-- The private sanity set stays local, is never sent to cloud services, and is reported only as aggregates.
-- No invented numbers.
-- Rules before ML.
-- Rates and citations live in config and are verified by the Owner.
-- Keep the held-out types, suppliers and layouts held out.
-- Only a human approves; nothing pays.
-- Secrets live in `.env`.
-- Disclaimer in the README and the UI.
-- Local commits with conventional messages; never push, spend money or submit without the Owner's say-so.
+## Working rules (carried over from v1)
+- No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.
+- Keep PLAN, README and docs in step with the code in the same change.
+- Synthetic data only. `data/private/` and `data/photos/` are never committed (already in `.gitignore`).

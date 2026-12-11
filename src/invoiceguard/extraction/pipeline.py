@@ -45,7 +45,7 @@ REQUIRED_ON_IMAGES = (
 
 
 def needs_human_extraction(result: ExtractedInvoice, threshold: float) -> list[str]:
-    """Why this extraction can't go straight to the rules (PLAN.md, Part B step 3).
+    """Why this extraction can't go straight to the rules (PLAN_v1.md, Part B step 3).
 
     Empty for text PDFs read exactly. For OCR output: fields below `threshold`,
     required fields not found, a table with no rows, or a line cell not read.

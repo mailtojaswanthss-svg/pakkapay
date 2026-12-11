@@ -1,4 +1,4 @@
-"""Blind re-read of low-confidence fields (PLAN.md, Part B step 3).
+"""Blind re-read of low-confidence fields (PLAN_v1.md, Part B step 3).
 
 The LLM is asked what is *printed* for one field at a time. It never sees the
 other fields, the totals or what the arithmetic expects, so it can't "fix" a

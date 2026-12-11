@@ -1,4 +1,4 @@
-"""Inputs and outputs of the rules engine (PLAN.md, Part E3).
+"""Inputs and outputs of the rules engine (PLAN_v1.md, Part E3).
 
 Rules see one `RuleInvoice`, built from either the ground truth
 (`domain.Invoice`) or an extraction (`ExtractedInvoice`), so the same rules run

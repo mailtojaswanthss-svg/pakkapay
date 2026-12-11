@@ -1,4 +1,4 @@
-"""Database tables (PLAN.md, Part D).
+"""Database tables (PLAN_v1.md, Part D).
 
 Money is stored as integer paise and read back as Decimal rupees, so sums are
 exact. The audit_log table is append-only: SQLite triggers reject UPDATE and

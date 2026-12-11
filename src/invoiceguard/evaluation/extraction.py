@@ -1,4 +1,4 @@
-"""Extraction accuracy against ground truth (PLAN.md, Part G1 and G4).
+"""Extraction accuracy against ground truth (PLAN_v1.md, Part G1 and G4).
 
 Scores each engine on the invoices it applies to (pdf_text on PDFs, OCR engines
 on images), split by file type / noise level and seen vs held-out layouts.

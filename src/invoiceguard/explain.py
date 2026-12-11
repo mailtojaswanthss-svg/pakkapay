@@ -2,7 +2,7 @@
 
 Fixed sentences written by hand, not by an LLM, so they can't invent a number
 or a rule: the finding's own message carries the numbers. Legal citations are
-left out until the citation table is verified by the Owner (PLAN.md, working
+left out until the citation table is verified by the Owner (PLAN_v1.md, working
 rules). A test checks that no explanation contains a digit.
 """
 

@@ -1,4 +1,4 @@
-"""Rules + matching results on true fields (PLAN.md, Part G2 "Matching").
+"""Rules + matching results on true fields (PLAN_v1.md, Part G2 "Matching").
 
 Every invoice in the dataset is analysed in arrival order (history needs the
 earlier ones); only the chosen split is scored.

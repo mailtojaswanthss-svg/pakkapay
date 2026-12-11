@@ -95,5 +95,5 @@ def provider_for(source: Path, env: EnvSettings | None = None) -> LLMProvider:
             raise RuntimeError("LLM_PROVIDER=groq but GROQ_API_KEY is not set in .env")
         return GroqProvider(env.groq_api_key.get_secret_value())
     raise NotImplementedError(
-        "LLM_PROVIDER=claude is planned only for a final demo (PLAN.md, Part C)"
+        "LLM_PROVIDER=claude is planned only for a final demo (PLAN_v1.md, Part C)"
     )

@@ -1,4 +1,4 @@
-"""Train/val/test/held-out splits, fixed once at generation time (PLAN.md, Part F).
+"""Train/val/test/held-out splits, fixed once at generation time (PLAN_v1.md, Part F).
 
 - Invoices with a held-out error type go to `heldout_type`, whoever the supplier is,
   so training never sees those error types.

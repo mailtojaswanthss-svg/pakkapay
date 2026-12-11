@@ -119,5 +119,5 @@ class EnvSettings(BaseSettings):
 
     @property
     def is_local_only(self) -> bool:
-        """True when no data leaves the machine (PLAN.md, privacy modes)."""
+        """True when no data leaves the machine (PLAN_v1.md, privacy modes)."""
         return self.llm_provider == "ollama"

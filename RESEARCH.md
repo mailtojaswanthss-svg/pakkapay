@@ -1,6 +1,6 @@
 # InvoiceGuard: research on what already exists
 
-Researched 1 November 2026, before writing PLAN.md. Most sources are vendor blogs, so feature claims are unverified marketing unless marked otherwise.
+Researched 1 November 2026, before writing PLAN_v1.md. Most sources are vendor blogs, so feature claims are unverified marketing unless marked otherwise.
 
 ## 1. Commercial products
 
@@ -136,7 +136,7 @@ Across all invoices: a review queue sorted by risk, and `docs/results.md` with a
 - No Tally/Zoho/ERP integration, no live GSTN/IRP checks, no real GSTR-2B. Commercial tools have these.
 - Not a product: no accounts, no scale, no support.
 
-**Ways to push it further (proposed, not yet in PLAN.md):**
+**Ways to push it further (proposed, not yet in PLAN_v1.md):**
 - **Add a vision-LLM extraction path** (send the invoice image straight to Claude or a local vision model) as a fourth variant in the extraction ablation: OCR + regex vs OCR + LLM vs vision LLM. This mirrors the paper's OCR-vs-LLM comparison on GST data.
 - **Self-consistency check:** if extracted numbers fail the arithmetic rules, re-extract only those fields with the LLM, and report how many errors this fixes.
 - **Report cost and latency per extraction variant** next to accuracy, as the paper does, so a reader can choose.
@@ -188,7 +188,7 @@ Checked 1 November 2026. **Evidence levels:** 🟢 independent or third-party be
 | EasyOCR | Apache 2.0 | Easy install, PyTorch | Slower than Tesseract, less accurate than PaddleOCR on invoices | 🔴 |
 | Surya | GPL-3.0 code, model licence restrictions | Good layout + OCR, benefits from GPU | Licence limits commercial use | 🔴 |
 
-**Best pick: PP-OCR (latest version)** as the primary classic OCR, with **Tesseract as the baseline** in the extraction table. This matches PLAN.md.
+**Best pick: PP-OCR (latest version)** as the primary classic OCR, with **Tesseract as the baseline** in the extraction table. This matches PLAN_v1.md.
 
 ### 10.3 Document-parsing VLMs (image → structured text/markdown)
 
@@ -225,7 +225,7 @@ These are the 2026 state of the art. Small vision-language models now beat Gemin
 | gpt-oss-120b | **Groq free API** | Strong reasoning and tool use at zero cost, rate-limited | 🟡 |
 | Claude | Paid API | Best for the demo and the agent | – |
 
-Some guides warn that **tool calling at 8B is unreliable** 🔴. Use Q4_K_M or higher (lower quantisation hurts tool calls first). PLAN.md already keeps tool calls in code, with the LLM only writing text. Run the agent eval with local Qwen, Groq and Claude, and report all three.
+Some guides warn that **tool calling at 8B is unreliable** 🔴. Use Q4_K_M or higher (lower quantisation hurts tool calls first). PLAN_v1.md already keeps tool calls in code, with the LLM only writing text. Run the agent eval with local Qwen, Groq and Claude, and report all three.
 
 ### 10.5 Vision LLM for direct extraction (image → JSON, no OCR)
 

@@ -1,4 +1,4 @@
-"""Run the exact rules on one invoice (PLAN.md, Part E3)."""
+"""Run the exact rules on one invoice (PLAN_v1.md, Part E3)."""
 
 import datetime as dt
 

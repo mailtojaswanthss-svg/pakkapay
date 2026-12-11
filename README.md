@@ -4,7 +4,7 @@ Checks Indian GST supplier invoices **before payment**. It reads the invoice (te
 
 > **Synthetic data only.** Every invoice, supplier, purchase order and bank line in this repository, and every number below, comes from a synthetic dataset this project generates. No real company's documents were used or published. Part of the GST configuration (pre-September-2025 rates for nine goods codes, four service codes, the state-code list) is **not yet verified** against official sources, so the results are development numbers ([checklist](docs/gst_verification_checklist.md)). Not tax or legal advice. Not affiliated with any company or government body.
 
-**Status:** research prototype. Weeks 1-4 of the [plan](PLAN.md) are built, plus the misread-vs-real-error verdict, an upload API and a review screen. 219 fast tests and 2 slow OCR tests.
+**Status:** research prototype. Weeks 1-4 of the [plan](PLAN_v1.md) are built, plus the misread-vs-real-error verdict, an upload API and a review screen. 222 fast tests and 2 slow OCR tests. An upgrade to a verified payables agent is planned in [PLAN.md](PLAN.md); nothing from it is built yet.
 
 ![Review screen: a duplicate invoice with its finding, risk reasons, decision and audit trail](docs/img/review_screen.png)
 
@@ -71,7 +71,7 @@ Synthetic data, development numbers. The `test` split holds 10 suppliers and 4 l
 | All | 0.460 | 0.579 | 0.769 | **0.886** [0.866-0.904] |
 | Soft patterns only | 0.213 | 0.288 | 0.539 | **0.748** [0.713-0.785] |
 
-**Pre-registered hypotheses** ([PLAN.md, Part G3](PLAN.md))
+**Pre-registered hypotheses** ([PLAN_v1.md, Part G3](PLAN_v1.md))
 
 | | Hypothesis | Result |
 |---|---|---|
@@ -92,7 +92,7 @@ Error types never seen in training (`heldout_type`, 143 invoices): every invoice
 - **The risk score ranks better than it measures.** H3 failed. At the 0.5 threshold, the model flags only 27% of soft-pattern invoices from new suppliers. Treat the score as an ordering, not a probability.
 - **The verdict re-reads header fields only.** Findings that rest on line items are never called "real", and two readers can make the same mistake. It was measured before the confidence gate, to have enough findings. After the gate, few findings on scans remain, so in practice it is a hint for the reviewer, not a filter.
 - **GSTIN repair can hide a wrongly printed GSTIN.** On one validation scan, the repair "fixed" an invalid check character so the GSTIN passed its checksum. Repaired values always go to a person, and the screen shows the printed text next to the repaired value, but the repair itself can't tell a misread from a misprint.
-- **GST configuration is partly unverified** (see the checklist). There are no legal citations yet, and the rules don't cover credit notes, reverse charge, exports or multi-page invoices ([non-goals](PLAN.md)).
+- **GST configuration is partly unverified** (see the checklist). There are no legal citations yet, and the rules don't cover credit notes, reverse charge, exports or multi-page invoices ([non-goals](PLAN_v1.md)).
 - **Demo-grade service.** One reviewer, localhost, no login, one upload at a time.
 
 ## Run it
@@ -142,7 +142,8 @@ uv run invoiceguard eval-verdict --split val
 
 ## Documents
 
-- [PLAN.md](PLAN.md): plan, evaluation protocol, build order and progress log
+- [PLAN.md](PLAN.md): upgrade plan (verified payables agent), not built yet
+- [PLAN_v1.md](PLAN_v1.md): version 1 plan, evaluation protocol, build order and progress log
 - [docs/writeup.md](docs/writeup.md): short project write-up · [docs/demo.md](docs/demo.md): demo script · [docs/api.md](docs/api.md): API routes
 - [RESEARCH.md](RESEARCH.md): existing tools and benchmarks
 - [FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md): questions for chartered accountants

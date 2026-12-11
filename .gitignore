@@ -16,7 +16,7 @@ data/synthetic/*
 !data/synthetic/sample/
 !data/synthetic/.gitkeep
 
-# Private sanity set: local only, never committed (see PLAN.md, Part F)
+# Private sanity set: local only, never committed (see PLAN_v1.md, Part F)
 data/private/*
 !data/private/.gitkeep
 

@@ -1,4 +1,4 @@
-"""Rules-only detection results (PLAN.md, Part G2 "Rules only", G4 targets).
+"""Rules-only detection results (PLAN_v1.md, Part G2 "Rules only", G4 targets).
 
 Scores the week-3 rules on true fields and, optionally, on extracted fields.
 
@@ -66,7 +66,7 @@ class RuleScore:
     soft_ok: int = 0
     soft_n: int = 0
     invoices: int = 0
-    routed: int = 0  # sent to human extraction before the rules (PLAN.md, Part B step 3)
+    routed: int = 0  # sent to human extraction before the rules (PLAN_v1.md, Part B step 3)
     routed_with_errors: int = 0
     # H1, counted before the human-extraction gate
     h1_changed: int = 0  # OCR changed a number

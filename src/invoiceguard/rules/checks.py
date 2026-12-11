@@ -1,4 +1,4 @@
-"""The week-3 exact rules (PLAN.md, Part E). Pure functions, no DB, no LLM.
+"""The week-3 exact rules (PLAN_v1.md, Part E). Pure functions, no DB, no LLM.
 
 The arithmetic here is written again on purpose rather than imported from the
 generator, so the generator and the rules can't share a bug.

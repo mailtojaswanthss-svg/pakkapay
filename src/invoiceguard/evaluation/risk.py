@@ -1,4 +1,4 @@
-"""Train the risk model and compare it with rules alone (PLAN.md, Part G2 and G3).
+"""Train the risk model and compare it with rules alone (PLAN_v1.md, Part G2 and G3).
 
 Fit on `train`, calibrate on `val`, report on the chosen split. Four ways of
 ranking invoices are compared (the "ablation"):

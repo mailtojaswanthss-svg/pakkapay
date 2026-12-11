@@ -20,8 +20,8 @@ Goal: check that the rules are correct, learn which errors really happen, and fi
 
 ## 2. Before the meeting
 
-- [ ] Learn the GST basics in PLAN.md, Part A1. Don't spend their time explaining CGST vs IGST to you.
-- [ ] Print **one page** with your rule table (PLAN.md, Part E) and **2 synthetic sample invoices**: one clean, one with errors.
+- [ ] Learn the GST basics in PLAN_v1.md, Part A1. Don't spend their time explaining CGST vs IGST to you.
+- [ ] Print **one page** with your rule table (PLAN_v1.md, Part E) and **2 synthetic sample invoices**: one clean, one with errors.
 - [ ] Prepare a 30-second pitch: *"I'm building a student project that checks GST invoices before payment, flags errors, explains them with the GST rule, and always lets a human decide. It uses fake data only. I want to make sure my rules match how it really works."*
 - [ ] Ask permission to take notes. Record audio only if they explicitly agree.
 - [ ] Say clearly: **you don't want any client invoices or client data**, only their knowledge and descriptions.
@@ -154,7 +154,7 @@ Fill this in while it's fresh, in `docs/fieldwork/notes-<n>.md` (anonymised):
 | Rule corrections | `rules/*.py`, golden test file, `config/` |
 | Rates and date rules | `hsn_rates.csv` with `effective_from` / `effective_to` |
 | Real error frequencies | Generator injection rates, so synthetic data mirrors reality |
-| Fraud patterns | Soft patterns for the ML (PLAN.md, Part F) |
+| Fraud patterns | Soft patterns for the ML (PLAN_v1.md, Part F) |
 | Edge cases not handled | README "Out of scope" with reasons |
 | What reviewers need to see | Review screen layout and explanation format |
 | Demo feedback on explanations | Human-checked explanation sample |
