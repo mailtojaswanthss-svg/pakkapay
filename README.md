@@ -6,11 +6,11 @@ AI proposes, code verifies, a human approves every payout.
 
 > **Demo, not tax advice.** Synthetic data and public information only. Not affiliated with Razorpay, GSTN or any government body. Part of the GST configuration is **not yet verified** against official sources ([checklist](docs/gst_verification_checklist.md)).
 
-**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data), 2 (deterministic matcher) and 3 (evaluation harness, rules-only baseline) are done. Phase 4 (LLM resolver) is built and tested with a fake model; no paid API call has been made yet.** The model arms have no saved replies, so the report shows them as not run. [eval/report.md](eval/report.md) is a draft on the development batches only, so it is not a result. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
+**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data), 2 (deterministic matcher) and 3 (evaluation harness, rules-only baseline) are done. Phase 4 (LLM resolver) is done: a live 10-invoice pilot on Groq's free tier got 7 statuses right and sent the other 3 to a person, at $0. Phase 5 (verifier) is next.** Arms 2 and 3 have only the pilot's replies saved, not a full batch, so the report still shows them as not run. [eval/report.md](eval/report.md) is a draft on the development batches only, so it is not a result. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
 
 **How v2 will work** (details in [PLAN.md](PLAN.md), Part 3):
 1. A deterministic matcher compares the purchase register with GSTR-2B.
-2. An LLM (Claude through the Messages API, structured output, three read-only tools) handles only what the matcher can't settle.
+2. An LLM (Groq's free tier by default, or Claude; structured output, three read-only tools, hard per-run limits) handles only what the matcher can't settle.
 3. Code verifies every proposal.
 4. A written policy maps the result to release in full, release with the GST held, block, or escalate.
 5. A person approves every payout, which then goes out with an idempotency key.

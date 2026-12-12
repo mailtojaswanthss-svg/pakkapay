@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 3 are done and Phase 4 (LLM resolver) is built (see the progress log). The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 4 are done; Phase 5 (verifier) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -303,7 +303,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 1. `data_gen` ✅ | Generator + labels + the README mix table | Determinism and label tests pass |
 | 2. `matcher` ✅ | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
 | 3. `evaluation` ✅ | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
-| 4. `agent` 🔶 | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner (guess reported; the live pilot waits for spend approval) |
+| 4. `agent` ✅ | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner (live pilot on Groq's free tier, 12 Dec 2026: $0, 7 of 10 right, 3 escalated) |
 | 5. `verifier` | All the V_ codes | One pass and one fail test per code, plus property tests |
 | 6. `policy` | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
 | 7. Audit | New event types; concurrent-writer test | `verify_chain` is green after a batch |
@@ -482,7 +482,7 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 
 **Numbers above this entry** (Phases 1–3) describe the dataset before contract vendors and are kept as history. The current numbers are in [docs/matcher.md](docs/matcher.md), [docs/evaluation.md](docs/evaluation.md) and [eval/report.md](eval/report.md).
 
-### Phase 4: LLM resolver (built 12 Dec 2026; live pilot waits for the Owner)
+### Phase 4: LLM resolver (done, 12 Dec 2026; live pilot on Groq's free tier)
 **Built:**
 - `agent/proposal.py`: the `ResolverProposal` schema (enums, ids, numbers and quoted values only) and its mapping to the policy's statuses.
 - `agent/tools.py`: three read-only tools scoped to one invoice. Unknown tool names and out-of-scope ids, GSTINs, periods or vendors are refused and logged.
@@ -506,7 +506,7 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 
 **Live pilot, first try (12 Dec 2026, Owner approved):** the sign-in worked, but the API refused the first request: the Anthropic account has no credit balance (HTTP 400). **Nothing was spent and no reply was saved.** The commands now print one clear line for API errors (exit code 3) instead of a traceback.
 
-**Waiting on the Owner:** API credit on the Anthropic account (Plans & Billing) and a spend limit. Then the pilot is run again (guessed at about $0.0124 on Claude Haiku 5.5).
+**Still open (optional):** a Claude pilot needs credit on the Anthropic account and a spend limit (guessed at about $0.0124 on Claude Haiku 5.5). Groq covers the pilot in the meantime.
 
 **Groq as a free provider (12 Dec 2026, Owner asked):** with no Anthropic credit, the Owner asked for the free Groq tier "with limits and restrictions" so people can trust it.
 - `agent/groq_backend.py` (`groq` SDK 1.7.0): `openai/gpt-oss-20b` by default; tools on one call, then a strict JSON-schema call for the answer (Groq can't do both at once); temperature 0, seed 2026, 5 retries on a 429.
