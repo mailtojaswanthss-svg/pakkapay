@@ -79,6 +79,9 @@ class ArmScore:
     # Arm 4 only: proposals checked, and how many each verifier code failed.
     verified: int = 0
     verifier_failures: Counter[str] = field(default_factory=Counter)
+    # The policy: bounds that escalated a decision, and any bound left broken (must be none).
+    bounds_applied: Counter[str] = field(default_factory=Counter)
+    bound_violations: list[str] = field(default_factory=list)
 
     @property
     def fuzzy(self) -> tuple[int, int]:
@@ -121,6 +124,8 @@ def score_runs(
         if run.llm is not None:
             _add_llm(s, run, truth)
         s.verified += run.verified
+        s.bound_violations += [f"batch {run.batch}: {v}" for v in run.bound_violations]
+        s.bounds_applied.update(b for d in run.decisions for b in d.bounds)
         s.verifier_failures.update(dict(run.verifier_failures))
         flagged = set(run.unclaimed_row_ids)
         real = {r.row_id for r in only_2b}

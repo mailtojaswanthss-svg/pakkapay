@@ -64,6 +64,16 @@ For the period after 22 Sep 2025, look in S2 for the September 2025 notification
 
 The two official pages disagree with each other on 25/26 and 96/99. If you cannot settle it from them, ask the CA you interview.
 
+## L. Legal citations in the payout policy ([policy.md](policy.md))
+
+| Done | Provision | What to confirm | Where |
+|---|---|---|---|
+| [ ] | CGST Act s.16(2)(aa) | The current text (in force from 1 Jan 2022): invoice furnished by the supplier and communicated to the buyer under s.37. Only secondary sources were seen | CBIC's current CGST Act (taxinformation.cbic.gov.in) |
+| [ ] | CGST Act s.16(2), second proviso | Whether the Finance Act 2022 rewording changed the 180-day rule as the policy uses it | Same |
+| [x] | CGST Act s.16(2)(c) | Read in CBIC's consolidated Act as on 31.08.2021 | [PDF](https://cbic-gst.gov.in/pdf/CGST-Act-Updated-31082021.pdf) |
+| [x] | CGST Rules r.37A | Read in Notification 26/2022-Central Tax, para 6 | [PDF](https://gstcouncil.gov.in/sites/default/files/2024-05/ct26-2022.pdf) |
+| [ ] | 2025 High Court reading of s.16(2)(aa) | Whether it was appealed or followed by a CBIC circular | Court records, CBIC circulars |
+
 ## When every box is ticked
 
 ```bash

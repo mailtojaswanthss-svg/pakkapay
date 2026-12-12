@@ -165,6 +165,14 @@ class VerifierSettings(_Strict):
     lookalike_min_similarity: float = Field(ge=0, le=1)
 
 
+class PolicySettings(_Strict):
+    """The payout policy's hard bounds (PLAN.md, Part 5). Amounts are in rupees."""
+
+    per_vendor_release_cap: int = Field(ge=0)  # B3: most released to one vendor in a batch
+    per_batch_release_cap: int = Field(ge=0)  # B4: most released in one batch
+    hold_review_days: int = Field(ge=1, le=180)  # B10: a hold is reviewed by invoice date + this
+
+
 class AppSettings(_Strict):
     # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
@@ -173,6 +181,7 @@ class AppSettings(_Strict):
     evaluation: EvaluationSettings
     resolver: ResolverSettings
     verifier: VerifierSettings
+    policy: PolicySettings
 
 
 class EnvSettings(BaseSettings):

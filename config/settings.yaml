@@ -86,3 +86,8 @@ resolver:                         # PLAN.md, Part 4.4. Tuned on batches 1 and 2 
 verifier:                         # PLAN.md, Part 4.5
   min_confidence: 0.7             # PROVISIONAL until set from batch 2's calibration table (Part 0, #11)
   lookalike_min_similarity: 0.6    # NOT_IN_2B refused if a free same-amount row has a number this alike (as evaluation.typo_min_similarity)
+
+policy:                           # PLAN.md, Part 5 (hard bounds). The Owner sets the caps.
+  per_vendor_release_cap: 2000000 # B3: ₹20 lakh to one vendor per batch; the rest escalates
+  per_batch_release_cap: 15000000 # B4: ₹1.5 crore per batch; the rest escalates
+  hold_review_days: 150           # B10: review a GST hold by invoice date + 150 days (30 days before s.16(2)'s 180)

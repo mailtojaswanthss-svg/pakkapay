@@ -10,15 +10,37 @@ from invoiceguard.agent.cache import CacheMiss
 from invoiceguard.agent.limits import LimitReached
 from invoiceguard.agent.resolver import Resolver
 from invoiceguard.config import CONFIG_DIR, load_state_codes
-from invoiceguard.data_gen.files import load_batch
+from invoiceguard.data_gen.files import BatchData, load_batch
 from invoiceguard.data_gen.truth import load_gstr2b_only, load_labels
-from invoiceguard.domain import rupees
-from invoiceguard.evaluation.arms import ARMS, ArmFn
+from invoiceguard.domain import normalise_invoice_number, rupees
+from invoiceguard.evaluation.arms import ARMS, ArmFn, ArmRun
 from invoiceguard.evaluation.model_arms import model_arms
 from invoiceguard.evaluation.report import RunInfo, render
 from invoiceguard.evaluation.score import ArmScore, Scored, score_runs
 from invoiceguard.matcher import match_batch
+from invoiceguard.policy import Rules, apply_bounds, paid_so_far, violations
 from invoiceguard.settings import AppSettings
+
+
+def with_policy(run: ArmRun, data: BatchData, rules: Rules) -> ArmRun:
+    """Apply the hard bounds to an arm's decisions, then re-check them independently.
+
+    Every arm gets the same bounds, so they compare fairly. B5 applies to the
+    decisions that rest on a model proposal (those with a confidence).
+    """
+    invoices = {i.invoice_id: i for i in data.register}
+    confidence = dict(run.llm.confidence) if run.llm is not None else {}
+    as_of = data.info.as_of
+    decisions = apply_bounds(
+        run.decisions, invoices, rules=rules, as_of=as_of, confidence=confidence
+    )
+    by_number = paid_so_far(data.prior_payouts)
+    paid = {
+        i.invoice_id: by_number.get((i.vendor_id, normalise_invoice_number(i.invoice_number)), 0)
+        for i in data.register
+    }
+    broken = violations(decisions, invoices, paid, rules=rules, as_of=as_of)
+    return run.model_copy(update={"decisions": decisions, "bound_violations": tuple(broken)})
 
 
 class HeldOutRefused(Exception):
@@ -44,6 +66,7 @@ def evaluate(
         raise HeldOutRefused(f"batch {heldout[0]} is held out; pass final=True for the final run")
     state_codes = load_state_codes()
     tolerance = rupees(cfg.evaluation.decision_tolerance)
+    rules = Rules.from_settings(cfg)
     arms: dict[str, ArmFn] = dict(ARMS)
     if resolver is not None:
         arms |= model_arms(resolver)
@@ -57,7 +80,8 @@ def evaluate(
             if arm in not_run:
                 continue
             try:
-                per_arm[arm].append((fn(data, match, cfg), data, labels, only_2b))
+                run = with_policy(fn(data, match, cfg), data, rules)
+                per_arm[arm].append((run, data, labels, only_2b))
             except (CacheMiss, LimitReached) as err:
                 not_run[arm] = f"batch {data.info.batch}: {err}"
     return [

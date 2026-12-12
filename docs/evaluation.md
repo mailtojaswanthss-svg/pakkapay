@@ -43,7 +43,7 @@ Anything else stays `UNRESOLVED` and is escalated: two rows with the same amount
 
 ## Decisions
 
-Statuses become actions through the action table in `policy/actions.py`: release in full, release with the GST held, block, or escalate. The amounts follow from the status, using the same rules as the labels ([docs/data.md](data.md)). The bounds, caps and legal citations are added in Phase 6.
+Statuses become actions through the action table in `policy/actions.py`: release in full, release with the GST held, block, or escalate. The amounts follow from the status, using the same rules as the labels ([docs/data.md](data.md)). Every arm's decisions then go through the same hard bounds (`policy/bounds.py`), and an independent re-check counts any bound still broken; the headline shows that count, which must be zero. See [docs/policy.md](policy.md).
 
 ## What is measured
 

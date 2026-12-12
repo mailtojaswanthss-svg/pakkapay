@@ -108,19 +108,49 @@ def _top_line(scores: Sequence[ArmScore]) -> list[str]:
             str(s.escalated),
             saved(s),
             f"{s.wrong_payouts} ({format_rupees(s.over_released_paise)})",
+            str(len(s.bound_violations)),
             _rate((s.status_correct, s.n)),
         ]
         for s in by_arm.values()
     ]
-    rows += [[ARM_TITLES[s.arm], f"not run: {s.not_run}", "", "", ""] for s in scores if s.not_run]
+    rows += [
+        [ARM_TITLES[s.arm], f"not run: {s.not_run}", "", "", "", ""] for s in scores if s.not_run
+    ]
     header = [
         "Arm",
         "Sent to a person",
         "Escalations saved vs rules only",
         "Wrong payouts (over-released)",
+        "Bound violations",
         "Status right",
     ]
     return _table(header, rows)
+
+
+def _bounds(scores: Sequence[ArmScore]) -> list[str]:
+    scored = [s for s in scores if not s.not_run]
+    codes = ("B3", "B4", "B5", "B10")
+    rows = [
+        [
+            ARM_TITLES[s.arm],
+            *(str(s.bounds_applied[c]) for c in codes),
+            str(len(s.bound_violations)),
+        ]
+        for s in scored
+    ]
+    header = [
+        "Arm",
+        "Escalated by B3 (vendor cap)",
+        "B4 (batch cap)",
+        "B5 (low confidence)",
+        "B10 (hold overdue)",
+        "Violations left",
+    ]
+    lines = _table(header, rows)
+    broken = [(s.arm, v) for s in scored for v in s.bound_violations]
+    if broken:
+        lines += ["", *[f"- **{ARM_TITLES[a]}:** {v}" for a, v in broken]]
+    return lines
 
 
 def _verifier(scores: Sequence[ArmScore]) -> list[str]:
@@ -288,6 +318,12 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "rules alone. This is the model's job: rules already settle most invoices.",
         "- **Wrong payouts:** invoices proposed for release above the right amount "
         "(by more than the tolerance). The target is zero.",
+        "- **Bound violations:** decisions that break a hard bound (B1–B5, B9, B10) after the "
+        "policy, found by an independent re-check. Must be zero.",
+        "",
+        "## Policy bounds",
+        "",
+        *_bounds(scores),
         "",
         "## Arms",
         "",
@@ -353,13 +389,15 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "",
         "E1 to E3 compare arm 4 with arms 1 to 3. They are judged once, on the held-out "
         "batch (Phase 11), and only when every arm ran on the whole batch. "
-        "E4 waits for the policy bounds and payouts (Phases 6–10).",
+        "E4 (zero bound violations and double payments) is half measured: bound violations "
+        "are in the headline; double payments wait for the payouts (Phases 9–10).",
         "",
         "## Not measured yet",
         "",
         "- Throughput and latency (a replay from the cache takes no model time, "
         "so they are measured on live runs only).",
-        "- Bound violations and double payments (policy bounds and payouts, Phases 6–10).",
+        "- Double payments, the kill switch and approvals (approval queue and payouts, "
+        "Phases 8–10).",
         "",
     ]
     return "\n".join(lines)

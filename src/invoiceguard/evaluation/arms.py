@@ -61,6 +61,7 @@ class ArmRun(Record):
     llm: LlmStats | None = None
     verified: int = 0  # proposals the verifier checked (arm 4 only)
     verifier_failures: tuple[tuple[str, int], ...] = ()  # (code, proposals it failed)
+    bound_violations: tuple[str, ...] = ()  # set by the policy re-check; must stay empty
 
 
 def _decide(

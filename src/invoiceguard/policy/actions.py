@@ -1,7 +1,9 @@
 """Status -> action and amounts (PLAN.md, Part 4.6). Demo, not tax advice.
 
-This is the action table only. The bounds (caps, kill switch, review-by dates)
-and the legal citations arrive in Phase 6, on top of this table.
+This is the action table. The batch-level bounds (caps, confidence, review-by
+dates) are in `bounds.py`; the legal basis of each row is in docs/policy.md.
+Withholding GST from a supplier is a commercial practice that needs a term in
+the vendor contract; GST law gives the buyer no such right.
 
 | Status                | Action                | GST held        | Released             |
 |-----------------------|-----------------------|-----------------|----------------------|
@@ -19,6 +21,7 @@ Outstanding is the invoice total minus what was already paid against it.
 
 from collections import defaultdict
 from collections.abc import Iterable
+from datetime import date
 
 from pydantic import Field
 
@@ -38,6 +41,23 @@ ESCALATED = frozenset(
 )
 
 
+# Short citations; docs/policy.md has the full basis and how each was checked.
+S16_2_AA = "CGST Act s.16(2)(aa)"
+S16_2_C = "CGST Act s.16(2)(c)"
+R37A = "CGST Rules r.37A"
+S16_2_180 = "CGST Act s.16(2) second proviso, r.37"
+LEGAL_BASIS: dict[InvoiceStatus, str] = {
+    InvoiceStatus.MATCHED: f"{S16_2_AA}, {S16_2_C}: conditions met on the run date",
+    InvoiceStatus.NOT_IN_2B: f"{S16_2_AA}: invoice not furnished and communicated (GSTR-2B)",
+    InvoiceStatus.SUPPLIER_3B_NOT_FILED: f"{S16_2_C}, {R37A}: supplier has not paid via GSTR-3B",
+    InvoiceStatus.TAX_MISMATCH: f"{S16_2_AA}: credit limited to the tax shown in GSTR-2B",
+    InvoiceStatus.DUPLICATE: "booked twice or paid already: no amount is owed",
+    InvoiceStatus.WRONG_GSTIN: f"{S16_2_AA}: credit follows the supplier's GSTIN; a person checks",
+    InvoiceStatus.CREDIT_NOTE: "a credit note changes the amount owed; a person checks",
+    InvoiceStatus.UNRESOLVED: "not settled by rules or a verified proposal; a person decides",
+}
+
+
 class Decision(Record):
     """What one arm proposes for one invoice, before a person approves anything."""
 
@@ -48,6 +68,9 @@ class Decision(Record):
     release_paise: Paise = Field(ge=0)
     row_ids: tuple[str, ...] = ()
     note: str = ""  # which rule decided it, in a few words
+    legal_basis: str = ""
+    hold_review_by: date | None = None  # set by the policy bounds on every GST hold
+    bounds: tuple[str, ...] = ()  # bounds that changed this decision (B3, B4, B5, B10)
 
 
 def paid_so_far(payouts: Iterable[PriorPayout]) -> dict[tuple[str, str], Paise]:
@@ -80,6 +103,7 @@ def decide(
     else:
         assert status in ESCALATED, status
         action, hold = Action.ESCALATE, 0
+    hold = min(hold, outstanding)  # B1: never hold more than is still owed
     release = outstanding - hold if action.value.startswith("RELEASE") else 0
     return Decision(
         invoice_id=inv.invoice_id,
@@ -89,4 +113,5 @@ def decide(
         release_paise=max(release, 0),
         row_ids=row_ids,
         note=note,
+        legal_basis=LEGAL_BASIS[status],
     )

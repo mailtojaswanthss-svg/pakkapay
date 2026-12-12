@@ -6,7 +6,7 @@ AI proposes, code verifies, a human approves every payout.
 
 > **Demo, not tax advice.** Synthetic data and public information only. Not affiliated with Razorpay, GSTN or any government body. Part of the GST configuration is **not yet verified** against official sources ([checklist](docs/gst_verification_checklist.md)).
 
-**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data), 2 (deterministic matcher) and 3 (evaluation harness, rules-only baseline) are done. Phase 4 (LLM resolver) is done: a live 10-invoice pilot on Groq's free tier got 7 statuses right and sent the other 3 to a person, at $0. Phase 5 (verifier) is done: on batches 1–2 it passes all 400 right answers and none of 5,018 wrong statuses. Phase 6 (policy and hard limits) is next.** Arms 2 to 4 have only the pilot's replies saved, not a full batch, so the report shows them as not run. [eval/report.md](eval/report.md) is a draft on the development batches only, so it is not a result. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
+**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data), 2 (deterministic matcher) and 3 (evaluation harness, rules-only baseline) are done. Phase 4 (LLM resolver) is done: a live 10-invoice pilot on Groq's free tier got 7 statuses right and sent the other 3 to a person, at $0. Phase 5 (verifier) is done: on batches 1–2 it passes all 400 right answers and none of 5,018 wrong statuses. Phase 6 (policy and hard limits) is done: seven hard bounds on money, each tested, with 0 violations on batches 1–2. Phase 7 (audit log) is next.** Arms 2 to 4 have only the pilot's replies saved, not a full batch, so the report shows them as not run. [eval/report.md](eval/report.md) is a draft on the development batches only, so it is not a result. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
 
 **How v2 will work** (details in [PLAN.md](PLAN.md), Part 3):
 1. A deterministic matcher compares the purchase register with GSTR-2B.
@@ -54,10 +54,11 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fi
 | `verifier/` | Code re-checks every model proposal against the stored data (12 checks, every failure reported); a failure goes to a person ([docs/verifier.md](docs/verifier.md)) |
 | `llm/base.py` | v1's interface for local LLM backends (Ollama) |
 | `evaluation/` | Rules-only arms, model arms 2 and 3, scoring against the right answers, `eval/report.md` written from code ([docs/evaluation.md](docs/evaluation.md)); Wilson intervals in `stats.py` |
-| `policy/actions.py` | The action table: status → release in full, release with GST held, block, escalate (bounds come in Phase 6) |
+| `policy/actions.py` | The action table: status → release in full, release with GST held, block, escalate, each with its legal basis |
+| `policy/bounds.py` | The hard bounds on money (B1–B5, B9, B10): `apply_bounds` escalates what would break one; `violations` re-checks independently. [docs/policy.md](docs/policy.md) |
 | `config.py`, `settings.py`, `doctor.py`, `cli.py` | Validated config, date-aware GST rate table, environment checks, command line |
 
-The remaining v2 modules (the policy bounds, audit events, approval queue, `payouts`, `ui`) are added phase by phase.
+The remaining v2 modules (audit events, approval queue, `payouts`, `ui`) are added phase by phase.
 
 ## Version 1 (tag `v1.0`)
 
@@ -126,6 +127,7 @@ Error types never seen in training (`heldout_type`, 143 invoices): every invoice
 - [docs/evaluation.md](docs/evaluation.md): the evaluation harness: arms, the rules-only baseline, metrics, development results and their limits
 - [docs/resolver.md](docs/resolver.md): the LLM resolver: read-only tools, the proposal schema, the reply cache, and cost before spending
 - [docs/verifier.md](docs/verifier.md): the verifier: every check, what testing found, and its measured results
+- [docs/policy.md](docs/policy.md): the payout policy: the action table, the hard bounds, and each legal citation with how it was checked
 - [eval/report.md](eval/report.md): the report itself (draft until the held-out run)
 - [docs/matcher.md](docs/matcher.md): the deterministic matcher: number normalisation, order of checks, reason codes, dev-batch results
 - [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): GST config still to verify

@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 5 are done; Phase 6 (policy and hard limits) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 6 are done; Phase 7 (audit) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -309,7 +309,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 3. `evaluation` ✅ | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
 | 4. `agent` ✅ | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner (live pilot on Groq's free tier, 12 Dec 2026: $0, 7 of 10 right, 3 escalated) |
 | 5. `verifier` ✅ | All the V_ codes | One pass and one fail test per code, plus property tests |
-| 6. `policy` | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
+| 6. `policy` ✅ | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
 | 7. Audit | New event types; concurrent-writer test | `verify_chain` is green after a batch |
 | 8. Approval queue | API routes, kill switch, B8 test | API tests pass |
 | 9. `payouts` | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
@@ -557,6 +557,26 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 - Two extra checks, `V_NUMBER` and `V_FACTS` (Part 4.5).
 - `min_confidence` is provisional, not yet set on batch 2 (no batch-2 replies yet).
 - Arms 2–4 are still not run on a full batch: only the 10 pilot replies are saved. A full arm-3/4 run on batch 1 needs about 169K tokens (one free Groq day); batch 3 is still untouched.
+
+### Phase 6: policy and hard bounds (done, 12 Dec 2026)
+**Built:**
+- `policy/bounds.py`: `apply_bounds` escalates any decision that would break B3 (vendor cap), B4 (batch cap), B5 (low model confidence) or B10 (hold past its review-by date), and gives every hold a review-by date. `violations` re-derives all seven bounds (B1–B5, B9, B10) from the invoices alone; the executor will run it again in Phase 9.
+- `policy/actions.py`: each status carries its legal basis; a hold is now capped at what is still owed (B1).
+- `settings.yaml` `policy:`: vendor cap ₹20 lakh and batch cap ₹1.5 crore per batch (the Owner's to change), hold review at invoice date + 150 days.
+- Evaluation applies the same bounds to every arm and reports bound violations in the headline, plus a bounds table.
+- [docs/policy.md](docs/policy.md): the table, the bounds, and each citation with how it was checked.
+
+**Measured:**
+- Batches 1–2: **0 bound violations** in every arm that ran; no bound escalated anything; rules only is unchanged (390 of 400, 35 to a person). The caps sit above the real totals (largest vendor ₹17.6 lakh, largest batch ₹1.29 crore of correct releases).
+- 291 tests pass; `policy/` coverage 100%; ruff and mypy are clean.
+
+**Citations checked (12 Dec 2026):** s.16(2)(c) and the 180-day second proviso against CBIC's consolidated CGST Act (as on 31.08.2021); r.37A and the r.37 amendment against Notification 26/2022-Central Tax. **s.16(2)(aa) is still unverified** (secondary sources only); it is item L1 in the GST checklist. CBIC's HTML law pages failed with a certificate error, so the official PDFs were read instead.
+
+**Found while testing:** a hold could exceed what was still owed if earlier payments covered more than the taxable value. Impossible in the synthetic data (advances are at most 50% of the taxable value), fixed anyway.
+
+**Deviations from the plan:**
+- B5 applies to every model arm (2–4), not only arm 4, so arms compare fairly.
+- The caps are defaults, not Owner-set values.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.
