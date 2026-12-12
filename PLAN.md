@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 and 1 are done (see the progress log); Phase 2 (matcher) is next.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0, 1 and 2 are done (see the progress log); Phase 3 (evaluation harness) is next.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -301,7 +301,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | **0. Setup** ✅ | Tag `v1.0`; apply D1–D4; remove the OCR group (no code uses it any more) | The tests that remain pass; `uv sync` is light |
 | **0. Owner** | Check the buildathon form; RazorpayX test account + test keys; try MCP `fetch_all_payouts` in test mode; set an Anthropic API budget | The answers are written into this plan |
 | 1. `data_gen` ✅ | Generator + labels + the README mix table | Determinism and label tests pass |
-| 2. `matcher` | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
+| 2. `matcher` ✅ | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
 | 3. `evaluation` | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
 | 4. `agent` | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner |
 | 5. `verifier` | All the V_ codes | One pass and one fail test per code, plus property tests |
@@ -412,6 +412,28 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 - **No migration 0002 yet.** The data lives in CSV files, and the matcher and evaluation read files, as in v1. The database tables (decisions, approvals, payout instructions, holds) arrive with the phases that write them (6–9).
 - **Schemas are lean for now.** `Vendor` has no `fund_account_id` or cap yet (Phases 6 and 9). `PurchaseInvoice` has no `doc_type`, because the books hold invoices only and credit notes appear in 2B. `Gstr2bRow` has no `itc_available` flag, because no planted case uses it.
 - **Missing from 2B and clean have one form only.** In batch 3, 40% of each of the other seven hard cases is unseen (25 invoices), not 40% of every case.
+
+### Phase 2: deterministic matcher (done, 12 Dec 2026)
+**Built:**
+- `matcher/`: `match_batch` (pure), with a reason code on every result and candidate rows for each `UNRESOLVED` invoice. Details: [docs/matcher.md](docs/matcher.md).
+- `normalise_invoice_number` and `InvoiceStatus` moved into `domain.py`, so the generator and the matcher share one definition of "a rule can undo this typo" and one status list.
+- A `matcher:` section in `settings.yaml`: ₹10 amount tolerance, 3-day date tolerance, 5 candidates.
+- `invoiceguard match --batch N`, which refuses the held-out batch unless `--final` is given.
+
+**Measured (batches 1 and 2 only; batch 3 not run):**
+- Decided by rules: 181 and 186 of 200. Wrong status or wrong 2B rows: 0 and 0. `UNRESOLVED`: 19 and 14.
+- Every unresolved invoice that has true rows has all of them within the pinned row plus candidates (11 of 11, and 10 of 10).
+- 142 tests pass; coverage 96% overall and 100% for `matcher/`; ruff and mypy are clean.
+
+**Bug the tests caught (fixed):**
+- The normaliser removed separators *before* stripping leading zeros, so `GT/26-27/007` kept its zeros (`27007`). It now strips zeros per digit run first. Batches 1–2 are byte-identical after the fix. In held-out batch 3, one invoice's easy typo changed form (`separator_or_case` became `leading_zero_dropped`), because that typo now counts as undoable. Case counts are unchanged.
+
+**Decisions:**
+- **No amount-only matching** when the numbers differ, and no subset-sum for splits. Both go to the resolver with candidates. This is the opposite of making rules-only look weak: what reaches the resolver needs judgement. Phase 3 settles how the rules-only arm scores `UNRESOLVED`. An amount-fallback rule there could make the baseline stronger.
+- **GSTR-3B is checked before a tax shortfall,** because then all the GST is at risk.
+
+**Deviation from the plan:**
+- Part 4.3 mentions candidates from "a near GSTIN". The matcher only uses the vendor's own GSTIN: no planted case needs more, and a wider search would hand the resolver rows from other suppliers.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

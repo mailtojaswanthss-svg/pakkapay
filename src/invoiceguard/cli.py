@@ -59,6 +59,33 @@ def generate(
     typer.echo(f"Wrote {out} (seed {manifest['seed']}); details in manifest.json")
 
 
+@app.command()
+def match(
+    batch: int = typer.Option(..., help="Batch number to match"),
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
+    final: bool = typer.Option(False, "--final", help="Allow the held-out batch (final eval only)"),
+) -> None:
+    """Run the deterministic matcher on one batch and print how many invoices got each status."""
+    from invoiceguard.config import load_settings, load_state_codes
+    from invoiceguard.data_gen.files import load_batch
+    from invoiceguard.matcher import match_batch
+
+    batch_data = load_batch(data, batch)
+    if batch_data.info.heldout and not final:
+        typer.secho(
+            f"Batch {batch} is held out for the final evaluation. Pass --final to run it.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=2)
+    result = match_batch(batch_data, load_settings().matcher, load_state_codes())
+    counts = result.by_status()
+    typer.echo(f"batch {batch}: {len(result.results)} invoices")
+    for status, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        typer.echo(f"  {status:<22} {count}")
+    typer.echo(f"  2B rows no invoice claimed: {len(result.unclaimed_row_ids)}")
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),

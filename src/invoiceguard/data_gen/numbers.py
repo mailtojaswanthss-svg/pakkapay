@@ -10,6 +10,8 @@ import random
 import re
 from collections.abc import Callable
 
+from invoiceguard.domain import normalise_invoice_number as loose_key
+
 N_STYLES = 4
 _DIGIT_RUN = re.compile(r"\d+")
 
@@ -31,16 +33,6 @@ def format_number(style: int, prefix: str, seq: int, fy: str) -> str:
     if style == 2:
         return f"{prefix}{seq:05d}"
     return f"{seq:04d}/{fy}"
-
-
-def loose_key(number: str) -> str:
-    """Upper-case letters and digits only, leading zeros dropped from each digit run.
-
-    Used here only to keep planted typos from colliding with another real
-    invoice number of the same vendor.
-    """
-    cleaned = re.sub(r"[^0-9A-Z]", "", number.upper())
-    return _DIGIT_RUN.sub(lambda m: m.group().lstrip("0") or "0", cleaned)
 
 
 def _last_run(number: str) -> re.Match[str] | None:

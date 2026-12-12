@@ -75,10 +75,19 @@ class DataGenSettings(_Strict):
         return self
 
 
+class MatcherSettings(_Strict):
+    """The deterministic matcher (PLAN.md, Part 4.3). Amounts are in rupees."""
+
+    amount_tolerance: int = Field(ge=0)  # largest taxable or tax gap still called a match
+    date_tolerance_days: int = Field(ge=0)  # largest invoice-date gap still called a match
+    top_k_candidates: int = Field(ge=1)  # rows handed to the resolver per unresolved invoice
+
+
 class AppSettings(_Strict):
     # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
     data_gen: DataGenSettings
+    matcher: MatcherSettings
 
 
 class EnvSettings(BaseSettings):

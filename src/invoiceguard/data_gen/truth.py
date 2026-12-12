@@ -11,7 +11,10 @@ from pathlib import Path
 from pydantic import Field
 
 from invoiceguard.data_gen.files import read_csv, truth_path
-from invoiceguard.domain import Action, Paise, Record
+from invoiceguard.domain import Action, InvoiceStatus, Paise, Record
+
+# Labels use the same statuses the pipeline reports (never UNRESOLVED).
+TrueStatus = InvoiceStatus
 
 
 class CaseType(StrEnum):
@@ -31,16 +34,6 @@ class Variant(StrEnum):
 
     SEEN = "seen"
     UNSEEN = "unseen"
-
-
-class TrueStatus(StrEnum):
-    MATCHED = "MATCHED"
-    NOT_IN_2B = "NOT_IN_2B"
-    SUPPLIER_3B_NOT_FILED = "SUPPLIER_3B_NOT_FILED"
-    TAX_MISMATCH = "TAX_MISMATCH"
-    DUPLICATE = "DUPLICATE"
-    WRONG_GSTIN = "WRONG_GSTIN"
-    CREDIT_NOTE = "CREDIT_NOTE"
 
 
 class GroundTruth(Record):

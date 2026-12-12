@@ -6,7 +6,7 @@ AI proposes, code verifies, a human approves every payout.
 
 > **Demo, not tax advice.** Synthetic data and public information only. Not affiliated with Razorpay, GSTN or any government body. Part of the GST configuration is **not yet verified** against official sources ([checklist](docs/gst_verification_checklist.md)).
 
-**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup) and 1 (synthetic data) are done.** The agent itself doesn't exist yet, so there are no v2 results. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
+**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data) and 2 (deterministic matcher) are done.** The agent itself doesn't exist yet, so there are no v2 results. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
 
 **How v2 will work** (details in [PLAN.md](PLAN.md), Part 3):
 1. A deterministic matcher compares the purchase register with GSTR-2B.
@@ -22,6 +22,7 @@ AI proposes, code verifies, a human approves every payout.
 uv sync                      # Python 3.12; light install (no GPU or OCR stack)
 uv run invoiceguard doctor   # checks Python, config, disk, Ollama, API keys
 uv run invoiceguard generate # writes the 3 synthetic batches to data/synthetic/v2
+uv run invoiceguard match --batch 1  # rule-based matching; refuses held-out batch 3
 uv run pytest                # all tests; no network, no API key
 ```
 
@@ -41,6 +42,7 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. In batch 3, 25 of the
 |---|---|
 | `domain.py` | Shared records (purchase invoice, GSTR-2B row, filing, payout) with money as integer paise |
 | `data_gen/` | Seeded generator: vendors, the planted cases, right answers kept apart in `truth/` |
+| `matcher/` | Deterministic matching against GSTR-2B with reason codes; the rest is `UNRESOLVED` with candidate rows ([docs/matcher.md](docs/matcher.md)) |
 | `rules/gstin.py` | GSTIN format and mod-36 check character (property-tested) |
 | `db/` | SQLAlchemy models, Alembic migrations, hash-chained append-only audit log |
 | `guards.py` | Private data never goes to a cloud model; results aren't published on unverified GST config |
@@ -48,7 +50,7 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. In batch 3, 25 of the
 | `evaluation/stats.py` | Wilson intervals and percentiles for every reported rate |
 | `config.py`, `settings.py`, `doctor.py`, `cli.py` | Validated config, date-aware GST rate table, environment checks, command line |
 
-The remaining v2 modules (`matcher`, `agent`, `verifier`, `policy`, `payouts`, `ui`) are added phase by phase.
+The remaining v2 modules (`agent`, `verifier`, `policy`, `payouts`, `ui`) are added phase by phase.
 
 ## Version 1 (tag `v1.0`)
 
@@ -114,6 +116,7 @@ Error types never seen in training (`heldout_type`, 143 invoices): every invoice
 - [PLAN.md](PLAN.md): v2 plan (verified payables agent): corrections to the brief, modules, bounds, evaluation protocol, build order
 - [PLAN_v1.md](PLAN_v1.md): v1 plan, evaluation protocol, build order and progress log
 - [docs/data.md](docs/data.md): the v2 synthetic data: batches, files, case mix, seen and unseen forms, limits
+- [docs/matcher.md](docs/matcher.md): the deterministic matcher: number normalisation, order of checks, reason codes, dev-batch results
 - [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): GST config still to verify
 - [docs/v1/](docs/v1/): v1 write-up, demo script, API notes, data notes, setup and results
 - [RESEARCH.md](RESEARCH.md): existing tools and benchmarks (v1 research) · [FIELDWORK_GUIDE.md](FIELDWORK_GUIDE.md): questions for chartered accountants

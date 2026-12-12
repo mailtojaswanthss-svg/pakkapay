@@ -37,3 +37,8 @@ data_gen:                         # PLAN.md, Part 4.2
   non_3b_vendors_per_batch: 2     # vendors that filed GSTR-1 but not GSTR-3B this period
   gstr2b_only_rows: 3             # supplier uploaded it; the buyer never booked it
   prior_payout_share: 0.10        # invoices that already had an advance paid
+
+matcher:                          # PLAN.md, Part 4.3
+  amount_tolerance: 10            # rupees; a gap up to this is rounding (a tax shortfall starts at 100)
+  date_tolerance_days: 3          # the same invoice number on a date this close is the same invoice
+  top_k_candidates: 5             # 2B rows shown to the resolver for each unresolved invoice

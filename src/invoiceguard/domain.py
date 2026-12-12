@@ -5,6 +5,7 @@ In floating point 0.1 + 0.2 != 0.3, and a payables system has to add up exactly.
 Percentages are `Decimal`, and every rounding is explicit (half up, to the paisa).
 """
 
+import re
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
@@ -44,6 +45,34 @@ def format_rupees(amount: Paise) -> str:
     """Display form, e.g. 123456 -> '₹1,234.56'."""
     sign = "-" if amount < 0 else ""
     return f"{sign}₹{Decimal(abs(amount)) / PAISE_PER_RUPEE:,.2f}"
+
+
+_DIGIT_RUN = re.compile(r"\d+")
+
+
+def normalise_invoice_number(number: str) -> str:
+    """Upper-case letters and digits only, leading zeros dropped from each digit run.
+
+    'inv/0042' and 'INV-042' both become 'INV42'; 'GT/26-27/007' becomes 'GT26277'.
+    Zeros are dropped before separators go, so '27/007' stays two runs, not '27007'.
+    This is the matcher's key, and the generator uses the same function to decide
+    which typos count as easy.
+    """
+    unpadded = _DIGIT_RUN.sub(lambda m: m.group().lstrip("0") or "0", number.upper())
+    return re.sub(r"[^0-9A-Z]", "", unpadded)
+
+
+class InvoiceStatus(StrEnum):
+    """What is true about an invoice's GST position. Labels never use UNRESOLVED."""
+
+    MATCHED = "MATCHED"
+    NOT_IN_2B = "NOT_IN_2B"
+    SUPPLIER_3B_NOT_FILED = "SUPPLIER_3B_NOT_FILED"
+    TAX_MISMATCH = "TAX_MISMATCH"
+    DUPLICATE = "DUPLICATE"
+    WRONG_GSTIN = "WRONG_GSTIN"
+    CREDIT_NOTE = "CREDIT_NOTE"
+    UNRESOLVED = "UNRESOLVED"  # the rules couldn't decide; goes to the resolver
 
 
 class DocType(StrEnum):
