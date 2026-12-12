@@ -6,7 +6,7 @@ AI proposes, code verifies, a human approves every payout.
 
 > **Demo, not tax advice.** Synthetic data and public information only. Not affiliated with Razorpay, GSTN or any government body. Part of the GST configuration is **not yet verified** against official sources ([checklist](docs/gst_verification_checklist.md)).
 
-**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data) and 2 (deterministic matcher) are done.** The agent itself doesn't exist yet, so there are no v2 results. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
+**Status (12 Dec 2026):** version 2 is being built, one phase at a time, from [PLAN.md](PLAN.md). **Phases 0 (setup), 1 (synthetic data), 2 (deterministic matcher) and 3 (evaluation harness, rules-only baseline) are done.** The agent itself doesn't exist yet. [eval/report.md](eval/report.md) is a draft on the development batches only, so it is not a result. The headline numbers from the held-out batch, and the one command that reproduces them, will go here when the final evaluation runs (Phase 11).
 
 **How v2 will work** (details in [PLAN.md](PLAN.md), Part 3):
 1. A deterministic matcher compares the purchase register with GSTR-2B.
@@ -23,6 +23,7 @@ uv sync                      # Python 3.12; light install (no GPU or OCR stack)
 uv run invoiceguard doctor   # checks Python, config, disk, Ollama, API keys
 uv run invoiceguard generate # writes the 3 synthetic batches to data/synthetic/v2
 uv run invoiceguard match --batch 1  # rule-based matching; refuses held-out batch 3
+uv run invoiceguard evaluate         # scores the arms built so far; writes eval/report.md
 uv run pytest                # all tests; no network, no API key
 ```
 
@@ -47,7 +48,8 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. In batch 3, 25 of the
 | `db/` | SQLAlchemy models, Alembic migrations, hash-chained append-only audit log |
 | `guards.py` | Private data never goes to a cloud model; results aren't published on unverified GST config |
 | `llm/base.py` | One interface for LLM backends (Ollama today; the Claude Agent SDK arrives in phase 4) |
-| `evaluation/stats.py` | Wilson intervals and percentiles for every reported rate |
+| `evaluation/` | Rules-only arms, scoring against the right answers, `eval/report.md` written from code ([docs/evaluation.md](docs/evaluation.md)); Wilson intervals in `stats.py` |
+| `policy/actions.py` | The action table: status → release in full, release with GST held, block, escalate (bounds come in Phase 6) |
 | `config.py`, `settings.py`, `doctor.py`, `cli.py` | Validated config, date-aware GST rate table, environment checks, command line |
 
 The remaining v2 modules (`agent`, `verifier`, `policy`, `payouts`, `ui`) are added phase by phase.
@@ -116,6 +118,8 @@ Error types never seen in training (`heldout_type`, 143 invoices): every invoice
 - [PLAN.md](PLAN.md): v2 plan (verified payables agent): corrections to the brief, modules, bounds, evaluation protocol, build order
 - [PLAN_v1.md](PLAN_v1.md): v1 plan, evaluation protocol, build order and progress log
 - [docs/data.md](docs/data.md): the v2 synthetic data: batches, files, case mix, seen and unseen forms, limits
+- [docs/evaluation.md](docs/evaluation.md): the evaluation harness: arms, the rules-only baseline, metrics, development results and their limits
+- [eval/report.md](eval/report.md): the report itself (draft until the held-out run)
 - [docs/matcher.md](docs/matcher.md): the deterministic matcher: number normalisation, order of checks, reason codes, dev-batch results
 - [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): GST config still to verify
 - [docs/v1/](docs/v1/): v1 write-up, demo script, API notes, data notes, setup and results

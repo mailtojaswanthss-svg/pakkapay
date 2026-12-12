@@ -86,6 +86,40 @@ def match(
     typer.echo(f"  2B rows no invoice claimed: {len(result.unclaimed_row_ids)}")
 
 
+@app.command()
+def evaluate(
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder (made if missing)"),
+    batches: str = typer.Option("", help="Comma-separated batches (default: all but held out)"),
+    out: Path = typer.Option(Path("eval/report.md"), help="Where to write the report"),
+    final: bool = typer.Option(False, "--final", help="Score the held-out batch (final run only)"),
+) -> None:
+    """Score every arm built so far against the right answers and write eval/report.md."""
+    from invoiceguard.config import load_rate_table, load_settings
+    from invoiceguard.data_gen.generate import generate_dataset
+    from invoiceguard.evaluation.run import HeldOutRefused, run_info, write_report
+    from invoiceguard.evaluation.run import evaluate as run_evaluation
+
+    cfg = load_settings()
+    if not (data / "manifest.json").exists():
+        generate_dataset(cfg.data_gen, load_rate_table(), data)
+        typer.echo(f"Generated the dataset in {data} (seed {cfg.data_gen.seed})")
+    every = range(1, len(cfg.data_gen.periods) + 1)
+    chosen = (
+        [int(b) for b in batches.split(",")]
+        if batches
+        else [b for b in every if b != cfg.data_gen.heldout_batch or final]
+    )
+    try:
+        scores = run_evaluation(data, chosen, cfg, final=final)
+    except HeldOutRefused as err:
+        typer.secho(f"Refused: {err}.", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from err
+    write_report(scores, run_info(data, chosen, final), out)
+    for s in scores:
+        typer.echo(f"{s.arm}: status right {s.status_correct}/{s.n}, escalated {s.escalated}")
+    typer.echo(f"Wrote {out}")
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),

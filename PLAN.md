@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0, 1 and 2 are done (see the progress log); Phase 3 (evaluation harness) is next.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 3 are done (see the progress log); Phase 4 (LLM resolver) is next. It starts with a 10-invoice pilot and a cost estimate for the Owner.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -302,7 +302,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | **0. Owner** | Check the buildathon form; RazorpayX test account + test keys; try MCP `fetch_all_payouts` in test mode; set an Anthropic API budget | The answers are written into this plan |
 | 1. `data_gen` ✅ | Generator + labels + the README mix table | Determinism and label tests pass |
 | 2. `matcher` ✅ | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
-| 3. `evaluation` | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
+| 3. `evaluation` ✅ | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
 | 4. `agent` | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner |
 | 5. `verifier` | All the V_ codes | One pass and one fail test per code, plus property tests |
 | 6. `policy` | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
@@ -429,11 +429,37 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 - The normaliser removed separators *before* stripping leading zeros, so `GT/26-27/007` kept its zeros (`27007`). It now strips zeros per digit run first. Batches 1–2 are byte-identical after the fix. In held-out batch 3, one invoice's easy typo changed form (`separator_or_case` became `leading_zero_dropped`), because that typo now counts as undoable. Case counts are unchanged.
 
 **Decisions:**
-- **No amount-only matching** when the numbers differ, and no subset-sum for splits. Both go to the resolver with candidates. This is the opposite of making rules-only look weak: what reaches the resolver needs judgement. Phase 3 settles how the rules-only arm scores `UNRESOLVED`. An amount-fallback rule there could make the baseline stronger.
+- **No amount-only matching** when the numbers differ, and no subset-sum for splits. Both go to the resolver with candidates. This is the opposite of making rules-only look weak: what reaches the resolver needs judgement. Phase 3 settled it: "matcher alone" escalates `UNRESOLVED`, and arm 1 adds deterministic fallbacks (see Phase 3).
 - **GSTR-3B is checked before a tax shortfall,** because then all the GST is at risk.
 
 **Deviation from the plan:**
 - Part 4.3 mentions candidates from "a near GSTIN". The matcher only uses the vendor's own GSTIN: no planted case needs more, and a wider search would hand the resolver rows from other suppliers.
+
+### Phase 3: evaluation harness and rules-only baseline (done, 12 Dec 2026)
+**Built:**
+- `policy/actions.py`: the action table (status → action, GST held, release). Phase 6 adds the bounds, caps and citations on top.
+- `evaluation/arms.py`: two model-free rows. "Matcher alone" escalates every `UNRESOLVED`. **Arm 1, rules only,** adds three deterministic fallbacks: a lone same-amount row is a typo; parts that add up are a split; no row and no same-amount row means not in 2B (hold the GST).
+- `evaluation/score.py`: counts and paise sums, so batches add up exactly. `evaluation/report.py`: writes `eval/report.md` with Wilson intervals, a confusion matrix, money metrics and the exceptions list.
+- `invoiceguard evaluate`, which refuses the held-out batch unless `--final` is given. [docs/evaluation.md](docs/evaluation.md).
+
+**Measured (batches 1 and 2, 400 invoices; batch 3 not run):**
+- Matcher alone: status right 367/400, fuzzy cases 19/40, 56 escalated, ₹0 over-released.
+- Rules only: status right 400/400, action and amount right 400/400, fuzzy cases 40/40, 23 escalated (the 16 wrong-GSTIN and 7 credit-note invoices, whose right action is ESCALATE), ₹0 over-released, ₹0 GST wrongly held.
+- 171 tests pass; coverage 97% overall and 96–100% for `evaluation/` and `policy/`; ruff and mypy are clean.
+
+**What this means (say it plainly):**
+- 400/400 is what tuning on these batches produces. It is not evidence of generalisation. Batch 3's unseen forms are the test.
+- The typo fallback works because amounts are unique within a supplier in this data. There are no recurring same-amount invoices.
+- With a perfect baseline on batches 1–2, the model arms can only show value on batch 3's unseen forms. That is the price of not rigging the baseline (Part 0 #6).
+
+**Fixed while building:**
+- The "not found" fallback first fired even when a same-amount row existed. That would hold the GST on an invoice that is probably in 2B. It now fires only when no open row has the same amounts. Otherwise the invoice is escalated. (No dev number changed; a test covers it.)
+
+**Deviations from the plan:**
+- **The action table arrived in Phase 3, not 6,** because action accuracy and the money metrics need it. Phase 6 still owns the bounds, caps, review-by dates and `docs/policy.md`.
+- **An extra "matcher alone" row** is reported next to arm 1, so the value of the fallbacks is visible.
+- **No throughput, cost or latency yet.** The report holds no timings, so it is byte-identical for the same inputs. These metrics arrive with the model arms, from the response cache.
+- **"ITC at risk found"** is defined as the true ITC at risk on invoices given the right status.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

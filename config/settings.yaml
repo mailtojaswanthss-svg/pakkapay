@@ -42,3 +42,7 @@ matcher:                          # PLAN.md, Part 4.3
   amount_tolerance: 10            # rupees; a gap up to this is rounding (a tax shortfall starts at 100)
   date_tolerance_days: 3          # the same invoice number on a date this close is the same invoice
   top_k_candidates: 5             # 2B rows shown to the resolver for each unresolved invoice
+
+evaluation:                       # PLAN.md, Part 6. Tuned on batches 1 and 2 only.
+  decision_tolerance: 1           # rupees; a release or hold this close to the right one is correct
+  typo_min_similarity: 0.6        # rules-only baseline: a lone same-amount row this similar is the invoice

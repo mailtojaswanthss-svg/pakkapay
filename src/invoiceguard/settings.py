@@ -83,11 +83,19 @@ class MatcherSettings(_Strict):
     top_k_candidates: int = Field(ge=1)  # rows handed to the resolver per unresolved invoice
 
 
+class EvaluationSettings(_Strict):
+    """The evaluation harness and the rules-only baseline (PLAN.md, Part 6). Rupees."""
+
+    decision_tolerance: int = Field(ge=0)  # an amount within this of the right one counts
+    typo_min_similarity: float = Field(ge=0, le=1)  # baseline: accept a lone same-amount row
+
+
 class AppSettings(_Strict):
     # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
     data_gen: DataGenSettings
     matcher: MatcherSettings
+    evaluation: EvaluationSettings
 
 
 class EnvSettings(BaseSettings):

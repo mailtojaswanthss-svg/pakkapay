@@ -5,12 +5,26 @@ The held-out batch is never loaded here: it is kept for the final evaluation.
 """
 
 from collections import Counter
-from datetime import date, timedelta
-from decimal import Decimal
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
+from builders import (
+    AS_OF,
+    BAD_CHECKSUM_GSTIN,
+    DAY,
+    OTHER_VALID_GSTIN,
+    TAXABLE,
+    V_IN,
+    V_OUT,
+    batch,
+    filing,
+    heads_for,
+    invoice,
+    payout,
+    row,
+)
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -19,20 +33,12 @@ from invoiceguard.data_gen.files import BatchData, load_batch
 from invoiceguard.data_gen.generate import generate_dataset
 from invoiceguard.data_gen.truth import load_labels
 from invoiceguard.domain import (
-    BatchInfo,
-    Buyer,
-    DocType,
     Gstr2bRow,
     InvoiceStatus,
-    PriorPayout,
     PurchaseInvoice,
-    SupplierFiling,
-    Vendor,
     rupees,
-    tax_split,
 )
 from invoiceguard.matcher import BatchMatch, Reason, match_batch
-from invoiceguard.rules.gstin import make_gstin
 from invoiceguard.settings import MatcherSettings
 
 S = InvoiceStatus
@@ -40,128 +46,12 @@ R = Reason
 STATE_CODES = load_state_codes()
 CFG = MatcherSettings(amount_tolerance=10, date_tolerance_days=3, top_k_candidates=5)
 
-BUYER_STATE = "33"
-PERIOD = "2026-04"
-DAY = date(2026, 4, 10)
-AS_OF = date(2026, 5, 20)
-TAXABLE = rupees(10_000)
-RATE = Decimal(18)
-
-V_IN = Vendor(
-    vendor_id="V1", name="Local Traders", gstin=make_gstin("33", "AAAPL1234C"), state_code="33"
-)
-V_OUT = Vendor(
-    vendor_id="V2", name="Far Mills", gstin=make_gstin("27", "AABCF5678D"), state_code="27"
-)
-OTHER_VALID_GSTIN = make_gstin("33", "AAAPZ9999Q")
-BAD_CHECKSUM_GSTIN = V_IN.gstin[:-1] + ("A" if V_IN.gstin[-1] != "A" else "B")
-
-Heads = tuple[int, int, int]
-
-
-def _heads(vendor: Vendor, taxable: int) -> Heads:
-    return tax_split(taxable, RATE, intra_state=vendor.state_code == BUYER_STATE)
-
-
-def invoice(
-    inv_id: str,
-    number: str,
-    vendor: Vendor = V_IN,
-    *,
-    taxable: int = TAXABLE,
-    heads: Heads | None = None,
-    day: date = DAY,
-    gstin: str | None = None,
-) -> PurchaseInvoice:
-    cgst, sgst, igst = heads or _heads(vendor, taxable)
-    return PurchaseInvoice(
-        invoice_id=inv_id,
-        batch=1,
-        vendor_id=vendor.vendor_id,
-        supplier_gstin=gstin or vendor.gstin,
-        invoice_number=number,
-        invoice_date=day,
-        place_of_supply=BUYER_STATE,
-        hsn="8471",
-        taxable_paise=taxable,
-        cgst_paise=cgst,
-        sgst_paise=sgst,
-        igst_paise=igst,
-        total_paise=taxable + cgst + sgst + igst,
-    )
-
-
-def row(
-    row_id: str,
-    number: str,
-    vendor: Vendor = V_IN,
-    *,
-    taxable: int = TAXABLE,
-    heads: Heads | None = None,
-    day: date = DAY,
-    credit_note_for: str | None = None,
-) -> Gstr2bRow:
-    cgst, sgst, igst = heads or _heads(vendor, taxable)
-    return Gstr2bRow(
-        row_id=row_id,
-        batch=1,
-        return_period=PERIOD,
-        supplier_gstin=vendor.gstin,
-        doc_type=DocType.CREDIT_NOTE if credit_note_for else DocType.INVOICE,
-        invoice_number=number,
-        invoice_date=day,
-        original_invoice_number=credit_note_for,
-        place_of_supply=BUYER_STATE,
-        taxable_paise=taxable,
-        cgst_paise=cgst,
-        sgst_paise=sgst,
-        igst_paise=igst,
-    )
-
-
-def filing(vendor: Vendor, gstr3b_on: date | None = AS_OF - timedelta(days=5)) -> SupplierFiling:
-    return SupplierFiling(
-        batch=1,
-        supplier_gstin=vendor.gstin,
-        return_period=PERIOD,
-        gstr1_filed_on=AS_OF - timedelta(days=10),
-        gstr3b_filed_on=gstr3b_on,
-    )
-
-
-def payout(amount: int, number: str = "INV-1") -> PriorPayout:
-    return PriorPayout(
-        payout_id="P1",
-        batch=1,
-        vendor_id=V_IN.vendor_id,
-        invoice_number=number,
-        amount_paise=amount,
-        paid_on=DAY + timedelta(days=5),
-    )
-
-
-def batch(
-    register: list[PurchaseInvoice],
-    rows: list[Gstr2bRow],
-    filings: list[SupplierFiling] | None = None,
-    payouts: list[PriorPayout] | None = None,
-) -> BatchData:
-    return BatchData(
-        info=BatchInfo(batch=1, return_period=PERIOD, as_of=AS_OF, heldout=False),
-        buyer=Buyer(name="Demo Buyer", gstin=make_gstin("33", "AAACB1111E"), state_code="33"),
-        vendors=[V_IN, V_OUT],
-        register=register,
-        gstr2b=rows,
-        filings=filings if filings is not None else [filing(V_IN), filing(V_OUT)],
-        prior_payouts=payouts or [],
-    )
-
 
 def run(data: BatchData, cfg: MatcherSettings = CFG) -> BatchMatch:
     return match_batch(data, cfg, STATE_CODES)
 
 
-CGST, SGST, _ = _heads(V_IN, TAXABLE)
+CGST, SGST, _ = heads_for(V_IN, TAXABLE)
 FULL_TOTAL = invoice("I1", "INV-1").total_paise
 
 # (register, rows, extra batch kwargs, invoice to check, status, reasons, claimed rows)
@@ -365,7 +255,7 @@ MIXED_ROWS = [
     row("R04", "INV-44"),
     row("R05", "INV-5"),
     row("C05", "CN-5", taxable=rupees(100), credit_note_for="INV-5"),
-    row("R06", "INV-6", V_OUT, heads=(0, 0, _heads(V_OUT, TAXABLE)[2] - 5000)),
+    row("R06", "INV-6", V_OUT, heads=(0, 0, heads_for(V_OUT, TAXABLE)[2] - 5000)),
     row("R07", "INV-7"),
     row("R09A", "INV-9"),
     row("R09B", "INV/09"),

@@ -10,7 +10,7 @@ runner = CliRunner()
 def test_help_lists_commands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("doctor", "generate", "match", "migrate"):
+    for command in ("doctor", "generate", "match", "evaluate", "migrate"):
         assert command in result.output
 
 
@@ -30,6 +30,16 @@ def test_match_counts_a_dev_batch_and_refuses_the_heldout_one(tmp_path: Path) ->
     refused = runner.invoke(app, ["match", "--data", str(tmp_path), "--batch", "3"])
     assert refused.exit_code == 2
     assert "held out" in refused.output
+
+
+def test_evaluate_writes_a_draft_report_and_refuses_the_heldout_batch(tmp_path: Path) -> None:
+    data, out = tmp_path / "data", tmp_path / "report.md"
+    result = runner.invoke(app, ["evaluate", "--data", str(data), "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    assert "Generated the dataset" in result.output
+    assert "Draft: development batches 1, 2 only" in out.read_text(encoding="utf-8")
+    refused = runner.invoke(app, ["evaluate", "--data", str(data), "--batches", "3"])
+    assert refused.exit_code == 2
 
 
 def test_migrate_creates_the_database(tmp_path: Path) -> None:

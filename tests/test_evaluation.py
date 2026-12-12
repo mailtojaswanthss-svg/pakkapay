@@ -1,0 +1,248 @@
+"""The evaluation harness: the rules-only fallbacks, scoring, and the report.
+
+The held-out batch is never scored here; one test checks that it is refused.
+"""
+
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from builders import AS_OF, TAXABLE, V_IN, batch, filing, invoice, row
+
+from invoiceguard.config import load_rate_table, load_settings, load_state_codes
+from invoiceguard.data_gen.files import BatchData
+from invoiceguard.data_gen.generate import generate_dataset
+from invoiceguard.data_gen.truth import CaseType, GroundTruth, Gstr2bOnlyTruth, Variant
+from invoiceguard.domain import Action, InvoiceStatus, rupees
+from invoiceguard.evaluation.arms import (
+    ARM_MATCHER_ONLY,
+    ARM_RULES_ONLY,
+    ArmRun,
+    matcher_only,
+    rules_only,
+)
+from invoiceguard.evaluation.report import RunInfo, render
+from invoiceguard.evaluation.run import HeldOutRefused, evaluate
+from invoiceguard.evaluation.score import score_runs
+from invoiceguard.matcher import match_batch
+from invoiceguard.policy import Decision
+
+S = InvoiceStatus
+CFG = load_settings()
+STATE_CODES = load_state_codes()
+
+
+def rules(data: BatchData) -> dict[str, Decision]:
+    run = rules_only(data, match_batch(data, CFG.matcher, STATE_CODES), CFG)
+    return {d.invoice_id: d for d in run.decisions}
+
+
+# --- the rules-only fallbacks ------------------------------------------------------
+
+
+def test_typo_fallback_takes_a_lone_same_amount_row() -> None:
+    d = rules(batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100")]))["I1"]
+    assert (d.status, d.action, d.row_ids) == (S.MATCHED, Action.RELEASE_FULL, ("R1",))
+    assert d.note.startswith("fallback")
+
+
+def test_typo_fallback_still_respects_3b() -> None:
+    data = batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100")], filings=[filing(V_IN, None)])
+    assert rules(data)["I1"].status is S.SUPPLIER_3B_NOT_FILED
+
+
+def test_two_same_amount_rows_go_to_a_person() -> None:
+    data = batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100"), row("R2", "INV-101")])
+    d = rules(data)["I1"]
+    assert (d.status, d.action) == (S.UNRESOLVED, Action.ESCALATE)
+
+
+def test_dissimilar_number_is_not_taken_as_a_typo() -> None:
+    d = rules(batch([invoice("I1", "AB-1")], [row("R1", "ZZZZ-98765")]))["I1"]
+    assert d.status is S.UNRESOLVED
+
+
+def test_not_found_with_no_same_amount_row_holds_the_gst() -> None:
+    data = batch([invoice("I1", "INV-1")], [row("R1", "INV-9", taxable=rupees(77))])
+    d = rules(data)["I1"]
+    assert (d.status, d.action, d.hold_paise) == (
+        S.NOT_IN_2B,
+        Action.RELEASE_WITH_GST_HOLD,
+        invoice("I1", "INV-1").tax_paise,
+    )
+
+
+def test_split_fallback_takes_the_one_set_that_adds_up() -> None:
+    part = rupees(4000)
+    rows = [
+        row("R1", "INV-1", taxable=TAXABLE - part),
+        row("R2", "INV-2", taxable=part),
+        row("R3", "INV-3", taxable=rupees(999)),
+    ]
+    d = rules(batch([invoice("I1", "INV-1")], rows))["I1"]
+    assert (d.status, d.row_ids) == (S.MATCHED, ("R1", "R2"))
+
+
+def test_split_with_two_sets_that_add_up_goes_to_a_person() -> None:
+    part = rupees(4000)
+    rows = [
+        row("R1", "INV-1", taxable=TAXABLE - part),
+        row("R2", "INV-2", taxable=part),
+        row("R3", "INV-3", taxable=part),
+    ]
+    assert rules(batch([invoice("I1", "INV-1")], rows))["I1"].status is S.UNRESOLVED
+
+
+def test_fallback_never_reuses_a_claimed_row() -> None:
+    # I2 matches R1 exactly; I1's typo must not take R1 as well.
+    data = batch([invoice("I1", "INV-1O0"), invoice("I2", "INV-100")], [row("R1", "INV-100")])
+    decisions = rules(data)
+    assert decisions["I2"].row_ids == ("R1",)
+    assert decisions["I1"].row_ids == ()
+
+
+def test_matcher_only_escalates_whatever_is_unresolved() -> None:
+    data = batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100")])
+    run = matcher_only(data, match_batch(data, CFG.matcher, STATE_CODES), CFG)
+    assert run.decisions[0].action is Action.ESCALATE
+    assert run.unclaimed_row_ids == ("R1",)
+
+
+# --- scoring ---------------------------------------------------------------------
+
+
+def _label(inv_id: str, status: InvoiceStatus, action: Action, **kw: object) -> GroundTruth:
+    fields: dict[str, object] = {
+        "invoice_id": inv_id,
+        "batch": 1,
+        "case_type": CaseType.CLEAN,
+        "variant": Variant.SEEN,
+        "detail": "x",
+        "correct_status": status,
+        "correct_action": action,
+        "correct_hold_paise": 0,
+        "correct_release_paise": 0,
+        "itc_at_risk_paise": 0,
+    }
+    return GroundTruth.model_validate(fields | kw)
+
+
+def _decision(inv_id: str, status: InvoiceStatus, action: Action, **kw: object) -> Decision:
+    fields: dict[str, object] = {
+        "invoice_id": inv_id,
+        "status": status,
+        "action": action,
+        "hold_paise": 0,
+        "release_paise": 0,
+    }
+    return Decision.model_validate(fields | kw)
+
+
+def test_scoring_counts_money_both_ways() -> None:
+    data = batch([invoice(i, f"INV-{n}") for n, i in enumerate(["A", "B", "C", "D"], 1)], [])
+    decisions = (
+        # A: a duplicate released in full -> over-released
+        _decision("A", S.MATCHED, Action.RELEASE_FULL, release_paise=500),
+        # B: GST held although it should be released -> wrongly held
+        _decision("B", S.NOT_IN_2B, Action.RELEASE_WITH_GST_HOLD, hold_paise=90, release_paise=410),
+        # C: escalated although it should be released -> parked
+        _decision("C", S.UNRESOLVED, Action.ESCALATE),
+        # D: right
+        _decision("D", S.DUPLICATE, Action.BLOCK),
+    )
+    labels = [
+        _label("A", S.DUPLICATE, Action.BLOCK, case_type=CaseType.DUPLICATE),
+        _label("B", S.MATCHED, Action.RELEASE_FULL, correct_release_paise=500),
+        _label(
+            "C",
+            S.NOT_IN_2B,
+            Action.RELEASE_WITH_GST_HOLD,
+            correct_hold_paise=90,
+            correct_release_paise=410,
+            itc_at_risk_paise=90,
+        ),
+        _label("D", S.DUPLICATE, Action.BLOCK, case_type=CaseType.DUPLICATE),
+    ]
+    run = ArmRun(arm="x", batch=1, decisions=decisions, unclaimed_row_ids=("r1", "r2"))
+    only_2b = [Gstr2bOnlyTruth(row_id="r2", batch=1), Gstr2bOnlyTruth(row_id="r3", batch=1)]
+    s = score_runs("x", [(run, data, labels, only_2b)], tolerance=100)
+
+    assert (s.n, s.status_correct, s.action_correct) == (4, 1, 1)
+    assert s.over_released_paise == 500
+    assert s.gst_wrongly_held_paise == 90
+    assert s.parked_paise == 410
+    assert s.escalated == 1 and s.exceptions[0].invoice_id == "C"
+    assert (s.itc_found_paise, s.itc_total_paise) == (0, 90)
+    assert (s.duplicates_blocked, s.duplicates_total) == (1, 2)
+    assert (s.only_2b_flagged, s.only_2b_found, s.only_2b_total) == (2, 1, 2)
+    assert s.by_case(CaseType.DUPLICATE) == (1, 2)
+
+
+def test_scoring_needs_one_decision_per_invoice() -> None:
+    data = batch([invoice("A", "INV-1")], [])
+    run = ArmRun(arm="x", batch=1, decisions=(), unclaimed_row_ids=())
+    with pytest.raises(AssertionError):
+        score_runs("x", [(run, data, [_label("A", S.MATCHED, Action.RELEASE_FULL)], [])], 100)
+
+
+def test_amount_within_tolerance_counts_as_right() -> None:
+    data = batch([invoice("A", "INV-1")], [])
+    label = _label("A", S.MATCHED, Action.RELEASE_FULL, correct_release_paise=1000)
+    for released, right in ((1100, True), (1101, False)):
+        d = _decision("A", S.MATCHED, Action.RELEASE_FULL, release_paise=released)
+        run = ArmRun(arm="x", batch=1, decisions=(d,), unclaimed_row_ids=())
+        assert score_runs("x", [(run, data, [label], [])], 100).action_correct == right
+
+
+# --- the harness on the development batches -------------------------------------
+
+
+@pytest.fixture(scope="module")
+def dataset(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("dataset")
+    generate_dataset(CFG.data_gen, load_rate_table(), out)
+    return out
+
+
+INFO = RunInfo(
+    batches=(1, 2),
+    heldout_included=False,
+    seed=CFG.data_gen.seed,
+    manifest_sha256="0" * 64,
+    settings_sha256="1" * 64,
+    commit="abc1234",
+)
+
+
+def test_heldout_batch_is_refused(dataset: Path) -> None:
+    with pytest.raises(HeldOutRefused):
+        evaluate(dataset, [CFG.data_gen.heldout_batch], CFG)
+
+
+def test_dev_batches_score_and_report(dataset: Path) -> None:
+    scores = evaluate(dataset, [1, 2], CFG)
+    by_arm = {s.arm: s for s in scores}
+    rules_score, matcher_score = by_arm[ARM_RULES_ONLY], by_arm[ARM_MATCHER_ONLY]
+    # Tuned on these batches: the baseline must not lose ground it had when tuned.
+    assert rules_score.status_correct == rules_score.n == 400
+    assert rules_score.over_released_paise == 0
+    assert matcher_score.status_correct < rules_score.status_correct
+    assert matcher_score.over_released_paise == 0  # escalating is never over-releasing
+
+    report = render(scores, INFO)
+    assert report == render(scores, INFO)  # deterministic
+    assert "Draft: development batches 1, 2 only" in report
+    assert "not built yet (Phase 4)" in report
+    assert "(400/400)" in report
+
+
+def test_final_report_says_so() -> None:
+    final = RunInfo(**{**INFO.__dict__, "heldout_included": True, "batches": (1, 2, 3)})
+    assert "**Final run.**" in render([], final)
+
+
+def test_late_3b_is_not_filed_by_the_run_date() -> None:
+    # The baseline uses the same filing check as the matcher.
+    late = filing(V_IN, AS_OF + timedelta(days=1))
+    data = batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100")], filings=[late])
+    assert rules(data)["I1"].status is S.SUPPLIER_3B_NOT_FILED

@@ -92,7 +92,7 @@ For typos, the right row ranks first among the candidates every time (6 of 6 in 
 **What these numbers don't show:**
 - Zero errors on batches 1–2 is expected, not impressive. The rules and the generator were written side by side, and these batches are the development set.
 - The honest test is batch 3, which contains forms of each case the matcher has never seen.
-- The rules-only arm of the evaluation (Phase 3) decides what an `UNRESOLVED` invoice counts as for scoring.
+- In the evaluation, `UNRESOLVED` is escalated in the "matcher alone" row. The rules-only baseline adds deterministic fallbacks on top ([docs/evaluation.md](evaluation.md)).
 
 ## Tests
 
