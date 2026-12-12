@@ -20,6 +20,8 @@ END_TURN = "end_turn"
 TOOL_USE = "tool_use"
 MAX_TOKENS = "max_tokens"
 REFUSAL = "refusal"
+# Ours, not the API's: the provider rejected a malformed tool call the model wrote.
+BAD_TOOL_CALL = "bad_tool_call"
 
 
 class ToolRequest(Record):

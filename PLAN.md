@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 3 are done and Phase 4 (LLM resolver) is built (see the progress log). Phase 4 finishes with the live 10-invoice pilot, which waits for the Owner's spend approval.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 3 are done and Phase 4 (LLM resolver) is built (see the progress log). The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -514,7 +514,20 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 - `settings.yaml`: `resolver.provider` (default `groq`) and per-provider `allowed_models` and limits; every allowed model must be priced. `--provider` on `pilot` and `evaluate`; `doctor` warns when the key is missing.
 - Both backends now build their own messages from their own record of the conversation, so the cache keys did not change.
 - Guess, no API call: Groq pilot about 92,787 tokens; arm 3 batch 1 about 169,290 tokens (fits one run); arm 2 batch 1 about 1,975,504 tokens (too big for one free day). $0.
-- No live Groq call yet: there is no `GROQ_API_KEY` in `.env`. The live pilot waits for the Owner's key and go-ahead.
+**Live Groq pilot (12 Dec 2026, free tier, `openai/gpt-oss-20b`, Owner's key):** 10 invoices, measured: about 18,000 tokens over the final run's 9 live calls (earlier attempts saved 5 replies that replayed for free), $0, 60 s waiting on rate limits.
+
+| Invoice | Truth | Model | |
+|---|---|---|---|
+| b1-i0004 tax mismatch | TAX_MISMATCH | TAX_MISMATCH | right |
+| b1-i0007 missing from 2B | NOT_IN_2B | NOT_IN_2B | right |
+| b1-i0005, b1-i0006 clean | MATCHED | MATCHED | right |
+| b1-i0034, b1-i0039, b1-i0072 number typos | MATCHED | MATCHED | right |
+| b1-i0003 missing from 2B | NOT_IN_2B | CANNOT_DECIDE | escalated |
+| b1-i0001, b1-i0002 clean | MATCHED | malformed tool call | escalated |
+
+Status right on 7 of 10; the other 3 went to a person; none was wrong with a confident answer. Only statuses are compared here; the rows the model named are checked by the verifier (Phase 5) and the full evaluation. Ten invoices is far too few for a rate: this shows the loop works, not how good the model is.
+
+**Two failures found live, both now escalate instead of stopping the run:** Groq rejects a reply itself when the model writes a tool name with chat-format tokens glued on (`get_vendor<|channel|>commentary`, code `tool_use_failed`) or a final answer that breaks the schema (an evidence field `CGST`, code `json_validate_failed`). The first becomes the stop reason `bad_tool_call`; the second goes through our own validation. Any other API error still stops the run with one line.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

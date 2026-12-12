@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b1-i0006\",\"proposed_status\":\"MATCHED\",\"matched_row_ids\":[\"b1-r0162\"],\"evidence\":[{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"INV-0265\",\"row_id\":\"b1-r0162\",\"row_value\":\"INV-0265\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-04-02\",\"row_id\":\"b1-r0162\",\"row_value\":\"2026-04-02\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b915,680.08\",\"row_id\":\"b1-r0162\",\"row_value\":\"\u20b915,680.08\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b92,822.42\",\"row_id\":\"b1-r0162\",\"row_value\":\"\u20b92,822.42\"},{\"field\":\"SUPPLIER_GSTIN\",\"invoice_value\":\"33UCLFS1038U1ZX\",\"row_id\":\"b1-r0162\",\"row_value\":\"33UCLFS1038U1ZX\"}],\"reason_code\":\"EXACT_AGREEMENT\",\"confidence\":0.99}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 5836,
+  "output_tokens": 1288
+ }
+}

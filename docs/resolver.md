@@ -38,6 +38,10 @@ Groq's free limits (30 requests and 8,000 tokens a minute, 1,000 requests and 20
 
 **Guess before spending (Groq gpt-oss-20b, `invoiceguard pilot --provider groq` on 12 Dec 2026, no API call):** pilot about 92,787 tokens; arm 3 on batch 1 about 169,290 tokens (fits one run); arm 2 on batch 1 about 1,975,504 tokens, which is **too big for one free day**: the token limit stops it and the rest waits for the next day's run. Cost $0. These are guesses from character counts (3 replies per invoice assumed for Groq), not measurements.
 
+**Measured, live pilot on Groq (12 Dec 2026):** 10 invoices from batch 1; status right on 7, escalated 3 (two malformed tool calls, one `CANNOT_DECIDE`), none wrong with a confident answer; about 18,000 tokens on the last run, $0. Ten invoices show the loop works; they are not an accuracy rate. Details in PLAN.md (Phase 4 log).
+
+**When Groq refuses the model's own reply** (a tool call it can't parse, `tool_use_failed`, or a final answer that breaks the schema, `json_validate_failed`; both seen live), the invoice is escalated with the reason and the run goes on. Any other API error stops the run.
+
 ## How one invoice is resolved
 
 1. **The prompt** holds the invoice (number, date, GSTIN, amounts), the return period, the run date and, in arm 3, the matcher's reasons. The system prompt explains the statuses and the ₹10 / 3-day tolerances from `settings.yaml`.

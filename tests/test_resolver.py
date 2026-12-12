@@ -6,10 +6,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import groq
+import httpx
 import pytest
 from builders import PERIOD, V_IN, V_OUT, FakeClock, batch, fast_guard, invoice, row
 
 from invoiceguard.agent.backend import (
+    BAD_TOOL_CALL,
     END_TURN,
     MAX_TOKENS,
     REFUSAL,
@@ -480,7 +483,10 @@ class _StubCompletions:
 
     def create(self, **kwargs: Any) -> Any:
         self.sent.append(kwargs)
-        return self.replies.pop(0)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
 
 
 def _groq(replies: list[Any]) -> tuple[GroqBackend, _StubCompletions]:
@@ -542,3 +548,32 @@ def test_unreadable_groq_tool_arguments_become_empty_and_are_refused() -> None:
     reply, _ = backend.turn(GROQ_REQUEST, [])
     assert reply.tool_requests[0].arguments == {}
     assert ToolBox(SCOPE).call(GET_VENDOR, {})[1] is True  # refused
+
+
+def _groq_400(code: str, failed: str = "") -> groq.BadRequestError:
+    response = httpx.Response(400, request=httpx.Request("POST", "https://api.groq.com"))
+    body = {"error": {"message": "rejected", "code": code, "failed_generation": failed}}
+    return groq.BadRequestError("rejected", response=response, body=body)
+
+
+def test_groq_malformed_tool_call_escalates_the_invoice_not_the_run(tmp_path: Path) -> None:
+    backend, _ = _groq([_groq_400("tool_use_failed")])
+    reply, raw = backend.turn(GROQ_REQUEST, [])
+    assert reply.stop_reason == BAD_TOOL_CALL and raw is None
+    out = make(tmp_path, [reply]).resolve(SCOPE)
+    assert out.proposal is None and out.rejected.startswith("malformed tool call")
+
+
+def test_groq_other_400s_still_stop_the_run() -> None:
+    backend, _ = _groq([_groq_400("invalid_api_key")])
+    with pytest.raises(groq.BadRequestError):
+        backend.turn(GROQ_REQUEST, [])
+
+
+def test_groq_answer_that_breaks_the_schema_is_escalated(tmp_path: Path) -> None:
+    bad = proposal_json().replace('"invoice_id"', '"invoice"', 1)
+    backend, _ = _groq([_choice("stop", "done"), _groq_400("json_validate_failed", bad)])
+    reply, _ = backend.turn(GROQ_REQUEST, [])
+    assert reply.stop_reason == END_TURN and reply.text == bad and reply.api_calls == 2
+    out = make(tmp_path, [reply]).resolve(SCOPE)
+    assert out.proposal is None and out.rejected != ""

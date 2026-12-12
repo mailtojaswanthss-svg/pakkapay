@@ -21,6 +21,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from invoiceguard.agent.backend import (
+    BAD_TOOL_CALL,
     END_TURN,
     MAX_TOKENS,
     REFUSAL,
@@ -200,6 +201,8 @@ def _check(turn: Turn | None, invoice_id: str) -> tuple[ResolverProposal | None,
         return None, "model refused"
     if turn.stop_reason == MAX_TOKENS:
         return None, "reply cut off (max_tokens)"
+    if turn.stop_reason == BAD_TOOL_CALL:
+        return None, "malformed tool call (rejected by the provider)"
     if turn.stop_reason != END_TURN:
         return None, f"unexpected stop: {turn.stop_reason}"
     try:
