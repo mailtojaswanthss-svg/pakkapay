@@ -100,11 +100,37 @@ class EvaluationSettings(_Strict):
     typo_max_date_gap_days: int = Field(ge=0)  # ... only if its date is this close
 
 
+class UsageLimits(_Strict):
+    """Hard limits on live model calls (agent/limits.py). Per run unless it says per minute."""
+
+    max_requests: int = Field(ge=1)
+    max_tokens: int = Field(ge=1)  # input + output
+    max_cost_usd: float = Field(ge=0)
+    requests_per_minute: int = Field(ge=1)
+    tokens_per_minute: int = Field(ge=0)  # 0: no pacing by tokens
+
+
+class ProviderSettings(_Strict):
+    model: str = Field(min_length=1)  # the default model
+    allowed_models: list[str] = Field(min_length=1)  # any other model is refused
+    limits: UsageLimits
+
+    @model_validator(mode="after")
+    def _allowed(self) -> Self:
+        if self.model not in self.allowed_models:
+            raise ValueError(f"model {self.model!r} is not in allowed_models")
+        return self
+
+
+Provider = Literal["claude", "groq"]
+
+
 class ResolverSettings(_Strict):
     """The LLM resolver (PLAN.md, Part 4.4). Prices are US dollars per million tokens."""
 
-    model: str = Field(min_length=1)
-    effort: Literal["low", "medium", "high"]
+    provider: Provider  # the default; --provider overrides it
+    providers: dict[Provider, ProviderSettings]
+    effort: Literal["low", "medium", "high"]  # Claude only
     max_tokens: int = Field(ge=1024)
     max_turns: int = Field(ge=2)  # a tool turn and an answer, at least
     pilot_invoices: int = Field(ge=2)
@@ -113,11 +139,19 @@ class ResolverSettings(_Strict):
 
     @model_validator(mode="after")
     def _priced(self) -> Self:
-        if self.model not in self.prices_usd_per_mtok:
-            raise ValueError(f"resolver.model {self.model!r} has no price")
+        if self.provider not in self.providers:
+            raise ValueError(f"resolver.provider {self.provider!r} has no settings")
+        for name, p in self.providers.items():
+            unpriced = [m for m in p.allowed_models if m not in self.prices_usd_per_mtok]
+            if unpriced:
+                raise ValueError(f"{name}: model {unpriced[0]!r} has no price")
         if any(i < 0 or o < 0 for i, o in self.prices_usd_per_mtok.values()):
             raise ValueError("prices must be non-negative")
         return self
+
+    @property
+    def model(self) -> str:
+        return self.providers[self.provider].model
 
 
 class AppSettings(_Strict):
@@ -136,6 +170,7 @@ class EnvSettings(BaseSettings):
 
     llm_provider: Literal["ollama", "claude"] = "ollama"
     anthropic_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
     database_url: str = "sqlite:///invoiceguard.db"
     ollama_host: str = "http://127.0.0.1:11434"
 

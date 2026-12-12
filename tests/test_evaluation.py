@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from builders import AS_OF, DAY, TAXABLE, V_IN, batch, filing, invoice, row
+from builders import AS_OF, DAY, TAXABLE, V_IN, batch, fast_guard, filing, invoice, row
 
 from invoiceguard.agent.backend import Request, Turn, Usage
 from invoiceguard.agent.cache import ReplyCache
@@ -298,7 +298,14 @@ class _Unsure:
 
 def test_model_arms_score_and_replay(dataset: Path, tmp_path: Path) -> None:
     backend = _Unsure()
-    live = Resolver(CFG, ReplyCache(tmp_path), backend=backend, live=True)
+    live = Resolver(
+        CFG,
+        ReplyCache(tmp_path),
+        backend=backend,
+        live=True,
+        provider="claude",
+        guard=fast_guard(CFG.resolver.providers["claude"].limits),
+    )
     by_arm = {s.arm: s for s in evaluate(dataset, [1], CFG, resolver=live)}
     llm, mixed, matcher = by_arm[ARM_LLM_ONLY], by_arm[ARM_RULES_LLM], by_arm[ARM_MATCHER_ONLY]
     assert llm.llm_invoices == llm.n == 200
@@ -310,7 +317,7 @@ def test_model_arms_score_and_replay(dataset: Path, tmp_path: Path) -> None:
     assert llm.band_total["below 0.5"] == 200 and llm.llm_live_calls == 200
     assert llm.llm_cost_usd == pytest.approx(200 * (100 * 0.10 + 10 * 0.50) / 1e6)
 
-    replay = Resolver(CFG, ReplyCache(tmp_path))
+    replay = Resolver(CFG, ReplyCache(tmp_path), provider="claude")
     again = {s.arm: s for s in evaluate(dataset, [1], CFG, resolver=replay)}
     assert again[ARM_LLM_ONLY].llm_live_calls == 0
     assert again[ARM_LLM_ONLY].llm_cost_usd == llm.llm_cost_usd  # cost as recorded

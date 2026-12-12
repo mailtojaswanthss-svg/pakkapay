@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 import anthropic
+import groq
 import typer
 
 from invoiceguard.logging_setup import configure_logging
@@ -13,7 +14,12 @@ if TYPE_CHECKING:
     from invoiceguard.settings import AppSettings
 
 CACHE_DIR = Path("eval/llm_cache")
-API_ERRORS = (anthropic.APIStatusError, anthropic.APIConnectionError)
+API_ERRORS = (
+    anthropic.APIStatusError,
+    anthropic.APIConnectionError,
+    groq.APIStatusError,
+    groq.APIConnectionError,
+)
 
 app = typer.Typer(
     help="InvoiceGuard: a verified payables agent for GST input tax credit.", no_args_is_help=True
@@ -102,7 +108,8 @@ def evaluate(
     out: Path = typer.Option(Path("eval/report.md"), help="Where to write the report"),
     final: bool = typer.Option(False, "--final", help="Score the held-out batch (final run only)"),
     live: bool = typer.Option(False, "--live", help="Call the model on cache misses (costs)"),
-    model: str | None = typer.Option(None, help="Model for arms 2 and 3 (default: settings.yaml)"),
+    provider: str | None = typer.Option(None, help="groq or claude (default: settings.yaml)"),
+    model: str | None = typer.Option(None, help="Model for arms 2 and 3 (default: the provider's)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies"),
 ) -> None:
     """Score every arm built so far against the right answers and write eval/report.md.
@@ -125,7 +132,7 @@ def evaluate(
         if batches
         else [b for b in every if b != cfg.data_gen.heldout_batch or final]
     )
-    resolver = _resolver(cfg, data, cache, live, model)
+    resolver = _resolver(cfg, data, cache, live, model, provider)
     try:
         scores = run_evaluation(data, chosen, cfg, final=final, resolver=resolver)
     except API_ERRORS as err:
@@ -149,22 +156,38 @@ def _api_failed(err: Exception) -> NoReturn:
 
 
 def _resolver(
-    cfg: "AppSettings", data: Path, cache: Path, live: bool, model: str | None
+    cfg: "AppSettings",
+    data: Path,
+    cache: Path,
+    live: bool,
+    model: str | None,
+    provider: str | None,
 ) -> "Resolver":
-    """A resolver that replays the cache, or (with live) may call the API."""
-    from invoiceguard.agent.backend import AnthropicBackend
+    """A resolver that replays the cache, or (with live) may call the provider's API."""
+    from invoiceguard.agent.backend import AnthropicBackend, Backend
     from invoiceguard.agent.cache import ReplyCache
+    from invoiceguard.agent.groq_backend import GroqBackend
     from invoiceguard.agent.resolver import Resolver
     from invoiceguard.guards import assert_cloud_allowed
     from invoiceguard.settings import EnvSettings
 
-    backend = None
+    name = provider or cfg.resolver.provider
+    backend: Backend | None = None
     if live:
-        assert_cloud_allowed(data, "claude")  # data/private/ never goes to a cloud model
-        key = EnvSettings().anthropic_api_key
-        backend = AnthropicBackend(key.get_secret_value() if key else None)
+        assert_cloud_allowed(data, name)  # data/private/ never goes to a cloud model
+        env = EnvSettings()
+        if name == "groq":
+            if env.groq_api_key is None:
+                typer.secho("Refused: GROQ_API_KEY is not set in .env.", fg="red", err=True)
+                raise typer.Exit(code=2)
+            backend = GroqBackend(env.groq_api_key.get_secret_value())
+        else:
+            key = env.anthropic_api_key
+            backend = AnthropicBackend(key.get_secret_value() if key else None)
     try:
-        return Resolver(cfg, ReplyCache(cache), backend=backend, live=live, model=model)
+        return Resolver(
+            cfg, ReplyCache(cache), backend=backend, live=live, model=model, provider=name
+        )
     except ValueError as err:
         typer.secho(f"Refused: {err}.", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from err
@@ -174,15 +197,18 @@ def _resolver(
 def pilot(
     batch: int = typer.Option(1, help="Development batch to take the pilot invoices from"),
     data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
-    live: bool = typer.Option(False, "--live", help="Run the pilot against the API (costs)"),
-    model: str | None = typer.Option(None, help="Model (default: settings.yaml)"),
+    live: bool = typer.Option(False, "--live", help="Run the pilot against the API"),
+    provider: str | None = typer.Option(None, help="groq or claude (default: settings.yaml)"),
+    model: str | None = typer.Option(None, help="Model (default: the provider's)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies"),
 ) -> None:
     """Estimate model cost before spending. With --live, run a small measured pilot."""
+    from invoiceguard.agent.limits import LimitReached
     from invoiceguard.agent.pilot import (
         arm_invoices,
         per_invoice_cost,
         pick_pilot,
+        replies_for,
         rough_estimate,
     )
     from invoiceguard.agent.tools import build_scope, supplier_rows
@@ -191,7 +217,8 @@ def pilot(
     from invoiceguard.matcher import match_batch
 
     cfg = load_settings()
-    chosen_model = model or cfg.resolver.model
+    resolver = _resolver(cfg, data, cache, live, model, provider)
+    limits = cfg.resolver.providers[resolver.provider].limits  # type: ignore[index]
     batch_data = load_batch(data, batch)
     if batch_data.info.heldout:
         typer.secho(f"Batch {batch} is held out; pilot on a development batch.", err=True)
@@ -201,47 +228,70 @@ def pilot(
     unresolved = {i.invoice_id for i in arm_invoices(batch_data, found, "rules_llm")}
     hard = [i for i in chosen if i.invoice_id in unresolved]
     easy = [i for i in chosen if i.invoice_id not in unresolved]
+    replies = replies_for(resolver.provider)
+    m = resolver.model
     guess = [
-        rough_estimate(batch_data, found, cfg, "rules_llm", chosen_model, hard),
-        rough_estimate(batch_data, found, cfg, "llm_only", chosen_model, easy),
+        rough_estimate(batch_data, found, cfg, "rules_llm", m, hard, replies),
+        rough_estimate(batch_data, found, cfg, "llm_only", m, easy, replies),
     ]
-    typer.echo(f"Model {chosen_model}; pilot of {len(chosen)} invoices from batch {batch}.")
+    tokens = sum(g.input_tokens + g.output_tokens for g in guess)
+    typer.echo(f"{resolver.provider} / {m}; pilot of {len(chosen)} invoices from batch {batch}.")
     typer.echo(
-        f"Guess before spending: {sum(g.input_tokens for g in guess):,} tokens in, "
-        f"{sum(g.output_tokens for g in guess):,} out, about ${sum(g.cost_usd for g in guess):.4f}"
+        f"Limits per run: {limits.max_requests} requests, {limits.max_tokens:,} tokens, "
+        f"${limits.max_cost_usd:.2f}; paced to {limits.requests_per_minute} requests and "
+        f"{limits.tokens_per_minute or 'unlimited'} tokens a minute."
+    )
+    typer.echo(
+        f"Guess before spending: {tokens:,} tokens, about ${sum(g.cost_usd for g in guess):.4f}"
     )
     for arm in ("llm_only", "rules_llm"):
-        est = rough_estimate(batch_data, found, cfg, arm, chosen_model)
-        typer.echo(f"  full {arm} on batch {batch}: {est.invoices} invoices, ~${est.cost_usd:.4f}")
+        est = rough_estimate(batch_data, found, cfg, arm, m, replies=replies)
+        fits = "fits" if est.input_tokens + est.output_tokens <= limits.max_tokens else "too big"
+        typer.echo(
+            f"  full {arm} on batch {batch}: {est.invoices} invoices, "
+            f"~{est.input_tokens + est.output_tokens:,} tokens ({fits} for one run), "
+            f"~${est.cost_usd:.4f}"
+        )
     if not live:
-        typer.echo("No API call made. Run with --live once the Owner approves the spend.")
+        typer.echo("No API call made. Run with --live once the Owner approves.")
         return
-    resolver = _resolver(cfg, data, cache, True, chosen_model)
     outcomes = {}
     for inv in chosen:
+        result = found.result_for(inv.invoice_id)
         rows = (
-            [*found.result_for(inv.invoice_id).row_ids]
-            + [c.row_id for c in found.result_for(inv.invoice_id).candidates]
+            [*result.row_ids, *(c.row_id for c in result.candidates)]
             if inv.invoice_id in unresolved
             else supplier_rows(batch_data, inv)
         )
         try:
             outcome = resolver.resolve(build_scope(batch_data, inv, rows))
+        except LimitReached as err:
+            typer.secho(f"Stopped: {err}. Replies so far are saved.", fg="yellow", err=True)
+            break
         except API_ERRORS as err:
             _api_failed(err)
         outcomes[inv.invoice_id] = outcome
         verdict = outcome.proposal.proposed_status.value if outcome.proposal else outcome.rejected
-        typer.echo(f"  {inv.invoice_id}: {verdict}, ${outcome.cost_usd:.5f}")
-    hard_cost = per_invoice_cost([outcomes[i.invoice_id] for i in hard])
-    easy_cost = per_invoice_cost([outcomes[i.invoice_id] for i in easy])
-    total = sum(o.cost_usd for o in outcomes.values())
-    calls = sum(o.live_calls for o in outcomes.values())
-    typer.echo(f"Measured pilot cost: ${total:.4f} ({calls} API calls)")
-    n_all = len(batch_data.register)
-    typer.echo(
-        f"  projected rules_llm on batch {batch}: ${hard_cost * len(unresolved):.4f}; "
-        f"llm_only: ${hard_cost * len(unresolved) + easy_cost * (n_all - len(unresolved)):.4f}"
-    )
+        calls = sum(c.allowed for c in outcome.tool_calls)
+        typer.echo(
+            f"  {inv.invoice_id}: {verdict}, {calls} tool calls, "
+            f"{outcome.usage.input_tokens + outcome.usage.output_tokens:,} tokens, "
+            f"${outcome.cost_usd:.5f}"
+        )
+    typer.echo(f"Measured: {resolver.guard.summary()}")
+    done = list(outcomes.values())
+    if done:
+        hard_cost = per_invoice_cost(
+            [outcomes[i.invoice_id] for i in hard if i.invoice_id in outcomes]
+        )
+        easy_cost = per_invoice_cost(
+            [outcomes[i.invoice_id] for i in easy if i.invoice_id in outcomes]
+        )
+        n_all = len(batch_data.register)
+        typer.echo(
+            f"  projected rules_llm on batch {batch}: ${hard_cost * len(unresolved):.4f}; "
+            f"llm_only: ${hard_cost * len(unresolved) + easy_cost * (n_all - len(unresolved)):.4f}"
+        )
 
 
 @app.command("migrate")

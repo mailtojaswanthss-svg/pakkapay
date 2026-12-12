@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from invoiceguard.agent.limits import CallGuard
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.domain import (
     BatchInfo,
@@ -17,6 +18,7 @@ from invoiceguard.domain import (
     tax_split,
 )
 from invoiceguard.rules.gstin import make_gstin
+from invoiceguard.settings import UsageLimits
 
 BUYER_STATE = "33"
 PERIOD = "2026-04"
@@ -133,3 +135,23 @@ def batch(
         filings=filings if filings is not None else [filing(V_IN), filing(V_OUT)],
         prior_payouts=payouts or [],
     )
+
+
+class FakeClock:
+    """Time that moves only when something sleeps, so rate-limit waits take no real time."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.slept: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+def fast_guard(limits: UsageLimits) -> CallGuard:
+    clock = FakeClock()
+    return CallGuard(limits, clock=clock, sleep=clock.sleep)

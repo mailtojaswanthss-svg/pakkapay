@@ -57,7 +57,7 @@ The brief is strong on positioning and the eval harness. Checked against the rep
 | `db/models.py` + Alembic migrations (SQLite) | **Keep, add migration 0002** | New tables: batches, purchase invoices, 2B rows, filings, decisions, payout instructions, holds. |
 | `api.py` + `review.py` + the H5 test ("only the human route can approve") | **Keep the pattern, new routes** | H5 becomes bound B8: no code path except the approval route can mark a payout approved. |
 | `guards.py` (privacy guard, unverified-config guard) | **Keep** | It stops real data from reaching a cloud model, and stops results being published on unverified config. |
-| `llm/base.py` `LLMProvider` | **Keep for v1; resolver is separate** | The resolver needs tool calls, so it has its own backend in `agent/backend.py` (Messages API, structured output). Ollama stays for offline development. Groq is dropped from v2. |
+| `llm/base.py` `LLMProvider` | **Keep for v1; resolver is separate** | The resolver needs tool calls, so it has its own backend in `agent/backend.py` (Messages API, structured output). Ollama stays for offline development. **Changed 12 Dec 2026:** Groq's free tier is back as the resolver's default provider (in `agent/groq_backend.py`, behind the same interface), with hard per-run limits. |
 | `generator/parties.py`, `catalog.py`, `config/hsn_rates.csv` | **Reuse** in the new `data_gen` | Vendors, valid GSTINs, HSN codes and rates already exist. |
 | `evaluation/stats.py` (Wilson intervals, percentiles) | **Reuse** | Every rate in `eval/report.md` gets an interval. |
 | v1 evaluation protocol (pre-registration, one look at the held-out set, commit hash per look) | **Reuse** | It is the strongest honesty signal for the panel. |
@@ -342,7 +342,7 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 |---|---|---|
 | D1 | UI: one Next.js page (brief) or a Streamlit page (v1, one language) | **Streamlit**: less to defend, AppTest already set up. Switch to Next.js if you want it as a frontend showcase |
 | D2 | Remove the v1-only modules from `main` after tagging `v1.0` | **Yes** (Part 1) |
-| D3 | Model and budget | `claude-haiku-5-5`; the Owner sets a ₹ cap; nothing runs live before the Phase 4 pilot estimate |
+| D3 | Model and budget | `claude-haiku-5-5`; the Owner sets a ₹ cap; nothing runs live before the Phase 4 pilot estimate. **12 Dec 2026:** Groq's free tier (`openai/gpt-oss-20b`) is the default until there is Anthropic credit, with hard per-run limits |
 | D4 | RazorpayX test payouts | Try in Phase 0. If unavailable, use the simulated ledger and say so in the README |
 
 ## Part 10. Risks
@@ -507,6 +507,14 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 **Live pilot, first try (12 Dec 2026, Owner approved):** the sign-in worked, but the API refused the first request: the Anthropic account has no credit balance (HTTP 400). **Nothing was spent and no reply was saved.** The commands now print one clear line for API errors (exit code 3) instead of a traceback.
 
 **Waiting on the Owner:** API credit on the Anthropic account (Plans & Billing) and a spend limit. Then the pilot is run again (guessed at about $0.0124 on Claude Haiku 5.5).
+
+**Groq as a free provider (12 Dec 2026, Owner asked):** with no Anthropic credit, the Owner asked for the free Groq tier "with limits and restrictions" so people can trust it.
+- `agent/groq_backend.py` (`groq` SDK 1.7.0): `openai/gpt-oss-20b` by default; tools on one call, then a strict JSON-schema call for the answer (Groq can't do both at once); temperature 0, seed 2026, 5 retries on a 429.
+- `agent/limits.py`: per run, a request, token and dollar limit checked **before** each call, and pacing to requests and tokens a minute. Groq: 900 requests, 180,000 tokens, $0.00, 25 a minute, 7,000 tokens a minute (just under the free tier's 1,000 / 200,000 a day and 30 / 8,000 a minute). Claude: 1,000 requests, 3,000,000 tokens, $1.00, 50 a minute.
+- `settings.yaml`: `resolver.provider` (default `groq`) and per-provider `allowed_models` and limits; every allowed model must be priced. `--provider` on `pilot` and `evaluate`; `doctor` warns when the key is missing.
+- Both backends now build their own messages from their own record of the conversation, so the cache keys did not change.
+- Guess, no API call: Groq pilot about 92,787 tokens; arm 3 batch 1 about 169,290 tokens (fits one run); arm 2 batch 1 about 1,975,504 tokens (too big for one free day). $0.
+- No live Groq call yet: there is no `GROQ_API_KEY` in `.env`. The live pilot waits for the Owner's key and go-ahead.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

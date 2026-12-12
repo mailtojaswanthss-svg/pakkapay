@@ -25,6 +25,7 @@ uv run invoiceguard generate # writes the 3 synthetic batches to data/synthetic/
 uv run invoiceguard match --batch 1  # rule-based matching; refuses held-out batch 3
 uv run invoiceguard evaluate         # scores the arms built so far; writes eval/report.md
 uv run invoiceguard pilot            # model cost guess before spending; calls nothing
+uv run invoiceguard pilot --live     # live pilot on Groq's free tier (needs GROQ_API_KEY in .env)
 uv run pytest                # all tests; no network, no API key
 ```
 
@@ -48,7 +49,7 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fi
 | `rules/gstin.py` | GSTIN format and mod-36 check character (property-tested) |
 | `db/` | SQLAlchemy models, Alembic migrations, hash-chained append-only audit log |
 | `guards.py` | Private data never goes to a cloud model; results aren't published on unverified GST config |
-| `agent/` | LLM resolver: three read-only tools scoped to one invoice, a checked JSON proposal, a reply cache for key-free replay, the cost pilot ([docs/resolver.md](docs/resolver.md)) |
+| `agent/` | LLM resolver: three read-only tools scoped to one invoice, a checked JSON proposal, a reply cache for key-free replay, the cost pilot, Groq (free, default) or Claude behind hard per-run limits ([docs/resolver.md](docs/resolver.md)) |
 | `llm/base.py` | v1's interface for local LLM backends (Ollama) |
 | `evaluation/` | Rules-only arms, model arms 2 and 3, scoring against the right answers, `eval/report.md` written from code ([docs/evaluation.md](docs/evaluation.md)); Wilson intervals in `stats.py` |
 | `policy/actions.py` | The action table: status → release in full, release with GST held, block, escalate (bounds come in Phase 6) |

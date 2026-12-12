@@ -36,6 +36,7 @@ from invoiceguard.settings import AppSettings
 CHARS_PER_TOKEN = 3
 TOOL_USE_OVERHEAD_TOKENS = 500  # the API's own tool-use instructions, per reply
 REPLIES_PER_INVOICE = 2  # one reply asking for the tools, one answering
+GROQ_REPLIES_PER_INVOICE = 3  # Groq answers in a separate schema-only call
 TOOL_CALL_CHARS = 300  # the model's three tool requests, as text
 
 
@@ -54,7 +55,11 @@ def _scope_for(data: BatchData, match: BatchMatch, inv: PurchaseInvoice, arm: st
     return build_scope(data, inv, [*result.row_ids, *(c.row_id for c in result.candidates)])
 
 
-def _input_tokens(scope: Scope, cfg: AppSettings) -> int:
+def replies_for(provider: str) -> int:
+    return GROQ_REPLIES_PER_INVOICE if provider == "groq" else REPLIES_PER_INVOICE
+
+
+def _input_tokens(scope: Scope, cfg: AppSettings, replies: int) -> int:
     fixed = (
         len(system_prompt(cfg)) + len(json.dumps(TOOL_DEFINITIONS)) + len(json.dumps(api_schema()))
     )
@@ -68,9 +73,9 @@ def _input_tokens(scope: Scope, cfg: AppSettings) -> int:
             (GET_VENDOR, {"vendor_id": scope.vendor.vendor_id}),
         )
     )
-    # Reply 1 reads the base; reply 2 reads it again plus the calls and results.
-    chars = REPLIES_PER_INVOICE * base + TOOL_CALL_CHARS + results
-    return chars // CHARS_PER_TOKEN + REPLIES_PER_INVOICE * TOOL_USE_OVERHEAD_TOKENS
+    # Reply 1 reads the base; each later reply reads it again plus the calls and results.
+    chars = replies * base + (replies - 1) * (TOOL_CALL_CHARS + results)
+    return chars // CHARS_PER_TOKEN + replies * TOOL_USE_OVERHEAD_TOKENS
 
 
 def arm_invoices(data: BatchData, match: BatchMatch, arm: str) -> list[PurchaseInvoice]:
@@ -90,9 +95,10 @@ def rough_estimate(
     arm: str,
     model: str,
     invoices: Sequence[PurchaseInvoice] | None = None,
+    replies: int = REPLIES_PER_INVOICE,
 ) -> Estimate:
     chosen = list(invoices) if invoices is not None else arm_invoices(data, match, arm)
-    tokens_in = sum(_input_tokens(_scope_for(data, match, i, arm), cfg) for i in chosen)
+    tokens_in = sum(_input_tokens(_scope_for(data, match, i, arm), cfg, replies) for i in chosen)
     tokens_out = len(chosen) * cfg.resolver.estimate_output_tokens
     per_in, per_out = cfg.resolver.prices_usd_per_mtok[model]
     cost = (tokens_in * per_in + tokens_out * per_out) / 1_000_000

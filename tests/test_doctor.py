@@ -6,6 +6,7 @@ from invoiceguard.doctor import (
     check_gst_config,
     check_ollama,
     check_python,
+    check_resolver_key,
     check_settings,
 )
 from invoiceguard.settings import EnvSettings
@@ -45,3 +46,16 @@ def test_cloud_mode_with_key_warns() -> None:
 def test_unreachable_ollama_is_only_a_warning() -> None:
     # Ollama is an optional offline fallback in v2, so it can't block the project.
     assert check_ollama(_env(ollama_host="http://127.0.0.1:9")).status == "warn"
+
+
+def test_resolver_key_missing_is_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    result = check_resolver_key(_env(), "groq")
+    assert result.status == "warn"
+    assert "GROQ_API_KEY" in result.detail
+
+
+def test_resolver_key_present_never_shows_the_key() -> None:
+    result = check_resolver_key(_env(groq_api_key="secret-test-value"), "groq")
+    assert result.status == "ok"
+    assert "secret-test-value" not in result.detail

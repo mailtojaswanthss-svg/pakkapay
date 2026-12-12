@@ -90,6 +90,15 @@ def check_env(env: EnvSettings) -> Check:
     return Check("Privacy mode", "warn", f"CLOUD mode ({env.llm_provider}): synthetic data only")
 
 
+def check_resolver_key(env: EnvSettings, provider: str) -> Check:
+    """Only `--live` needs a key; replay and the cost guess run without one."""
+    keys = {"groq": env.groq_api_key, "claude": env.anthropic_api_key}
+    name = {"groq": "GROQ_API_KEY", "claude": "ANTHROPIC_API_KEY"}[provider]
+    if keys[provider] is None:
+        return Check("Resolver key", "warn", f"{provider}: {name} not set; --live is refused")
+    return Check("Resolver key", "ok", f"{provider}: {name} set (read from .env)")
+
+
 def run_checks() -> list[Check]:
     env = EnvSettings()
     checks: list[Callable[[], Check]] = [
@@ -99,5 +108,6 @@ def run_checks() -> list[Check]:
         check_disk,
         lambda: check_ollama(env),
         lambda: check_env(env),
+        lambda: check_resolver_key(env, load_settings().resolver.provider),
     ]
     return [check() for check in checks]

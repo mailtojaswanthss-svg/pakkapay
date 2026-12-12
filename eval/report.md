@@ -12,8 +12,8 @@
 | Invoices scored per arm | 400 |
 | Data seed | 2026 |
 | Dataset manifest (sha256) | `8a7bc611401f9d89` |
-| settings.yaml (sha256) | `722e7bb5642aa14f` |
-| Code commit | `8d44f3a+uncommitted` |
+| settings.yaml (sha256) | `472604a5c59b8797` |
+| Code commit | `de802b6+uncommitted` |
 
 Rates show the share right, a Wilson 95% interval in brackets, and the counts.
 Amounts are on proposals, before a person approves anything. Within ₹1 of the right amount counts as right.
@@ -24,8 +24,8 @@ Amounts are on proposals, before a person approves anything. Within ₹1 of the 
 |---|---|---|---|---|---|---|---|
 | Matcher alone (reference) | 90.8% [87.5-93.2] (363/400) | 90.8% [87.5-93.2] (363/400) | 50.0% [35.2-64.8] (20/40) | 62 | ₹0.00 | ₹0.00 | ₹1,861,991.82 |
 | 1. Rules only (strong baseline) | 97.5% [95.5-98.6] (390/400) | 97.5% [95.5-98.6] (390/400) | 100.0% [91.2-100.0] (40/40) | 35 | ₹0.00 | ₹0.00 | ₹506,329.93 |
-| 2. LLM only, no verifier | not run: batch 1: no saved reply for b1-i0001 (key e6f0462ed337) |  |  |  |  |  |  |
-| 3. Rules + LLM, no verifier | not run: batch 1: no saved reply for b1-i0003 (key c00c40f16f47) |  |  |  |  |  |  |
+| 2. LLM only, no verifier | not run: batch 1: no saved reply for b1-i0001 (key ab40f5eb61db) |  |  |  |  |  |  |
+| 3. Rules + LLM, no verifier | not run: batch 1: no saved reply for b1-i0003 (key 9407717f15d6) |  |  |  |  |  |  |
 | 4. Rules + LLM + verifier (InvoiceGuard) | not built yet (Phase 5) |  |  |  |  |  |  |
 
 - **Over-released:** money proposed for release above the right amount (a paid duplicate, or GST that should have been held).

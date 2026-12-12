@@ -32,6 +32,7 @@ from invoiceguard.agent.backend import (
     price_usd,
 )
 from invoiceguard.agent.cache import CacheMiss, ReplyCache, request_key
+from invoiceguard.agent.limits import CallGuard
 from invoiceguard.agent.proposal import ResolverProposal, api_schema
 from invoiceguard.agent.tools import (
     TOOL_DEFINITIONS,
@@ -105,16 +106,26 @@ class Resolver:
         backend: Backend | None = None,
         live: bool = False,
         model: str | None = None,
+        provider: str | None = None,
+        guard: CallGuard | None = None,
     ) -> None:
         self.cfg = cfg
         self.cache = cache
         self.backend = backend
         self.live = live
-        self.model = model or cfg.resolver.model
+        self.provider = provider or cfg.resolver.provider
+        if self.provider not in cfg.resolver.providers:
+            raise ValueError(f"unknown provider {self.provider!r}")
+        chosen = cfg.resolver.providers[self.provider]
+        self.model = model or chosen.model
+        if self.model not in chosen.allowed_models:
+            raise ValueError(f"model {self.model!r} is not allowed for {self.provider}")
         if self.model not in cfg.resolver.prices_usd_per_mtok:
             raise ValueError(f"no price for {self.model!r} in settings.yaml resolver section")
         if live and backend is None:
             raise ValueError("live mode needs a backend")
+        self.guard = guard or CallGuard(chosen.limits)
+        self.prices = cfg.resolver.prices_usd_per_mtok[self.model]
         self.system = system_prompt(cfg)
         self.schema = api_schema()
 
@@ -130,7 +141,7 @@ class Resolver:
         tools = ToolBox(scope)
         prompt = user_prompt(scope, note)
         history: list[dict[str, Any]] = []
-        raw: list[Any] = []
+        raw: list[Any] = []  # the backend's own record of each assistant turn
         out = Outcome(invoice_id=scope.invoice.invoice_id, proposal=None, rejected="")
         turn: Turn | None = None
         for _ in range(self.cfg.resolver.max_turns):
@@ -153,12 +164,12 @@ class Resolver:
             for req in turn.tool_requests:
                 text, is_error = tools.call(req.name, req.arguments)
                 results.append({"tool_use_id": req.id, "content": text, "is_error": is_error})
-            history.append({"turn": turn.model_dump(mode="json", exclude={"usage", "model"})})
+            dumped = turn.model_dump(mode="json", exclude={"usage", "model", "api_calls"})
+            history.append({"turn": dumped})
             history.append({"tool_results": results})
-            raw.append({"role": "assistant", "content": raw_content})
-            raw.append({"role": "user", "content": [{"type": "tool_result", **r} for r in results]})
+            raw.append(raw_content)
         out.tool_calls = tools.log
-        out.cost_usd = price_usd(out.usage, self.cfg.resolver.prices_usd_per_mtok[self.model])
+        out.cost_usd = price_usd(out.usage, self.prices)
         out.proposal, out.rejected = _check(turn, scope.invoice.invoice_id)
         return out
 
@@ -172,8 +183,10 @@ class Resolver:
                 raise CacheMiss(f"no saved reply for {out.invoice_id} (key {key[:12]})")
             return cached, None
         assert self.backend is not None
+        self.guard.before_call()  # raises LimitReached before anything is sent
         turn, raw_content = self.backend.turn(request, raw)
-        out.live_calls += 1
+        self.guard.after_call(turn.usage, price_usd(turn.usage, self.prices), turn.api_calls)
+        out.live_calls += turn.api_calls
         self.cache.put(key, turn)
         return turn, raw_content
 

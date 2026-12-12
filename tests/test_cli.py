@@ -93,7 +93,8 @@ def test_a_failed_api_call_is_one_clear_line(
     monkeypatch.setattr("invoiceguard.agent.backend.AnthropicBackend.turn", broke)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
     assert runner.invoke(app, ["generate", "--out", str(tmp_path)]).exit_code == 0
-    args = ["pilot", "--data", str(tmp_path), "--live", "--cache", str(tmp_path / "c")]
+    args = ["pilot", "--data", str(tmp_path), "--live", "--provider", "claude"]
+    args += ["--cache", str(tmp_path / "c")]
     result = runner.invoke(app, args)
     assert result.exit_code == 3
     assert "The API call failed: credit balance is too low" in result.output

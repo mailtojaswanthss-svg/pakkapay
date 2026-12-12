@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from invoiceguard.agent.cache import CacheMiss
+from invoiceguard.agent.limits import LimitReached
 from invoiceguard.agent.resolver import Resolver
 from invoiceguard.config import CONFIG_DIR, load_state_codes
 from invoiceguard.data_gen.files import load_batch
@@ -33,8 +34,9 @@ def evaluate(
 ) -> list[ArmScore]:
     """Score every arm. With a resolver, arms 2 and 3 run too.
 
-    A model arm with a reply missing from the cache (in replay mode) is reported
-    as not run, with the reason, instead of being scored on part of the data.
+    A model arm with a reply missing from the cache (in replay mode), or one
+    stopped by a usage limit, is reported as not run, with the reason, instead
+    of being scored on part of the data. Replies fetched before the stop stay saved.
     """
     loaded = [load_batch(data_root, b) for b in batches]
     heldout = [d.info.batch for d in loaded if d.info.heldout]
@@ -56,7 +58,7 @@ def evaluate(
                 continue
             try:
                 per_arm[arm].append((fn(data, match, cfg), data, labels, only_2b))
-            except CacheMiss as err:
+            except (CacheMiss, LimitReached) as err:
                 not_run[arm] = f"batch {data.info.batch}: {err}"
     return [
         ArmScore(arm=arm, not_run=not_run[arm])

@@ -1,15 +1,42 @@
 # The LLM resolver (v2, Phase 4)
 
-`src/invoiceguard/agent/` sends one invoice that the rules couldn't settle to Claude, lets the model read a few facts through read-only tools, and gets back a **proposal**: a status, the 2B rows, quoted evidence, a reason code and a confidence. Code checks the shape of every reply. Phase 5 adds the verifier, which checks the content. A person approves every payout. Demo, not tax advice.
+`src/invoiceguard/agent/` sends one invoice that the rules couldn't settle to a language model (Groq's free tier by default, or Claude), lets the model read a few facts through read-only tools, and gets back a **proposal**: a status, the 2B rows, quoted evidence, a reason code and a confidence. Code checks the shape of every reply. Phase 5 adds the verifier, which checks the content. A person approves every payout. Demo, not tax advice.
 
 ```bash
 uv run invoiceguard pilot                # cost guess for a 10-invoice pilot and full runs; calls nothing
-uv run invoiceguard pilot --live         # the measured pilot (costs money: needs the Owner's go-ahead)
+uv run invoiceguard pilot --live         # the measured pilot (needs the Owner's go-ahead)
+uv run invoiceguard pilot --provider claude   # same, with Claude instead of the default (groq)
 uv run invoiceguard evaluate             # replays saved replies; arms 2 and 3 say "not run" if none are saved
 uv run invoiceguard evaluate --live      # fetches missing replies from the API and saves them (costs money)
 ```
 
-Credentials for `--live` come from the environment, never from the code: `ant auth login`, or `ANTHROPIC_API_KEY` in `.env` (not committed). If the API refuses a call (no credit, a bad key, no network), the command prints one line and exits with code 3; replies saved before the failure stay saved.
+Credentials for `--live` come from the environment, never from the code: `GROQ_API_KEY` in `.env` for Groq (a free key from console.groq.com), and `ant auth login` or `ANTHROPIC_API_KEY` for Claude. `.env` is never committed. Without the key the command refuses before calling anything (exit code 2), and `invoiceguard doctor` warns. If the API refuses a call (no credit, a bad key, no network), the command prints one line and exits with code 3; replies saved before the failure stay saved.
+
+## Providers, limits and restrictions
+
+Two providers sit behind one interface (`agent/backend.py`): `groq` (default; free tier, `openai/gpt-oss-20b`) and `claude` (paid, `claude-haiku-5-5`). Everything after the reply (validation, scope checks, the verifier, the policy, human approval) is the same code for both, so swapping the model changes nothing about what is allowed.
+
+**Hard limits per run** (`settings.yaml`, `resolver.providers.<name>.limits`, enforced by `agent/limits.py`). Each is checked **before** a call is sent; when one would be crossed the run stops with one line, and the replies already saved stay saved:
+
+| Limit | Groq | Claude | Why |
+|---|---|---|---|
+| Requests per run | 900 | 1,000 | Groq's free tier allows 1,000 a day; we stop below it |
+| Tokens per run | 180,000 | 3,000,000 | Groq's free tier allows 200,000 a day |
+| Spend per run | $0.00 | $1.00 | Groq is free; any priced call would be refused |
+| Requests a minute | 25 | 50 | Groq allows 30; we wait instead of getting a 429 |
+| Tokens a minute | 7,000 | not paced | Groq allows 8,000 |
+
+Groq's free limits (30 requests and 8,000 tokens a minute, 1,000 requests and 200,000 tokens a day for both gpt-oss models) are from console.groq.com/docs/rate-limits, checked 12 Dec 2026. Check them again before relying on them.
+
+**Restrictions:**
+- **Only listed models.** Each provider has `allowed_models`; any other model is refused before the run starts, and every allowed model must have a price.
+- **No private data to a cloud model.** Anything under `data/private/` is refused for both providers; only the synthetic batches are sent.
+- **Keys from `.env` only,** never in code, logs or the cache. `doctor` says whether a key is set, never what it is.
+- **Replay never touches the limits.** A saved reply costs nothing and is not counted.
+
+**How a Groq reply works.** Groq can't combine tools and a JSON schema in one call, so a final answer takes two calls: the first offers the three tools; once the model stops asking for tools, a second call with no tools asks for the answer in the `ResolverProposal` schema (strict mode). Both calls count against the limits. `temperature=0` and a fixed seed make it as repeatable as Groq allows, but the cache is still what makes the numbers repeatable. The SDK retries a 429 up to 5 times.
+
+**Guess before spending (Groq gpt-oss-20b, `invoiceguard pilot --provider groq` on 12 Dec 2026, no API call):** pilot about 92,787 tokens; arm 3 on batch 1 about 169,290 tokens (fits one run); arm 2 on batch 1 about 1,975,504 tokens, which is **too big for one free day**: the token limit stops it and the rest waits for the next day's run. Cost $0. These are guesses from character counts (3 replies per invoice assumed for Groq), not measurements.
 
 ## How one invoice is resolved
 
@@ -39,9 +66,9 @@ Credentials for `--live` come from the environment, never from the code: `ant au
 - Each reply is saved under `eval/llm_cache/` with a sha256 key over the model, system prompt, user prompt, tool definitions, output schema, reply limit, effort and the conversation so far (which holds every tool result). Change any of them and the key changes, so a stale reply is never reused.
 - **Replay is the default.** A missing reply raises `CacheMiss`; nothing is sent to the API by accident. With `--live`, an invoice whose conversation isn't fully saved is run again from its first turn, so the model always sees a real conversation of its own.
 - The data is synthetic, so the cache is committed. A reviewer can re-run every model number with no API key and at no cost.
-- **Live runs are not repeatable** (current models don't accept a temperature setting). The cache is what makes the numbers repeatable.
+- **Live runs are not repeatable** (current Claude models don't accept a temperature setting; Groq takes temperature 0 and a seed but doesn't promise identical replies). The cache is what makes the numbers repeatable.
 
-## Cost
+## Cost (Claude)
 
 - Prices (US dollars per million tokens, input and output) are in `settings.yaml`, from Anthropic's model table: Claude Haiku 5.5 $0.10 / $0.50, Claude Sonnet 5.5 $2.00 / $10.00. Check them before spending.
 - Each saved reply keeps its token counts, so a replay reports what the replies cost when they were fetched.
@@ -63,4 +90,4 @@ The model reports a confidence between 0 and 1. It is **not calibrated** until t
 
 ## Tests
 
-`tests/test_resolver.py` uses a scripted fake model, so no test needs a network or a key: the tool-then-answer path, replay from the cache with no backend, replay mode refusing to call on a miss, the cache key covering tool results, schema and model, six kinds of bad reply, odd stop reasons, running out of turns, every tool and data refusal, refused calls sent back as errors, the tax shortfall worked out by code, and the request the real adapter builds (with a stub client). `tests/test_evaluation.py` runs arms 2 and 3 end to end with a fake model and replays them.
+`tests/test_resolver.py` uses a scripted fake model, so no test needs a network or a key: the tool-then-answer path, replay from the cache with no backend, replay mode refusing to call on a miss, the cache key covering tool results, schema and model, six kinds of bad reply, odd stop reasons, running out of turns, every tool and data refusal, refused calls sent back as errors, the tax shortfall worked out by code, and the request the real adapter builds (with a stub client). The limits have their own tests: the request, token and spend limits stop a run before anything is sent, pacing waits (with a fake clock), the free tier never spends, and only allowed, priced models run. The Groq adapter is tested with a stub client: tools on the first call and no schema, a schema-only second call, tool results sent back, and bad tool arguments refused. `tests/test_evaluation.py` runs arms 2 and 3 end to end with a fake model and replays them.

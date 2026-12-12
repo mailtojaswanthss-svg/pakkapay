@@ -52,12 +52,33 @@ evaluation:                       # PLAN.md, Part 6. Tuned on batches 1 and 2 on
   typo_max_date_gap_days: 0       # ... and dated the same day: a mistyped number doesn't change the date
 
 resolver:                         # PLAN.md, Part 4.4. Tuned on batches 1 and 2 only.
-  model: "claude-haiku-5-5"       # cheap for bulk; claude-sonnet-5-5 only with the Owner's spend approval
-  effort: "medium"                # the model's own default, set explicitly
+  provider: "groq"                # default provider; --provider claude switches
+  providers:
+    groq:                         # free tier (console.groq.com/docs/rate-limits, checked 2026-12-12)
+      model: "openai/gpt-oss-20b"
+      allowed_models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]
+      limits:                     # kept below the free tier's 30 RPM, 1K RPD, 8K TPM, 200K TPD
+        max_requests: 900         # per run
+        max_tokens: 180000        # per run, in + out
+        max_cost_usd: 0.0         # free tier: if a call ever costs money, no further call is made
+        requests_per_minute: 25
+        tokens_per_minute: 7000
+    claude:
+      model: "claude-haiku-5-5"   # claude-sonnet-5-5 only with the Owner's spend approval
+      allowed_models: ["claude-haiku-5-5", "claude-sonnet-5-5"]
+      limits:
+        max_requests: 1000        # per run
+        max_tokens: 3000000       # per run, in + out
+        max_cost_usd: 1.00        # per run; raise only with the Owner's approval
+        requests_per_minute: 50
+        tokens_per_minute: 0      # no token pacing
+  effort: "medium"                # Claude only; the model's own default, set explicitly
   max_tokens: 8000                # per reply; thinking counts towards it
   max_turns: 6                    # replies per invoice before it is escalated
   pilot_invoices: 10              # live invoices in the cost pilot (half rules-unresolved, half clean)
-  prices_usd_per_mtok:            # (input, output). From Anthropic's model table as cached 2026-11-03; check before spending
+  prices_usd_per_mtok:            # (input, output). Claude: Anthropic's model table, cached 2026-11-03. Groq: free tier, no charge
     claude-haiku-5-5: [0.10, 0.50]
     claude-sonnet-5-5: [2.00, 10.00]
+    openai/gpt-oss-20b: [0.0, 0.0]
+    openai/gpt-oss-120b: [0.0, 0.0]
   estimate_output_tokens: 1500    # assumed output (thinking + JSON) per invoice, for the pre-spend estimate only

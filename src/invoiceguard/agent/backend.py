@@ -47,6 +47,7 @@ class Turn(Record):
     tool_requests: list[ToolRequest]
     usage: Usage
     model: str
+    api_calls: int = 1  # HTTP requests behind this reply (Groq's final answer takes 2)
 
 
 @dataclass(frozen=True)
@@ -66,9 +67,18 @@ class Request:
 class Backend(Protocol):
     name: str
 
-    def turn(self, request: Request, raw_history: list[Any]) -> tuple[Turn, Any]:
-        """Return the reply and the raw assistant content to send back next time."""
+    def turn(self, request: Request, raw_assistant: list[Any]) -> tuple[Turn, Any]:
+        """Return the reply and the backend's own record of it.
+
+        `raw_assistant` holds that record for each earlier tool turn, in order;
+        the tool results for turn i are `request.history[2 * i + 1]`.
+        """
         ...
+
+
+def tool_results(request: Request, turn_index: int) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = request.history[2 * turn_index + 1]["tool_results"]
+    return results
 
 
 def price_usd(usage: Usage, prices: tuple[float, float]) -> float:
@@ -87,8 +97,12 @@ class AnthropicBackend:
 
         self._client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
 
-    def turn(self, request: Request, raw_history: list[Any]) -> tuple[Turn, Any]:
-        messages = [{"role": "user", "content": request.prompt}, *raw_history]
+    def turn(self, request: Request, raw_assistant: list[Any]) -> tuple[Turn, Any]:
+        messages: list[dict[str, Any]] = [{"role": "user", "content": request.prompt}]
+        for i, content in enumerate(raw_assistant):
+            messages.append({"role": "assistant", "content": content})  # thinking kept as is
+            blocks = [{"type": "tool_result", **r} for r in tool_results(request, i)]
+            messages.append({"role": "user", "content": blocks})
         response = self._client.messages.create(  # type: ignore[call-overload]
             model=request.model,
             max_tokens=request.max_tokens,
