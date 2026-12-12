@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from invoiceguard.cli import app
@@ -10,7 +11,7 @@ runner = CliRunner()
 def test_help_lists_commands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("doctor", "generate", "match", "evaluate", "migrate"):
+    for command in ("doctor", "generate", "match", "evaluate", "pilot", "migrate"):
         assert command in result.output
 
 
@@ -40,6 +41,29 @@ def test_evaluate_writes_a_draft_report_and_refuses_the_heldout_batch(tmp_path: 
     assert "Draft: development batches 1, 2 only" in out.read_text(encoding="utf-8")
     refused = runner.invoke(app, ["evaluate", "--data", str(data), "--batches", "3"])
     assert refused.exit_code == 2
+
+
+def test_pilot_estimates_cost_without_calling_the_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the API client must not be built without --live")
+
+    monkeypatch.setattr("invoiceguard.agent.backend.AnthropicBackend.__init__", no_network)
+    assert runner.invoke(app, ["generate", "--out", str(tmp_path)]).exit_code == 0
+    result = runner.invoke(app, ["pilot", "--data", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "Guess before spending" in result.output and "No API call made" in result.output
+    held = runner.invoke(app, ["pilot", "--data", str(tmp_path), "--batch", "3"])
+    assert held.exit_code == 2
+
+
+def test_evaluate_reports_model_arms_not_run_without_saved_replies(tmp_path: Path) -> None:
+    data, out = tmp_path / "data", tmp_path / "report.md"
+    args = ["evaluate", "--data", str(data), "--out", str(out), "--cache", str(tmp_path / "c")]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "llm_only: not run" in result.output and "rules_llm: not run" in result.output
 
 
 def test_migrate_creates_the_database(tmp_path: Path) -> None:

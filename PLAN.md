@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 3 are done (see the progress log); Phase 4 (LLM resolver) is next. It starts with a 10-invoice pilot and a cost estimate for the Owner.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 3 are done and Phase 4 (LLM resolver) is built (see the progress log). Phase 4 finishes with the live 10-invoice pilot, which waits for the Owner's spend approval.** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -33,7 +33,7 @@ The brief is strong on positioning and the eval harness. Checked against the rep
 | 13 | "Flask works too" | FastAPI is already in the repo and tested. | FastAPI only. |
 | 14 | One Next.js page, "you already ship Next.js" | v1's review screen is Streamlit (an Owner decision), with AppTest coverage. A second language is one more thing to defend in front of the panel. | **Open decision D1** (Part 9). |
 | 15 | Intake | Aggregator sites list **5 Sep 2026** as the close date, which has passed. Razorpay's own page shows no date and still links an "Apply now" form. The AI Builders page has an always-open form. | Week 0: the Owner confirms the form still accepts responses. The project is worth building either way (brief, "Verdict"). |
-| 16 | "Agent Studio is built on the Claude Agent SDK" | This comes from press coverage (AIM). This plan has not verified it. | Use the Agent SDK because it fits the design (Part 4), and don't rest the pitch on that claim. |
+| 16 | "Agent Studio is built on the Claude Agent SDK" | This comes from press coverage (AIM). This plan has not verified it. | Don't rest the pitch on that claim. **Changed in Phase 4:** the resolver uses the Messages API, not the Agent SDK (Part 4.4 says why). |
 
 **Known errors in the current repo (12 Dec 2026):**
 - **Fixed in this change:**
@@ -57,7 +57,7 @@ The brief is strong on positioning and the eval harness. Checked against the rep
 | `db/models.py` + Alembic migrations (SQLite) | **Keep, add migration 0002** | New tables: batches, purchase invoices, 2B rows, filings, decisions, payout instructions, holds. |
 | `api.py` + `review.py` + the H5 test ("only the human route can approve") | **Keep the pattern, new routes** | H5 becomes bound B8: no code path except the approval route can mark a payout approved. |
 | `guards.py` (privacy guard, unverified-config guard) | **Keep** | It stops real data from reaching a cloud model, and stops results being published on unverified config. |
-| `llm/base.py` `LLMProvider` | **Change** | Add a Claude Agent SDK provider with structured output. Ollama stays for offline development. Groq is dropped from v2. |
+| `llm/base.py` `LLMProvider` | **Keep for v1; resolver is separate** | The resolver needs tool calls, so it has its own backend in `agent/backend.py` (Messages API, structured output). Ollama stays for offline development. Groq is dropped from v2. |
 | `generator/parties.py`, `catalog.py`, `config/hsn_rates.csv` | **Reuse** in the new `data_gen` | Vendors, valid GSTINs, HSN codes and rates already exist. |
 | `evaluation/stats.py` (Wilson intervals, percentiles) | **Reuse** | Every rate in `eval/report.md` gets an interval. |
 | v1 evaluation protocol (pre-registration, one look at the held-out set, commit hash per look) | **Reuse** | It is the strongest honesty signal for the panel. |
@@ -94,7 +94,7 @@ The brief is strong on positioning and the eval harness. Checked against the rep
  GSTR-2B extract ───┼─► 1 MATCHER (rules) ──matched──────────────────────────┐
  filing status ─────┤        │ unresolved + candidate rows                     │
  past payouts (MCP)─┘        ▼                                                 ▼
-                       2 RESOLVER (Claude Agent SDK,        3 VERIFIER (code) ──fail──► exceptions (reason code)
+                       2 RESOLVER (Claude, Messages API,    3 VERIFIER (code) ──fail──► exceptions (reason code)
                           read-only tools, JSON schema) ──►        │ pass
                                                                    ▼
                                                    4 POLICY + BOUNDS ──► RELEASE_FULL / RELEASE_WITH_GST_HOLD / BLOCK / ESCALATE
@@ -128,7 +128,7 @@ Code lives in `src/invoiceguard/<module>/` and keeps v1's src layout. The brief'
 | `PriorPayout` | payout_id, vendor_id, invoice_id (from the payout reference/notes), amount_paise, status. Read from MCP or the ledger |
 | `GroundTruth` | invoice_id, case_type, variant (`seen`/`unseen`), true_row_ids, correct_status, correct_action, correct_hold_paise, itc_at_risk_paise |
 | `MatchResult` | invoice_id, status (`MATCHED_EXACT`, `MATCHED_TOLERANCE`, `NOT_IN_2B`, `DUPLICATE`, `GSTIN_INVALID`, `UNRESOLVED`), matched_row_ids, rule_hits, candidate_row_ids |
-| `ResolverProposal` | invoice_id, proposed_status (`MATCHED_FUZZY`, `SPLIT_MATCH`, `CREDIT_NOTE_MATCH`, `NOT_IN_2B`, `TAX_MISMATCH`, `WRONG_GSTIN`, `CANNOT_DECIDE`), matched_row_ids, evidence: list of {field, invoice_value, row_id, row_value}, reason_code (enum), confidence (0–1) |
+| `ResolverProposal` | invoice_id, proposed_status (`MATCHED`, `SPLIT_MATCH`, `CREDIT_NOTE_MATCH`, `NOT_IN_2B`, `SUPPLIER_3B_NOT_FILED`, `TAX_MISMATCH`, `DUPLICATE`, `WRONG_GSTIN`, `CANNOT_DECIDE`; the extra three let arm 2 cover every case), matched_row_ids, evidence: list of {field, invoice_value, row_id, row_value}, reason_code (enum), confidence (0–1) |
 | `Verification` | invoice_id, passed, checks: list of {code, passed, detail}, final_status |
 | `Decision` | invoice_id, action, release_paise, hold_paise, reason_codes, legal_basis, hold_review_by |
 | `PayoutInstruction` | instruction_id, batch_id, vendor_id, invoice_id, amount_paise, idempotency_key, state, approved_by, approved_at, provider_payout_id |
@@ -163,9 +163,9 @@ There is no free text anywhere in the model's output. Every field is an enum, an
 - Anything left becomes `UNRESOLVED`, with the top-k candidate rows for the same GSTIN (or a near GSTIN).
 - Tests: a table-driven test per case; property tests (a row is matched at most once; matching is the same whatever order the rows come in).
 
-### 4.4 `agent`: LLM resolver (Claude Agent SDK, Python)
-- `query()` with `output_format={"type": "json_schema", "schema": ResolverProposal.model_json_schema()}`. The result is validated again with `ResolverProposal.model_validate`.
-- **Read-only tools** (in-process SDK MCP server), on an explicit allow-list:
+### 4.4 `agent`: LLM resolver (Claude Messages API, Python)
+- **Changed in Phase 4:** the Messages API with a code-owned tool loop, not the Claude Agent SDK. The Agent SDK runs the Claude Code harness with built-in file, shell and web tools that would have to be switched off; with the Messages API the model is offered only the three tools below. Structured output via `output_config.format` with `ResolverProposal`'s schema (minus the keywords the API rejects); the reply is validated again with `ResolverProposal.model_validate`.
+- **Read-only tools**, on an explicit allow-list enforced in code:
   - `get_candidate_rows(invoice_id)`
   - `get_filing_status(gstin, period)`
   - `get_vendor(vendor_id)`
@@ -303,7 +303,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 1. `data_gen` ✅ | Generator + labels + the README mix table | Determinism and label tests pass |
 | 2. `matcher` ✅ | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
 | 3. `evaluation` ✅ | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
-| 4. `agent` | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner |
+| 4. `agent` 🔶 | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner (guess reported; the live pilot waits for spend approval) |
 | 5. `verifier` | All the V_ codes | One pass and one fail test per code, plus property tests |
 | 6. `policy` | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
 | 7. Audit | New event types; concurrent-writer test | `verify_chain` is green after a batch |
@@ -481,6 +481,30 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 **Also found:** the Phase 2 test "normalising twice changes nothing" was false for the fixed normaliser (`0-5` → `05` → `5`). The matcher normalises raw numbers once, on both sides, so no decision is affected. The test now checks properties that hold (case and the kind of separator never matter; the key is letters and digits only) and documents the edge case. Hypothesis also rejected a first replacement that claimed deleting separators never matters: they mark where a digit run ends.
 
 **Numbers above this entry** (Phases 1–3) describe the dataset before contract vendors and are kept as history. The current numbers are in [docs/matcher.md](docs/matcher.md), [docs/evaluation.md](docs/evaluation.md) and [eval/report.md](eval/report.md).
+
+### Phase 4: LLM resolver (built 12 Dec 2026; live pilot waits for the Owner)
+**Built:**
+- `agent/proposal.py`: the `ResolverProposal` schema (enums, ids, numbers and quoted values only) and its mapping to the policy's statuses.
+- `agent/tools.py`: three read-only tools scoped to one invoice. Unknown tool names and out-of-scope ids, GSTINs, periods or vendors are refused and logged.
+- `agent/resolver.py`: the tool loop (at most 6 replies), validation of the final JSON, and rejection (escalate) for bad JSON, another invoice's id, a refusal, a cut-off reply or too many turns.
+- `agent/cache.py`: sha256-keyed reply cache under `eval/llm_cache/`. Replay is the default and never calls the API; `--live` fills misses.
+- `agent/backend.py`: the Messages API adapter (`anthropic` SDK 2.20.0) with structured output and effort; tests use a scripted fake.
+- `evaluation/model_arms.py`: **arm 2** (LLM only: every invoice, every 2B row of the supplier) and **arm 3** (rules + LLM: the matcher's `UNRESOLVED` invoices and its candidate rows). The report gains model use and cost, and calibration by confidence band.
+- `invoiceguard pilot`: a pre-spend cost guess with its assumptions printed; `--live` runs the measured 10-invoice pilot. [docs/resolver.md](docs/resolver.md).
+
+**Measured:**
+- Pre-spend guess, Claude Haiku 5.5, no API call: pilot about $0.0124; arm 3 about $0.0232 (batch 1) and $0.0220 (batch 2); arm 2 about $0.2535 and $0.2551. These are guesses from character counts, not measurements.
+- No live call has been made, so arms 2 and 3 have no saved replies. `eval/report.md` lists them as not run.
+- 216 tests pass; coverage 97% overall and 98–100% for `agent/` (the real API adapter is tested with a stub client, not the network); ruff and mypy are clean.
+
+**Deviations from the plan:**
+- **Messages API instead of the Claude Agent SDK** (Part 4.4 says why).
+- **Arm 3's "rules" are the matcher,** not the rules-only fallbacks, so arm 3 is exactly InvoiceGuard without the verifier.
+- **Three more proposal statuses** (`SUPPLIER_3B_NOT_FILED`, `DUPLICATE`, and `MATCHED` in place of `MATCHED_FUZZY`) so arm 2 can cover every case.
+- **`--live` fills cache misses** rather than re-asking for everything. To re-ask, delete the saved replies first.
+- **No throughput or latency yet:** a replay takes no model time, so they need live runs.
+
+**Waiting on the Owner:** approval to spend on the live pilot (guessed at about $0.0124 on Claude Haiku 5.5), an Anthropic budget, and credentials set up by the Owner (`ant auth login`, or `ANTHROPIC_API_KEY` in `.env`).
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

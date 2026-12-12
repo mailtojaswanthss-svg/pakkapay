@@ -3,12 +3,16 @@
 The held-out batch is never scored here; one test checks that it is refused.
 """
 
+import json
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from builders import AS_OF, DAY, TAXABLE, V_IN, batch, filing, invoice, row
 
+from invoiceguard.agent.backend import Request, Turn, Usage
+from invoiceguard.agent.cache import ReplyCache
+from invoiceguard.agent.resolver import Resolver
 from invoiceguard.config import load_rate_table, load_settings, load_state_codes
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.data_gen.generate import generate_dataset
@@ -21,6 +25,7 @@ from invoiceguard.evaluation.arms import (
     matcher_only,
     rules_only,
 )
+from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM
 from invoiceguard.evaluation.report import RunInfo, render
 from invoiceguard.evaluation.run import HeldOutRefused, evaluate
 from invoiceguard.evaluation.score import score_runs
@@ -246,7 +251,8 @@ def test_dev_batches_score_and_report(dataset: Path) -> None:
     report = render(scores, INFO)
     assert report == render(scores, INFO)  # deterministic
     assert "Draft: development batches 1, 2 only" in report
-    assert "not built yet (Phase 4)" in report
+    assert "not run (no resolver given)" in report
+    assert "not built yet (Phase 5)" in report
     assert f"({rules_score.status_correct}/400)" in report
 
 
@@ -260,3 +266,64 @@ def test_late_3b_is_not_filed_by_the_run_date() -> None:
     late = filing(V_IN, AS_OF + timedelta(days=1))
     data = batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100")], filings=[late])
     assert rules(data)["I1"].status is S.SUPPLIER_3B_NOT_FILED
+
+
+# --- the model arms, with a fake model -------------------------------------------
+
+
+class _Unsure:
+    """A fake model that reads nothing and always answers CANNOT_DECIDE."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def turn(self, request: Request, raw_history: list[object]) -> tuple[Turn, None]:
+        self.calls += 1
+        invoice_id = json.loads(request.prompt.splitlines()[1])["invoice_id"]
+        body = {
+            "invoice_id": invoice_id,
+            "proposed_status": "CANNOT_DECIDE",
+            "matched_row_ids": [],
+            "evidence": [],
+            "reason_code": "AMBIGUOUS",
+            "confidence": 0.3,
+        }
+        usage = Usage(input_tokens=100, output_tokens=10)
+        return Turn(
+            stop_reason="end_turn", text=json.dumps(body), tool_requests=[], usage=usage, model="f"
+        ), None
+
+
+def test_model_arms_score_and_replay(dataset: Path, tmp_path: Path) -> None:
+    backend = _Unsure()
+    live = Resolver(CFG, ReplyCache(tmp_path), backend=backend, live=True)
+    by_arm = {s.arm: s for s in evaluate(dataset, [1], CFG, resolver=live)}
+    llm, mixed, matcher = by_arm[ARM_LLM_ONLY], by_arm[ARM_RULES_LLM], by_arm[ARM_MATCHER_ONLY]
+    assert llm.llm_invoices == llm.n == 200
+    unresolved = sum(1 for e in matcher.exceptions if e.status is S.UNRESOLVED)
+    assert mixed.llm_invoices == unresolved
+    # The model gave up everywhere, so arm 3 is the matcher with the same escalations.
+    assert mixed.status_correct == matcher.status_correct
+    assert mixed.over_released_paise == llm.over_released_paise == 0
+    assert llm.band_total["below 0.5"] == 200 and llm.llm_live_calls == 200
+    assert llm.llm_cost_usd == pytest.approx(200 * (100 * 0.10 + 10 * 0.50) / 1e6)
+
+    replay = Resolver(CFG, ReplyCache(tmp_path))
+    again = {s.arm: s for s in evaluate(dataset, [1], CFG, resolver=replay)}
+    assert again[ARM_LLM_ONLY].llm_live_calls == 0
+    assert again[ARM_LLM_ONLY].llm_cost_usd == llm.llm_cost_usd  # cost as recorded
+    assert again[ARM_RULES_LLM].status_correct == mixed.status_correct
+
+    report = render(list(by_arm.values()), INFO)
+    assert "| 3. Rules + LLM, no verifier | " in report
+    assert "## Model use and cost" in report and "## Calibration" in report
+
+
+def test_model_arms_without_saved_replies_are_not_run(dataset: Path, tmp_path: Path) -> None:
+    scores = evaluate(dataset, [1], CFG, resolver=Resolver(CFG, ReplyCache(tmp_path)))
+    by_arm = {s.arm: s for s in scores}
+    assert by_arm[ARM_LLM_ONLY].not_run.startswith("batch 1: no saved reply")
+    assert by_arm[ARM_RULES_ONLY].n == 200  # the other arms still run
+    assert "not run: batch 1: no saved reply" in render(scores, INFO)

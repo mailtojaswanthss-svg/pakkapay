@@ -10,18 +10,23 @@ from dataclasses import dataclass
 from invoiceguard.data_gen.truth import CaseType, Variant
 from invoiceguard.domain import InvoiceStatus, format_rupees
 from invoiceguard.evaluation.arms import ARM_MATCHER_ONLY, ARM_RULES_ONLY
-from invoiceguard.evaluation.score import ArmScore
+from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM
+from invoiceguard.evaluation.score import CONFIDENCE_BANDS, ArmScore
 from invoiceguard.evaluation.stats import pct_with_ci
 
 ARM_TITLES = {
     ARM_MATCHER_ONLY: "Matcher alone (reference)",
     ARM_RULES_ONLY: "1. Rules only (strong baseline)",
+    ARM_LLM_ONLY: "2. LLM only, no verifier",
+    ARM_RULES_LLM: "3. Rules + LLM, no verifier",
 }
+# Arms that may be missing from a run, and why.
 PENDING_ARMS = [
-    ("2. LLM only, no verifier", "Phase 4"),
-    ("3. Rules + LLM, no verifier", "Phase 4"),
-    ("4. Rules + LLM + verifier (InvoiceGuard)", "Phase 5"),
+    (ARM_LLM_ONLY, "not run (no resolver given)"),
+    (ARM_RULES_LLM, "not run (no resolver given)"),
+    ("verifier", "not built yet (Phase 5)"),
 ]
+PENDING_TITLES = {**ARM_TITLES, "verifier": "4. Rules + LLM + verifier (InvoiceGuard)"}
 STATUS_SHORT = {
     InvoiceStatus.MATCHED: "MATCHED",
     InvoiceStatus.NOT_IN_2B: "NOT_IN_2B",
@@ -66,6 +71,7 @@ def _headline(scores: Sequence[ArmScore]) -> list[str]:
         "GST wrongly held",
         "Sent to a person needlessly",
     ]
+    scored = [s for s in scores if not s.not_run]
     rows = [
         [
             ARM_TITLES[s.arm],
@@ -77,10 +83,53 @@ def _headline(scores: Sequence[ArmScore]) -> list[str]:
             format_rupees(s.gst_wrongly_held_paise),
             format_rupees(s.parked_paise),
         ]
-        for s in scores
+        for s in scored
     ]
-    rows += [[title, f"not built yet ({phase})", *[""] * 6] for title, phase in PENDING_ARMS]
+    rows += [[ARM_TITLES[s.arm], f"not run: {s.not_run}", *[""] * 6] for s in scores if s.not_run]
+    present = {s.arm for s in scores}
+    rows += [[PENDING_TITLES[a], why, *[""] * 6] for a, why in PENDING_ARMS if a not in present]
     return _table(header, rows)
+
+
+def _model_use(scores: Sequence[ArmScore]) -> list[str]:
+    used = [s for s in scores if s.llm]
+    if not used:
+        return ["No model arm was scored in this run."]
+    rows = [
+        [
+            ARM_TITLES[s.arm],
+            f"{s.llm_invoices} of {s.n}",
+            str(s.llm_turns),
+            f"{s.llm_input_tokens:,} / {s.llm_output_tokens:,}",
+            f"${s.llm_cost_usd:.4f}",
+            f"{s.llm_tool_calls} ({s.llm_tool_calls_refused} refused)",
+            str(s.llm_rejected),
+            str(s.llm_live_calls),
+        ]
+        for s in used
+    ]
+    header = [
+        "Arm",
+        "Invoices sent to the model",
+        "Replies",
+        "Tokens in / out",
+        "Cost when recorded",
+        "Tool calls",
+        "Replies rejected",
+        "Live API calls this run",
+    ]
+    return _table(header, rows)
+
+
+def _calibration(scores: Sequence[ArmScore]) -> list[str]:
+    used = [s for s in scores if s.llm]
+    if not used:
+        return ["No model arm was scored in this run."]
+    rows = [
+        [label, *(_rate((s.band_correct[label], s.band_total[label])) for s in used)]
+        for label, _ in CONFIDENCE_BANDS
+    ]
+    return _table(["Model's confidence", *(ARM_TITLES[s.arm] for s in used)], rows)
 
 
 def _money(scores: Sequence[ArmScore]) -> list[str]:
@@ -93,12 +142,14 @@ def _money(scores: Sequence[ArmScore]) -> list[str]:
             f"{s.only_2b_found} of {s.only_2b_total} found, {s.only_2b_flagged} flagged",
         ]
         for s in scores
+        if not s.not_run
     ]
     header = ["Arm", "ITC at risk found", "Duplicates blocked", "2B-only rows"]
     return _table(header, rows)
 
 
 def _cases(scores: Sequence[ArmScore]) -> list[str]:
+    scores = [s for s in scores if not s.not_run]
     rows = []
     for case in CaseType:
         totals = [s.by_case(case) for s in scores]
@@ -113,6 +164,7 @@ def _cases(scores: Sequence[ArmScore]) -> list[str]:
 
 
 def _precision(scores: Sequence[ArmScore]) -> list[str]:
+    scores = [s for s in scores if not s.not_run]
     rows = []
     for status in InvoiceStatus:
         pairs = [(s.predicted_correct[status], s.predicted_total[status]) for s in scores]
@@ -168,7 +220,7 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
             ["Item", "Value"],
             [
                 ["Batches", batches],
-                ["Invoices scored per arm", str(scores[0].n if scores else 0)],
+                ["Invoices scored per arm", str(max((s.n for s in scores), default=0))],
                 ["Data seed", str(info.seed)],
                 ["Dataset manifest (sha256)", f"`{info.manifest_sha256[:16]}`"],
                 ["settings.yaml (sha256)", f"`{info.settings_sha256[:16]}`"],
@@ -203,28 +255,45 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         *_precision(scores),
         "",
     ]
-    if ARM_RULES_ONLY in by_arm:
-        rules = by_arm[ARM_RULES_ONLY]
-        lines += [
-            "## Confusion matrix: rules only",
-            "",
-            *_confusion(rules),
-            "",
-            "## Exceptions: rules only",
-            "",
-            *_exceptions(rules),
-            "",
-        ]
+    lines += [
+        "## Model use and cost",
+        "",
+        *_model_use(scores),
+        "",
+        "Costs are worked out from the token counts saved with each reply and the prices "
+        "in settings.yaml, so a replay reports what the replies cost when they were fetched.",
+        "",
+        "## Calibration: status right, by the model's own confidence",
+        "",
+        *_calibration(scores),
+        "",
+        "Self-reported confidence is not calibrated until this table says so (Part 0, #11). "
+        "Any threshold is set on batch 2 only.",
+        "",
+    ]
+    for arm in (ARM_RULES_ONLY, ARM_RULES_LLM, ARM_LLM_ONLY):
+        if arm in by_arm and not by_arm[arm].not_run:
+            name = ARM_TITLES[arm].split(". ", 1)[-1].split(" (")[0].lower()
+            lines += [
+                f"## Confusion matrix: {name}",
+                "",
+                *_confusion(by_arm[arm]),
+                "",
+                f"## Exceptions: {name}",
+                "",
+                *_exceptions(by_arm[arm]),
+                "",
+            ]
     lines += [
         "## Hypotheses (PLAN.md, Part 6)",
         "",
-        "E1 to E4 compare the model arms with each other and with arm 1. "
-        "They can't be tested until arms 2 to 4 exist (Phases 4 and 5).",
+        "E1 to E3 compare arm 4 with arms 1 to 3, so they wait for the verifier (Phase 5). "
+        "E4 waits for the policy bounds and payouts (Phases 6–10).",
         "",
         "## Not measured yet",
         "",
-        "- Throughput, model cost and latency (they matter once a model is in the loop).",
-        "- Calibration by confidence band (the resolver reports confidence).",
+        "- Throughput and latency (a replay from the cache takes no model time, "
+        "so they are measured on live runs only).",
         "- Bound violations and double payments (policy bounds and payouts, Phases 6–10).",
         "",
     ]

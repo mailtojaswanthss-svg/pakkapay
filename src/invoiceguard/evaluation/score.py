@@ -18,6 +18,12 @@ from invoiceguard.policy import Decision
 Scored = tuple[ArmRun, BatchData, list[GroundTruth], list[Gstr2bOnlyTruth]]
 
 FUZZY_CASES = frozenset({CaseType.INVOICE_NUMBER_TYPO, CaseType.SPLIT_OR_CREDIT_NOTE})
+# Confidence bands for calibration (Part 0, #11): (label, lowest confidence in the band).
+CONFIDENCE_BANDS = (("0.9–1.0", 0.9), ("0.7–0.9", 0.7), ("0.5–0.7", 0.5), ("below 0.5", 0.0))
+
+
+def confidence_band(confidence: float) -> str:
+    return next(label for label, low in CONFIDENCE_BANDS if confidence >= low)
 
 
 @dataclass(frozen=True)
@@ -55,6 +61,20 @@ class ArmScore:
     only_2b_found: int = 0  # ... that really are 2B-only rows
     only_2b_total: int = 0
     exceptions: list[Exception_] = field(default_factory=list)
+    not_run: str = ""  # why the arm produced no scores (e.g. no cached model replies)
+    # Model arms only. Costs are as recorded when the replies were fetched.
+    llm: bool = False
+    llm_invoices: int = 0
+    llm_turns: int = 0
+    llm_live_calls: int = 0
+    llm_input_tokens: int = 0
+    llm_output_tokens: int = 0
+    llm_cost_usd: float = 0.0
+    llm_tool_calls: int = 0
+    llm_tool_calls_refused: int = 0
+    llm_rejected: int = 0
+    band_correct: Counter[str] = field(default_factory=Counter)
+    band_total: Counter[str] = field(default_factory=Counter)
 
     @property
     def fuzzy(self) -> tuple[int, int]:
@@ -94,6 +114,8 @@ def score_runs(
         assert set(truth) == {d.invoice_id for d in run.decisions}, "one decision per invoice"
         for d in run.decisions:
             _add(s, d, truth[d.invoice_id], totals[d.invoice_id], tolerance)
+        if run.llm is not None:
+            _add_llm(s, run, truth)
         flagged = set(run.unclaimed_row_ids)
         real = {r.row_id for r in only_2b}
         s.only_2b_flagged += len(flagged)
@@ -130,3 +152,23 @@ def _add(s: ArmScore, d: Decision, label: GroundTruth, total: Paise, tolerance: 
         if d.action is Action.BLOCK:
             s.duplicates_blocked += 1
             s.duplicate_paise_blocked += total
+
+
+def _add_llm(s: ArmScore, run: ArmRun, truth: dict[str, GroundTruth]) -> None:
+    assert run.llm is not None
+    st = run.llm
+    s.llm = True
+    s.llm_invoices += st.invoices
+    s.llm_turns += st.turns
+    s.llm_live_calls += st.live_calls
+    s.llm_input_tokens += st.input_tokens
+    s.llm_output_tokens += st.output_tokens
+    s.llm_cost_usd += st.cost_usd
+    s.llm_tool_calls += st.tool_calls
+    s.llm_tool_calls_refused += st.tool_calls_refused
+    s.llm_rejected += st.rejected
+    status = {d.invoice_id: d.status for d in run.decisions}
+    for invoice_id, confidence in st.confidence:
+        band = confidence_band(confidence)
+        s.band_total[band] += 1
+        s.band_correct[band] += status[invoice_id] is truth[invoice_id].correct_status

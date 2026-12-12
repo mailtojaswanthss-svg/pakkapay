@@ -50,3 +50,14 @@ evaluation:                       # PLAN.md, Part 6. Tuned on batches 1 and 2 on
   decision_tolerance: 1           # rupees; a release or hold this close to the right one is correct
   typo_min_similarity: 0.6        # rules-only baseline: a lone same-amount row this similar is the invoice
   typo_max_date_gap_days: 0       # ... and dated the same day: a mistyped number doesn't change the date
+
+resolver:                         # PLAN.md, Part 4.4. Tuned on batches 1 and 2 only.
+  model: "claude-haiku-5-5"       # cheap for bulk; claude-sonnet-5-5 only with the Owner's spend approval
+  effort: "medium"                # the model's own default, set explicitly
+  max_tokens: 8000                # per reply; thinking counts towards it
+  max_turns: 6                    # replies per invoice before it is escalated
+  pilot_invoices: 10              # live invoices in the cost pilot (half rules-unresolved, half clean)
+  prices_usd_per_mtok:            # (input, output). From Anthropic's model table as cached 2026-11-03; check before spending
+    claude-haiku-5-5: [0.10, 0.50]
+    claude-sonnet-5-5: [2.00, 10.00]
+  estimate_output_tokens: 1500    # assumed output (thinking + JSON) per invoice, for the pre-spend estimate only

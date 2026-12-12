@@ -100,12 +100,33 @@ class EvaluationSettings(_Strict):
     typo_max_date_gap_days: int = Field(ge=0)  # ... only if its date is this close
 
 
+class ResolverSettings(_Strict):
+    """The LLM resolver (PLAN.md, Part 4.4). Prices are US dollars per million tokens."""
+
+    model: str = Field(min_length=1)
+    effort: Literal["low", "medium", "high"]
+    max_tokens: int = Field(ge=1024)
+    max_turns: int = Field(ge=2)  # a tool turn and an answer, at least
+    pilot_invoices: int = Field(ge=2)
+    prices_usd_per_mtok: dict[str, tuple[float, float]]  # model -> (input, output)
+    estimate_output_tokens: int = Field(ge=1)  # per invoice, for the pre-spend estimate only
+
+    @model_validator(mode="after")
+    def _priced(self) -> Self:
+        if self.model not in self.prices_usd_per_mtok:
+            raise ValueError(f"resolver.model {self.model!r} has no price")
+        if any(i < 0 or o < 0 for i, o in self.prices_usd_per_mtok.values()):
+            raise ValueError("prices must be non-negative")
+        return self
+
+
 class AppSettings(_Strict):
     # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
     data_gen: DataGenSettings
     matcher: MatcherSettings
     evaluation: EvaluationSettings
+    resolver: ResolverSettings
 
 
 class EnvSettings(BaseSettings):

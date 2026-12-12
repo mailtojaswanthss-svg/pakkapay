@@ -15,7 +15,11 @@ Without `--final`, the held-out batch is refused (exit code 2). The protocol is 
 |---|---|
 | Matcher alone (reference) | The matcher's statuses as they are. Every `UNRESOLVED` invoice goes to a person. Shows what the rules settle without any guessing. |
 | **1. Rules only (strong baseline)** | The matcher plus three deterministic fallbacks a careful rule-writer would add (below). This is the arm the model arms have to beat. |
-| 2–4 | The model arms. They come with the resolver (Phase 4) and the verifier (Phase 5). |
+| 2. LLM only, no verifier | Every invoice goes to the model, which sees all of the supplier's 2B rows. No matcher. |
+| 3. Rules + LLM, no verifier | The matcher settles what it can; only its `UNRESOLVED` invoices go to the model, with the matcher's candidate rows. InvoiceGuard minus the verifier. |
+| 4. Rules + LLM + verifier | Comes with the verifier (Phase 5). |
+
+Arms 2 and 3 replay saved model replies from `eval/llm_cache/`. With none saved they are reported as not run, with the reason. Both take a valid proposal as it is; a rejected reply is escalated. How the resolver works: [docs/resolver.md](resolver.md).
 
 The rules-only fallbacks only run on invoices the matcher left `UNRESOLVED`, and they never reuse a row already claimed:
 1. **Typo:** no row has the invoice's number, but exactly one open row from the supplier has the same amounts, **the same date**, and a number at least 0.6 similar. That row is accepted (or the status is 3B-not-filed, if the supplier hasn't filed). Only the number may differ: a clerk who mistypes the number still copies the date.
@@ -56,6 +60,8 @@ Statuses become actions through the action table in `policy/actions.py`: release
 | ITC at risk found | Input tax credit at risk on invoices given the right status, of the true total |
 | Duplicates blocked | Duplicate invoices blocked, and their totals |
 | 2B-only rows | Rows the arm flags as never booked, against the real 2B-only rows |
+| Model use and cost | Invoices sent to the model, replies, tokens, cost when recorded, tool calls (and refused calls), rejected replies, live API calls in this run |
+| Calibration | Status right per band of the model's own confidence |
 
 The report has no timestamps or timings, so the same data, settings and code give a byte-identical report. It records the data seed, the sha256 of the manifest and of `settings.yaml`, and the code commit.
 

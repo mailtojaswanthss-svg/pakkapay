@@ -13,7 +13,7 @@
      treat it as missing from 2B and hold the GST (the safe default).
   Anything else stays UNRESOLVED and is escalated.
 
-The model arms (2 to 4) arrive with the resolver (Phase 4) and verifier (Phase 5).
+The model arms are in `model_arms.py` (2 and 3); arm 4 needs the Phase 5 verifier.
 """
 
 from collections.abc import Callable
@@ -36,6 +36,21 @@ ARM_MATCHER_ONLY = "matcher_only"
 ARM_RULES_ONLY = "rules_only"
 
 
+class LlmStats(Record):
+    """What a model arm cost and did on one batch. Costs are as recorded in the cache."""
+
+    invoices: int  # invoices sent to the model
+    turns: int
+    live_calls: int  # replies fetched from the API in this run (0 on a replay)
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float
+    tool_calls: int
+    tool_calls_refused: int
+    rejected: int  # replies that failed validation, were refused or ran out of turns
+    confidence: tuple[tuple[str, float], ...]  # (invoice id, confidence) per valid proposal
+
+
 class ArmRun(Record):
     """One arm's proposals for one batch."""
 
@@ -43,6 +58,7 @@ class ArmRun(Record):
     batch: int
     decisions: tuple[Decision, ...]
     unclaimed_row_ids: tuple[str, ...]  # 2B rows the arm says nobody booked
+    llm: LlmStats | None = None
 
 
 def _decide(

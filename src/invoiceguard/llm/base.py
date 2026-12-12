@@ -52,5 +52,6 @@ def provider_for(source: Path, env: EnvSettings | None = None) -> LLMProvider:
     if env.llm_provider == "ollama":
         return OllamaProvider(env.ollama_host, load_settings().models.local_llm)
     raise NotImplementedError(
-        "LLM_PROVIDER=claude arrives with the resolver (PLAN.md, Part 4.4, Phase 4)"
+        "LLM_PROVIDER=claude is not offered here; the resolver has its own backend "
+        "(invoiceguard.agent.backend, PLAN.md Part 4.4)"
     )
