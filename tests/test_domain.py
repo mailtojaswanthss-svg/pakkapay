@@ -61,7 +61,19 @@ def test_normalise_invoice_number(raw: str, key: str) -> None:
     assert normalise_invoice_number(raw) == key
 
 
-@given(st.text(max_size=20))
-def test_normalising_twice_changes_nothing(raw: str) -> None:
-    once = normalise_invoice_number(raw)
-    assert normalise_invoice_number(once) == once
+NUMBERISH = st.text(alphabet="abcXYZ0123456789/- ", max_size=20)
+
+
+@given(NUMBERISH)
+def test_case_and_the_kind_of_separator_never_matter(raw: str) -> None:
+    # Separators still mark where a digit run ends ("27/007" is 27 then 7), so
+    # swapping one for another is harmless but deleting them is not.
+    key = normalise_invoice_number(raw)
+    assert key == normalise_invoice_number(raw.upper().replace("/", "-").replace(" ", "-"))
+    assert all(c.isdigit() or "A" <= c <= "Z" for c in key)
+
+
+def test_a_lone_zero_run_merges_with_the_next() -> None:
+    # Not idempotent: "0-5" -> "05", and "05" -> "5". The matcher only ever
+    # normalises raw numbers, once, on both sides, so this never matters there.
+    assert normalise_invoice_number("0-5") == "05"

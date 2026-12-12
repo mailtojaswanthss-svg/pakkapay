@@ -7,7 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from builders import AS_OF, TAXABLE, V_IN, batch, filing, invoice, row
+from builders import AS_OF, DAY, TAXABLE, V_IN, batch, filing, invoice, row
 
 from invoiceguard.config import load_rate_table, load_settings, load_state_codes
 from invoiceguard.data_gen.files import BatchData
@@ -44,6 +44,13 @@ def test_typo_fallback_takes_a_lone_same_amount_row() -> None:
     d = rules(batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100")]))["I1"]
     assert (d.status, d.action, d.row_ids) == (S.MATCHED, Action.RELEASE_FULL, ("R1",))
     assert d.note.startswith("fallback")
+
+
+def test_typo_fallback_wants_the_same_date() -> None:
+    # A contract vendor's unbooked delivery: same amount, similar number, other day.
+    data = batch([invoice("I1", "INV-189")], [row("R1", "INV-199", day=DAY + timedelta(days=2))])
+    d = rules(data)["I1"]
+    assert (d.status, d.action) == (S.UNRESOLVED, Action.ESCALATE)
 
 
 def test_typo_fallback_still_respects_3b() -> None:
@@ -223,9 +230,16 @@ def test_dev_batches_score_and_report(dataset: Path) -> None:
     scores = evaluate(dataset, [1, 2], CFG)
     by_arm = {s.arm: s for s in scores}
     rules_score, matcher_score = by_arm[ARM_RULES_ONLY], by_arm[ARM_MATCHER_ONLY]
-    # Tuned on these batches: the baseline must not lose ground it had when tuned.
-    assert rules_score.status_correct == rules_score.n == 400
+    # Tuned on these batches: whatever it gets wrong, it must get wrong safely.
+    assert rules_score.n == 400
+    wrong_and_decided = {
+        (right, given): n
+        for (right, given), n in rules_score.confusion.items()
+        if right is not given and given is not S.UNRESOLVED
+    }
+    assert wrong_and_decided == {}  # every miss is an escalation, never a wrong call
     assert rules_score.over_released_paise == 0
+    assert rules_score.gst_wrongly_held_paise == 0
     assert matcher_score.status_correct < rules_score.status_correct
     assert matcher_score.over_released_paise == 0  # escalating is never over-releasing
 
@@ -233,7 +247,7 @@ def test_dev_batches_score_and_report(dataset: Path) -> None:
     assert report == render(scores, INFO)  # deterministic
     assert "Draft: development batches 1, 2 only" in report
     assert "not built yet (Phase 4)" in report
-    assert "(400/400)" in report
+    assert f"({rules_score.status_correct}/400)" in report
 
 
 def test_final_report_says_so() -> None:

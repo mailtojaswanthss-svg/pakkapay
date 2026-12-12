@@ -32,6 +32,7 @@ from invoiceguard.domain import (
     DocType,
     Gstr2bRow,
     PurchaseInvoice,
+    Vendor,
     rupees,
     tax_split,
 )
@@ -135,6 +136,8 @@ def test_case_counts_add_up_and_reject_unknown_cases() -> None:
         ("heldout_batch", 9),  # not one of the periods
         ("periods", ["2026-05", "2026-04"]),  # out of order
         ("tax_short_min", 5),  # not bigger than a rounding gap
+        ("fixed_price_vendors", 25),  # leaves no open-market vendor
+        ("gstr2b_only_fixed_price", 4),  # more than all the 2B-only rows
     ],
 )
 def test_bad_data_gen_settings_fail(key: str, value: Any) -> None:
@@ -282,6 +285,26 @@ def test_typos_change_only_the_number(
     assert found & set(UNSEEN_TYPOS)
 
 
+def test_a_booked_number_points_at_no_other_row_of_its_supplier(
+    data: dict[int, BatchData], labels: dict[int, list[GroundTruth]]
+) -> None:
+    """Even numbers issued *after* a typo was made must not collide with it."""
+    for b in BATCHES:
+        gstin_of = {v.vendor_id: v.gstin for v in data[b].vendors}
+        for inv, label in _labelled(data[b], labels[b]):
+            if label.case_type is CaseType.DUPLICATE:
+                continue  # the original invoice owns that row
+            others = {
+                r.row_id
+                for r in data[b].gstr2b
+                if r.supplier_gstin == gstin_of[inv.vendor_id]
+                and r.doc_type is DocType.INVOICE
+                and loose_key(r.invoice_number) == loose_key(inv.invoice_number)
+                and r.row_id not in label.true_row_ids
+            }
+            assert not others, (inv.invoice_id, inv.invoice_number, label.case_type, others)
+
+
 def test_rounding_gaps_are_one_to_ten_rupees(
     data: dict[int, BatchData], labels: dict[int, list[GroundTruth]]
 ) -> None:
@@ -367,6 +390,49 @@ def test_2b_only_rows_have_no_invoice_in_the_books(root: Path, data: dict[int, B
         for entry in only:
             row = rows[entry.row_id]
             assert (row.supplier_gstin, row.invoice_number) not in booked
+
+
+def _contract_amounts(
+    data: dict[int, BatchData], labels: dict[int, list[GroundTruth]]
+) -> dict[str, int]:
+    """Vendor id -> taxable value, for vendors whose clean invoices all share one amount."""
+    amounts: dict[str, set[int]] = {}
+    for _, inv, _ in _all_labelled(data, labels, CaseType.CLEAN):
+        amounts.setdefault(inv.vendor_id, set()).add(inv.taxable_paise)
+    counts = Counter(inv.vendor_id for _, inv, _ in _all_labelled(data, labels, CaseType.CLEAN))
+    return {v: next(iter(a)) for v, a in amounts.items() if len(a) == 1 and counts[v] >= 3}
+
+
+def test_contract_vendors_bill_one_fixed_amount(
+    data: dict[int, BatchData], labels: dict[int, list[GroundTruth]]
+) -> None:
+    contracts = _contract_amounts(data, labels)
+    assert len(contracts) == CFG.fixed_price_vendors
+    for b in BATCHES:
+        from_contracts = [i for i in data[b].register if i.vendor_id in contracts]
+        # Roughly fixed_price_share of the batch; loose bounds, it is a random draw.
+        assert 0.5 * CFG.fixed_price_share < len(from_contracts) / len(data[b].register) < 0.4
+
+
+def test_some_2b_only_rows_are_unbooked_contract_deliveries(
+    root: Path, data: dict[int, BatchData], labels: dict[int, list[GroundTruth]]
+) -> None:
+    contracts = _contract_amounts(data, labels)
+    vendor_of = {v.gstin: v.vendor_id for v in data[1].vendors}
+    for b in BATCHES:
+        rows = _rows(data[b])
+        at_contract_price = [
+            r
+            for entry in load_gstr2b_only(root, b)
+            if (r := rows[entry.row_id]).taxable_paise == contracts.get(vendor_of[r.supplier_gstin])
+        ]
+        assert len(at_contract_price) >= CFG.gstr2b_only_fixed_price
+
+
+def test_vendor_file_does_not_reveal_contracts(root: Path) -> None:
+    assert columns(Vendor) == ["vendor_id", "name", "gstin", "state_code"]
+    header = (root / "vendors.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert "price" not in header and "taxable" not in header
 
 
 # --- the agent can't see the answers ---------------------------------------------------

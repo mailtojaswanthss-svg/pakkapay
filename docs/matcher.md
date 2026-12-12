@@ -67,27 +67,29 @@ The resolver will only be allowed to pick from these.
 
 ## Measured on the development batches (seed 2026)
 
+These numbers are for the dataset with contract vendors ([docs/data.md](data.md)).
+
 Batch 3 has not been run through the matcher.
 
 | | Batch 1 | Batch 2 |
 |---|---|---|
 | Invoices | 200 | 200 |
-| Decided by rules | 181 | 186 |
+| Decided by rules | 181 | 182 |
 | Wrong decided status, or wrong 2B rows | 0 | 0 |
-| `UNRESOLVED` | 19 | 14 |
-| …with true rows, all of them reachable (pinned row or candidates) | 11 of 11 | 10 of 10 |
-| 2B rows no invoice claimed | 14 | 13 |
+| `UNRESOLVED` | 19 | 18 |
+| …with true rows, all of them reachable (pinned row or candidates) | 12 of 12 | 8 of 8 |
+| 2B rows no invoice claimed | 15 | 11 |
 
 The unresolved invoices:
 
 | | Batch 1 | Batch 2 |
 |---|---|---|
-| Missing from 2B, but the supplier has other unclaimed rows | 8 | 4 |
-| Split into two rows | 5 | 4 |
+| Missing from 2B, but the supplier has other unclaimed rows | 7 | 10 |
+| Split into two rows | 4 | 3 |
 | Letter for a digit | 4 | 2 |
-| Dropped digit | 2 | 4 |
+| Dropped digit | 4 | 3 |
 
-For typos, the right row ranks first among the candidates every time (6 of 6 in batch 1, 6 of 6 in batch 2). For a split, the first part keeps the invoice's number and is pinned; the second part is among the candidates.
+For typos, the right row ranks first among the candidates every time (8 of 8 in batch 1, 5 of 5 in batch 2). For a split, the first part keeps the invoice's number and is pinned; the second part is among the candidates.
 
 **What these numbers don't show:**
 - Zero errors on batches 1–2 is expected, not impressive. The rules and the generator were written side by side, and these batches are the development set.

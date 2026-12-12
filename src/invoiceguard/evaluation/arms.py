@@ -5,7 +5,8 @@
 - `rules_only`: the strong baseline. The matcher plus three deterministic
   fallbacks a careful rule-writer would add. Tuned on batches 1 and 2 only.
   1. Typo: no row has the invoice's number, but exactly one open row from the
-     supplier has the same amounts, a date within tolerance, and a similar number.
+     supplier has the same amounts, the same date, and a similar number. Only the
+     number may differ: a mistyped number doesn't change the date.
   2. Split: the row with the invoice's number is short, and exactly one set of
      the other candidate rows makes up the difference.
   3. Not found: no row has the number and no open row has the same amounts, so
@@ -80,7 +81,7 @@ class _Baseline:
         self.data = data
         self.match = match
         self.tolerance = rupees(cfg.matcher.amount_tolerance)
-        self.date_days = cfg.matcher.date_tolerance_days
+        self.typo_date_days = cfg.evaluation.typo_max_date_gap_days
         self.min_similarity = cfg.evaluation.typo_min_similarity
         self.invoices = {i.invoice_id: i for i in data.register}
         self.rows = {r.row_id: r for r in data.gstr2b}
@@ -123,7 +124,9 @@ class _Baseline:
         lone = [
             c
             for c in result.candidates
-            if c.same_amounts and c.date_gap_days <= self.date_days and c.row_id not in self.claimed
+            if c.same_amounts
+            and c.date_gap_days <= self.typo_date_days
+            and c.row_id not in self.claimed
         ]
         if len(lone) != 1 or lone[0].number_similarity < self.min_similarity:
             return None

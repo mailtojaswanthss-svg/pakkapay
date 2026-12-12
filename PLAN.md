@@ -461,6 +461,27 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 - **No throughput, cost or latency yet.** The report holds no timings, so it is byte-identical for the same inputs. These metrics arrive with the model arms, from the response cache.
 - **"ITC at risk found"** is defined as the true ITC at risk on invoices given the right status.
 
+### Data realism: contract vendors (done, 12 Dec 2026)
+**Why:** rules-only scored 400/400 on batches 1–2, partly because every amount was unique within a supplier. Real books repeat amounts. The Owner chose to add this **before** Phase 4 and before batch 3 is ever scored.
+
+**Built:**
+- 3 vendors on a fixed-price contract (one HSN code and taxable value for the whole dataset). They get about 20% of invoices, spread over every case.
+- 2 of each batch's 3 2B-only rows are an unbooked contract delivery at the same price.
+- `vendors.csv` doesn't reveal contracts (tested).
+- Closed a latent gap: a typo was checked only against numbers the vendor had issued *so far*. It is now also checked against the next 300 numbers. A new test checks that no booked number points at another row of its supplier. The old data had no such collision.
+- The rules-only typo fallback now needs the **same date** (`typo_max_date_gap_days: 0`), tuned on batches 1–2.
+
+**Measured (batches 1 and 2; batch 3 not run):**
+- Matcher: still 0 wrong decisions and 0 wrong rows. `UNRESOLVED`: 19 and 18. True rows are reachable for all unresolved invoices that have them (12 of 12, 8 of 8).
+- Rules only, first try (3-day date window): 390/400, with one missing invoice wrongly matched to a contract delivery 2 days away. That over-released ₹8,833.84 of GST.
+- Rules only, same-date rule: **390/400, ₹0 over-released, ₹0 GST wrongly held.** All 10 misses are missing-from-2B invoices escalated to a person (₹506,329.93 parked).
+- Matcher alone: 363/400.
+- 179 tests pass; ruff and mypy are clean.
+
+**Also found:** the Phase 2 test "normalising twice changes nothing" was false for the fixed normaliser (`0-5` → `05` → `5`). The matcher normalises raw numbers once, on both sides, so no decision is affected. The test now checks properties that hold (case and the kind of separator never matter; the key is letters and digits only) and documents the edge case. Hypothesis also rejected a first replacement that claimed deleting separators never matters: they mark where a digit run ends.
+
+**Numbers above this entry** (Phases 1–3) describe the dataset before contract vendors and are kept as history. The current numbers are in [docs/matcher.md](docs/matcher.md), [docs/evaluation.md](docs/evaluation.md) and [eval/report.md](eval/report.md).
+
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.
 - Keep PLAN, README and docs in step with the code in the same change.

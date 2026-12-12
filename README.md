@@ -35,7 +35,7 @@ Three seeded batches of 200 invoices across 25 vendors. Batch 3 is held out: it 
 |---|---|---|---|---|---|---|---|---|
 | 120 | 16 | 10 | 12 | 10 | 8 | 8 | 8 | 8 |
 
-Each batch also has 3 GSTR-2B rows the buyer never booked. In batch 3, 25 of the hard cases use forms never seen in batches 1 and 2. Details, file layout and what the data doesn't cover: [docs/data.md](docs/data.md).
+Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fixed contract price, and 2 of those unbooked rows are their deliveries, so matching on amount alone can pick the wrong row. In batch 3, 25 of the hard cases use forms never seen in batches 1 and 2. Details, file layout and what the data doesn't cover: [docs/data.md](docs/data.md).
 
 ## Code map (what exists today)
 

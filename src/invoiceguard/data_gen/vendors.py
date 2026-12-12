@@ -23,6 +23,14 @@ NAME_SUFFIXES = (
 FIRST_SERIAL_MAX = 400  # vendors start their serial numbers somewhere in 1..400
 
 
+@dataclass(frozen=True)
+class FixedPrice:
+    """A supply contract: every invoice carries this HSN code and taxable value."""
+
+    hsn: str
+    taxable_paise: int
+
+
 @dataclass
 class VendorProfile:
     """A vendor plus the generator-only details of how it numbers invoices."""
@@ -33,12 +41,21 @@ class VendorProfile:
     next_serial: int
     issued: set[str] = field(default_factory=set)
     next_note_serial: int = 1
+    fixed_price: FixedPrice | None = None
 
     def new_number(self, period: str) -> str:
         number = format_number(self.style, self.prefix, self.next_serial, financial_year(period))
         self.next_serial += 1
         self.issued.add(number)
         return number
+
+    def upcoming(self, period: str, count: int) -> set[str]:
+        """The next `count` numbers this vendor will issue, without issuing them."""
+        fy = financial_year(period)
+        return {
+            format_number(self.style, self.prefix, serial, fy)
+            for serial in range(self.next_serial, self.next_serial + count)
+        }
 
     def new_credit_note_number(self, period: str) -> str:
         number = f"CN/{financial_year(period)}/{self.next_note_serial:04d}"

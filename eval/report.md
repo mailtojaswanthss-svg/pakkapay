@@ -11,9 +11,9 @@
 | Batches | 1, 2 |
 | Invoices scored per arm | 400 |
 | Data seed | 2026 |
-| Dataset manifest (sha256) | `bbd52dd03f03abff` |
-| settings.yaml (sha256) | `8bb758db3c9c30e4` |
-| Code commit | `04589dd+uncommitted` |
+| Dataset manifest (sha256) | `8a7bc611401f9d89` |
+| settings.yaml (sha256) | `78a62654ea63f7f7` |
+| Code commit | `3be7311+uncommitted` |
 
 Rates show the share right, a Wilson 95% interval in brackets, and the counts.
 Amounts are on proposals, before a person approves anything. Within ₹1 of the right amount counts as right.
@@ -22,8 +22,8 @@ Amounts are on proposals, before a person approves anything. Within ₹1 of the 
 
 | Arm | Status right | Action and amount right | Fuzzy cases right | Escalated | Over-released | GST wrongly held | Sent to a person needlessly |
 |---|---|---|---|---|---|---|---|
-| Matcher alone (reference) | 91.8% [88.6-94.1] (367/400) | 91.8% [88.6-94.1] (367/400) | 47.5% [32.9-62.5] (19/40) | 56 | ₹0.00 | ₹0.00 | ₹2,526,003.99 |
-| 1. Rules only (strong baseline) | 100.0% [99.0-100.0] (400/400) | 100.0% [99.0-100.0] (400/400) | 100.0% [91.2-100.0] (40/40) | 23 | ₹0.00 | ₹0.00 | ₹0.00 |
+| Matcher alone (reference) | 90.8% [87.5-93.2] (363/400) | 90.8% [87.5-93.2] (363/400) | 50.0% [35.2-64.8] (20/40) | 62 | ₹0.00 | ₹0.00 | ₹1,861,991.82 |
+| 1. Rules only (strong baseline) | 97.5% [95.5-98.6] (390/400) | 97.5% [95.5-98.6] (390/400) | 100.0% [91.2-100.0] (40/40) | 35 | ₹0.00 | ₹0.00 | ₹506,329.93 |
 | 2. LLM only, no verifier | not built yet (Phase 4) |  |  |  |  |  |  |
 | 3. Rules + LLM, no verifier | not built yet (Phase 4) |  |  |  |  |  |  |
 | 4. Rules + LLM + verifier (InvoiceGuard) | not built yet (Phase 5) |  |  |  |  |  |  |
@@ -36,77 +36,89 @@ Amounts are on proposals, before a person approves anything. Within ₹1 of the 
 
 | Arm | ITC at risk found | Duplicates blocked | 2B-only rows |
 |---|---|---|---|
-| Matcher alone (reference) | ₹578,278.06 of ₹678,889.74 | 16 of 16 (₹2,132,908.61) | 6 of 6 found, 27 flagged |
-| 1. Rules only (strong baseline) | ₹678,889.74 of ₹678,889.74 | 16 of 16 (₹2,132,908.61) | 6 of 6 found, 6 flagged |
+| Matcher alone (reference) | ₹574,199.14 of ₹644,201.89 | 16 of 16 (₹1,177,818.52) | 6 of 6 found, 26 flagged |
+| 1. Rules only (strong baseline) | ₹604,335.56 of ₹644,201.89 | 16 of 16 (₹1,177,818.52) | 6 of 6 found, 6 flagged |
 
 ## Recall by case
 
 | Case (recall) | Matcher alone (reference) | 1. Rules only (strong baseline) |
 |---|---|---|
 | clean | 100.0% [98.4-100.0] (240/240) | 100.0% [98.4-100.0] (240/240) |
-| missing_2b | 62.5% [45.3-77.1] (20/32) | 100.0% [89.3-100.0] (32/32) |
+| missing_2b | 46.9% [30.9-63.6] (15/32) | 68.8% [51.4-82.0] (22/32) |
 | gstr1_not_3b | 100.0% [83.9-100.0] (20/20) | 100.0% [83.9-100.0] (20/20) |
-| invoice_number_typo | 50.0% [31.4-68.6] (12/24) | 100.0% [86.2-100.0] (24/24) |
+| invoice_number_typo | 45.8% [27.9-64.9] (11/24) | 100.0% [86.2-100.0] (24/24) |
 | rounding_gap | 100.0% [83.9-100.0] (20/20) | 100.0% [83.9-100.0] (20/20) |
 | tax_mismatch | 100.0% [80.6-100.0] (16/16) | 100.0% [80.6-100.0] (16/16) |
 | duplicate | 100.0% [80.6-100.0] (16/16) | 100.0% [80.6-100.0] (16/16) |
 | wrong_gstin | 100.0% [80.6-100.0] (16/16) | 100.0% [80.6-100.0] (16/16) |
-| split_or_credit_note | 43.8% [23.1-66.8] (7/16) | 100.0% [80.6-100.0] (16/16) |
-| *all seen forms* | 91.8% [88.6-94.1] (367/400) | 100.0% [99.0-100.0] (400/400) |
+| split_or_credit_note | 56.2% [33.2-76.9] (9/16) | 100.0% [80.6-100.0] (16/16) |
+| *all seen forms* | 90.8% [87.5-93.2] (363/400) | 97.5% [95.5-98.6] (390/400) |
 | *all unseen forms* | n/a (0 cases) | n/a (0 cases) |
 
 ## Precision by status given
 
 | Status given (precision) | Matcher alone (reference) | 1. Rules only (strong baseline) |
 |---|---|---|
-| MATCHED | 100.0% [98.6-100.0] (272/272) | 100.0% [98.7-100.0] (293/293) |
-| NOT_IN_2B | 100.0% [83.9-100.0] (20/20) | 100.0% [89.3-100.0] (32/32) |
+| MATCHED | 100.0% [98.6-100.0] (271/271) | 100.0% [98.7-100.0] (291/291) |
+| NOT_IN_2B | 100.0% [79.6-100.0] (15/15) | 100.0% [85.1-100.0] (22/22) |
 | SUPPLIER_3B_NOT_FILED | 100.0% [83.9-100.0] (20/20) | 100.0% [83.9-100.0] (20/20) |
 | TAX_MISMATCH | 100.0% [80.6-100.0] (16/16) | 100.0% [80.6-100.0] (16/16) |
 | DUPLICATE | 100.0% [80.6-100.0] (16/16) | 100.0% [80.6-100.0] (16/16) |
 | WRONG_GSTIN | 100.0% [80.6-100.0] (16/16) | 100.0% [80.6-100.0] (16/16) |
-| CREDIT_NOTE | 100.0% [64.6-100.0] (7/7) | 100.0% [64.6-100.0] (7/7) |
-| UNRESOLVED | 0.0% [0.0-10.4] (0/33) | n/a (0 cases) |
+| CREDIT_NOTE | 100.0% [70.1-100.0] (9/9) | 100.0% [70.1-100.0] (9/9) |
+| UNRESOLVED | 0.0% [0.0-9.4] (0/37) | 0.0% [0.0-27.8] (0/10) |
 
 ## Confusion matrix: rules only
 
-| Right ↓ / given → | MATCHED | NOT_IN_2B | 3B_NOT_FILED | TAX_MISMATCH | DUPLICATE | WRONG_GSTIN | CREDIT_NOTE |
-|---|---|---|---|---|---|---|---|
-| MATCHED | 293 | · | · | · | · | · | · |
-| NOT_IN_2B | · | 32 | · | · | · | · | · |
-| 3B_NOT_FILED | · | · | 20 | · | · | · | · |
-| TAX_MISMATCH | · | · | · | 16 | · | · | · |
-| DUPLICATE | · | · | · | · | 16 | · | · |
-| WRONG_GSTIN | · | · | · | · | · | 16 | · |
-| CREDIT_NOTE | · | · | · | · | · | · | 7 |
+| Right ↓ / given → | MATCHED | NOT_IN_2B | 3B_NOT_FILED | TAX_MISMATCH | DUPLICATE | WRONG_GSTIN | CREDIT_NOTE | UNRESOLVED |
+|---|---|---|---|---|---|---|---|---|
+| MATCHED | 291 | · | · | · | · | · | · | · |
+| NOT_IN_2B | · | 22 | · | · | · | · | · | 10 |
+| 3B_NOT_FILED | · | · | 20 | · | · | · | · | · |
+| TAX_MISMATCH | · | · | · | 16 | · | · | · | · |
+| DUPLICATE | · | · | · | · | 16 | · | · | · |
+| WRONG_GSTIN | · | · | · | · | · | 16 | · | · |
+| CREDIT_NOTE | · | · | · | · | · | · | 9 | · |
 
 ## Exceptions: rules only
 
 | Invoice | Status given | Why | Right status |
 |---|---|---|---|
-| b1-i0008 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b1-i0042 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b1-i0058 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
-| b1-i0096 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b1-i0121 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b1-i0125 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b1-i0131 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b1-i0135 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b1-i0146 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
-| b1-i0160 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b1-i0178 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b2-i0043 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
-| b2-i0050 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b2-i0055 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b2-i0075 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b2-i0079 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b2-i0117 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
-| b2-i0120 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
-| b2-i0167 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b2-i0177 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
-| b2-i0185 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
-| b2-i0186 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
-| b2-i0198 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b1-i0003 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b1-i0007 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b1-i0019 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b1-i0021 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b1-i0043 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b1-i0052 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b1-i0054 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b1-i0065 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b1-i0073 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b1-i0087 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b1-i0134 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b1-i0145 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b1-i0155 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b1-i0161 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b1-i0174 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b1-i0176 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b1-i0199 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b2-i0012 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b2-i0040 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b2-i0042 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b2-i0046 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b2-i0052 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b2-i0074 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b2-i0080 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b2-i0082 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b2-i0100 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b2-i0104 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
+| b2-i0115 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b2-i0122 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b2-i0127 | WRONG_GSTIN | matcher: GSTIN_CHECKSUM_FAILS | WRONG_GSTIN |
+| b2-i0129 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b2-i0175 | CREDIT_NOTE | matcher: CREDIT_NOTE_AGAINST | CREDIT_NOTE |
+| b2-i0183 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b2-i0187 | UNRESOLVED | matcher: NUMBER_NOT_FOUND | NOT_IN_2B |
+| b2-i0197 | WRONG_GSTIN | matcher: GSTIN_NOT_VENDORS | WRONG_GSTIN |
 
 ## Hypotheses (PLAN.md, Part 6)
 

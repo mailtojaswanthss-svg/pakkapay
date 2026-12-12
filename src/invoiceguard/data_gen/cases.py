@@ -31,6 +31,7 @@ from invoiceguard.rules.gstin import CHARSET, make_gstin
 from invoiceguard.settings import DataGenSettings
 
 LAST_SAFE_DAY = 28  # every month has a 28th
+UPCOMING_NUMBERS = 300  # a typo must not equal any number the vendor issues later either
 CREDIT_NOTE_PCT = (10, 30)  # a credit note takes back 10-30% of the invoice
 SPLIT_MIN_PART_PCT = 20  # no part of a split is smaller than 20% of the whole
 SPLIT_DATE_GAP_DAYS = (1, 5)
@@ -121,8 +122,18 @@ def new_invoice(
     min_rate: Decimal | None = None,
 ) -> tuple[PurchaseInvoice, Gstr2bRow]:
     on = ctx.period_start.replace(day=ctx.rng.randint(1, LAST_SAFE_DAY))
-    hsn, rate = _hsn(ctx, on, min_rate)
-    taxable = _taxable(ctx, min_taxable_rupees)
+    fixed = profile.fixed_price
+    rate = ctx.rates.rate_for(fixed.hsn, on) if fixed else None
+    if (
+        fixed is not None
+        and rate is not None
+        and fixed.taxable_paise >= rupees(min_taxable_rupees)
+        and (min_rate is None or rate >= min_rate)
+    ):
+        hsn, taxable = fixed.hsn, fixed.taxable_paise  # a delivery under the contract
+    else:
+        hsn, rate = _hsn(ctx, on, min_rate)
+        taxable = _taxable(ctx, min_taxable_rupees)
     cgst, sgst, igst = tax_split(taxable, rate, _intra(ctx, profile))
     invoice = PurchaseInvoice(
         invoice_id=ctx.temp_id("inv"),
@@ -192,7 +203,8 @@ def invoice_number_typo(ctx: Context, profile: VendorProfile, variant: Variant) 
     """The buyer's clerk typed the number wrong; 2B has the supplier's real number."""
     invoice, row = new_invoice(ctx, profile)
     typos = SEEN_TYPOS if variant is Variant.SEEN else UNSEEN_TYPOS
-    typed, name = apply_typo(invoice.invoice_number, ctx.rng, typos, profile.issued)
+    taken = profile.issued | profile.upcoming(ctx.info.return_period, UPCOMING_NUMBERS)
+    typed, name = apply_typo(invoice.invoice_number, ctx.rng, typos, taken)
     booked = invoice.model_copy(update={"invoice_number": typed})
     return _draft(booked, [row], CaseType.INVOICE_NUMBER_TYPO, variant, name)
 

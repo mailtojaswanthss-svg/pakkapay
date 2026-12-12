@@ -50,6 +50,9 @@ class DataGenSettings(_Strict):
     split_min_taxable: int = Field(gt=0)
     non_3b_vendors_per_batch: int = Field(ge=2)
     gstr2b_only_rows: int = Field(ge=0)
+    fixed_price_vendors: int = Field(ge=0)  # vendors on a fixed-price supply contract
+    fixed_price_share: float = Field(ge=0, le=1)  # share of invoices that go to them
+    gstr2b_only_fixed_price: int = Field(ge=0)  # 2B-only rows at a contract price
     prior_payout_share: float = Field(ge=0, le=1)
 
     @model_validator(mode="after")
@@ -72,6 +75,12 @@ class DataGenSettings(_Strict):
             raise ValueError("each taxable bucket needs min <= max and a positive weight")
         if self.non_3b_vendors_per_batch >= self.n_vendors:
             raise ValueError("non_3b_vendors_per_batch must leave other vendors")
+        if self.fixed_price_vendors >= self.n_vendors:
+            raise ValueError("fixed_price_vendors must leave other vendors")
+        if self.gstr2b_only_fixed_price > self.gstr2b_only_rows:
+            raise ValueError("gstr2b_only_fixed_price is part of gstr2b_only_rows")
+        if self.gstr2b_only_fixed_price and not self.fixed_price_vendors:
+            raise ValueError("gstr2b_only_fixed_price needs fixed_price_vendors")
         return self
 
 
@@ -88,6 +97,7 @@ class EvaluationSettings(_Strict):
 
     decision_tolerance: int = Field(ge=0)  # an amount within this of the right one counts
     typo_min_similarity: float = Field(ge=0, le=1)  # baseline: accept a lone same-amount row
+    typo_max_date_gap_days: int = Field(ge=0)  # ... only if its date is this close
 
 
 class AppSettings(_Strict):

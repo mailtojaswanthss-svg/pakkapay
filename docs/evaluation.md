@@ -18,15 +18,24 @@ Without `--final`, the held-out batch is refused (exit code 2). The protocol is 
 | 2–4 | The model arms. They come with the resolver (Phase 4) and the verifier (Phase 5). |
 
 The rules-only fallbacks only run on invoices the matcher left `UNRESOLVED`, and they never reuse a row already claimed:
-1. **Typo:** no row has the invoice's number, but exactly one open row from the supplier has the same amounts, a date within 3 days, and a number at least 0.6 similar. That row is accepted (or the status is 3B-not-filed, if the supplier hasn't filed).
+1. **Typo:** no row has the invoice's number, but exactly one open row from the supplier has the same amounts, **the same date**, and a number at least 0.6 similar. That row is accepted (or the status is 3B-not-filed, if the supplier hasn't filed). Only the number may differ: a clerk who mistypes the number still copies the date.
 2. **Split:** the row with the invoice's number is short, and exactly one set of the other candidate rows makes up the difference within ₹10.
 3. **Not found:** no row has the number and no open row has the same amounts. The invoice is treated as missing from 2B, and the GST is held. This is the safe default.
 
-Anything else, such as two rows with the same amounts or two sets that add up, stays `UNRESOLVED` and is escalated.
+Anything else stays `UNRESOLVED` and is escalated: two rows with the same amounts, two sets that add up, or a same-amount row on another day.
 
 **Why a strong baseline?** If the baseline were weak, the model would look good for doing a rule's job (PLAN.md, Part 0 #6). The model has to earn its place on what rules can't do.
 
-**Why 0.6 similarity?** On batches 1–2, the true typo rows scored 0.769–0.947. Rows that were *not* the invoice scored up to 0.909, because one vendor's numbers share a prefix. So similarity alone can't tell them apart; the same amounts do the real work. 0.6 sits safely below the lowest true typo.
+**How the typo rule was tuned (batches 1–2 only).** The same-amount rows looked like this:
+
+| | Number similarity | Characters different | Days apart |
+|---|---|---|---|
+| The real row (13 typo invoices) | 0.769–0.947 | 1–2 | 0 |
+| Another row (10 same-amount rows next to missing-from-2B invoices) | 0.500–0.833 | 1–3 | 2–20 |
+
+- Similarity and edit distance overlap, because one vendor's serial numbers differ by a character (`PSP00189` vs `PSP00199`).
+- The date separates them. The first version allowed a 3-day gap and wrongly matched one missing invoice to a contract delivery 2 days away, releasing ₹8,833.84 of GST that should have been held. Requiring the same date fixed it on batches 1–2.
+- 0.6 similarity stays as a sanity floor below the lowest real typo.
 
 ## Decisions
 
@@ -54,14 +63,17 @@ The report has no timestamps or timings, so the same data, settings and code giv
 
 | | Matcher alone | Rules only |
 |---|---|---|
-| Status right | 367/400 | 400/400 |
-| Action and amount right | 367/400 | 400/400 |
-| Fuzzy cases right | 19/40 | 40/40 |
-| Escalated | 56 | 23 (the 16 wrong-GSTIN and 7 credit-note invoices, whose right action *is* escalate) |
+| Status right | 363/400 | 390/400 |
+| Action and amount right | 363/400 | 390/400 |
+| Fuzzy cases right | 20/40 | 40/40 |
+| Escalated | 62 | 35 (16 wrong-GSTIN and 9 credit-note invoices, whose right action *is* escalate, and 10 missing-from-2B invoices) |
 | Over-released | ₹0 | ₹0 |
-| Sent to a person needlessly | ₹2,526,003.99 | ₹0 |
+| GST wrongly held | ₹0 | ₹0 |
+| Sent to a person needlessly | ₹1,861,991.82 | ₹506,329.93 |
+
+Every one of rules-only's 10 misses is a safe escalation, not a wrong call. Each is an invoice missing from 2B whose contract vendor also has an unbooked row at the same price, so "not found, hold the GST" refuses to guess. Before contract vendors were added, the same arm scored 400/400; the realism took that away honestly.
 
 **Read these with care:**
-- The fallbacks were written while looking at these two batches. A perfect score on them is what tuning produces, not evidence that the rules generalise. The honest test is batch 3, which has unseen forms of seven cases.
-- The typo fallback relies on amounts being unique within a supplier. The synthetic data has no recurring same-amount invoices (monthly rent, a fixed retainer). Real books do, and there this rule would correctly refuse to guess, sending more to a person.
-- With the baseline perfect on batches 1–2, a model arm can only show value on batch 3's unseen forms. That is the design working as intended (no rigged baseline), and the report will say so whichever way it goes.
+- The fallbacks were tuned on these two batches. The honest test is batch 3, which has unseen forms of seven cases.
+- The same-date typo rule would be fooled by two same-price deliveries on one day, and it refuses typos where the clerk also mistyped the date.
+- The model arms can show value where rules escalate safely (the 10 above) or where unseen forms break the rules. The report will say which, whichever way it goes.

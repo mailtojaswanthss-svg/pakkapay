@@ -27,7 +27,7 @@ from invoiceguard.data_gen.files import (
     write_json,
 )
 from invoiceguard.data_gen.truth import CaseType, GroundTruth, Gstr2bOnlyTruth, Variant
-from invoiceguard.data_gen.vendors import VendorProfile, make_buyer, make_vendors
+from invoiceguard.data_gen.vendors import FixedPrice, VendorProfile, make_buyer, make_vendors
 from invoiceguard.domain import (
     Action,
     BatchInfo,
@@ -37,6 +37,7 @@ from invoiceguard.domain import (
     PurchaseInvoice,
     SupplierFiling,
     Vendor,
+    rupees,
 )
 from invoiceguard.settings import DataGenSettings
 
@@ -47,6 +48,8 @@ LATE_3B_DAYS = (3, 40)  # unseen form: GSTR-3B filed this many days after the ru
 ADVANCE_PCT = (10, 50)  # an advance is 10-50% of the taxable value
 ADVANCE_DELAY_DAYS = (1, 10)
 NO_UNSEEN_FORM = frozenset({CaseType.CLEAN, CaseType.MISSING_2B})
+CONTRACT_MAX_RUPEES = 100_000  # a contract price is drawn up to this
+LAST_SAFE_DAY = 28
 
 
 def _next_month(period: str, day: int) -> date:
@@ -106,20 +109,30 @@ class _BatchBuilder:
         self.counts = case_counts(self.cfg.invoices_per_batch, self.cfg.case_shares)
         self.non_filers = self.rng.sample(profiles, self.cfg.non_3b_vendors_per_batch)
         self.regular = [p for p in profiles if p not in self.non_filers]
+        self.contract = [p for p in self.regular if p.fixed_price]
+        self.open_market = [p for p in self.regular if not p.fixed_price]
         self.drafts: list[Draft] = []
         self.payouts: list[PriorPayout] = []
 
     def _unseen(self, case: CaseType) -> int:
         return unseen_count(case, self.counts[case], self.cfg.unseen_share, self.ctx.info.heldout)
 
+    def _vendor(self) -> VendorProfile:
+        """A vendor in good standing; contract vendors get `fixed_price_share` of invoices."""
+        if self.contract and self.rng.random() < self.cfg.fixed_price_share:
+            return self.rng.choice(self.contract)
+        return self.rng.choice(self.open_market or self.regular)
+
     def build(self) -> BatchResult:
         self._plant_cases()
         self._plant_duplicates()
         self._pay_advances()
-        only_rows = [
-            cases.new_invoice(self.ctx, self.rng.choice(self.regular))[1]
-            for _ in range(self.cfg.gstr2b_only_rows)
-        ]
+        # A contract delivery the buyer never booked: same amount as the vendor's
+        # other invoices, so "find the row with the same amount" can pick the wrong one.
+        n_contract = self.cfg.gstr2b_only_fixed_price if self.contract else 0
+        vendors = [self.rng.choice(self.contract) for _ in range(n_contract)]
+        vendors += [self._vendor() for _ in range(self.cfg.gstr2b_only_rows - n_contract)]
+        only_rows = [cases.new_invoice(self.ctx, v)[1] for v in vendors]
         return self._finish(only_rows)
 
     def _plant_cases(self) -> None:
@@ -146,8 +159,7 @@ class _BatchBuilder:
                 )
                 self.drafts.append(cases.gstr1_not_3b(self.ctx, profile, variant))
                 continue
-            profile = self.rng.choice(self.regular)
-            self.drafts.append(self._one(case, variant, profile))
+            self.drafts.append(self._one(case, variant, self._vendor()))
 
     def _one(self, case: CaseType, variant: Variant, profile: VendorProfile) -> Draft:
         ctx = self.ctx
@@ -359,6 +371,29 @@ def _file_hashes(root: Path) -> dict[str, str]:
     }
 
 
+def _stable_codes(cfg: DataGenSettings, rates: RateTable) -> list[str]:
+    """Verified codes whose rate is the same on every day of every period."""
+    months = [tuple(int(part) for part in p.split("-")) for p in cfg.periods]
+    days = [date(year, month, d) for year, month in months for d in (1, LAST_SAFE_DAY)]
+    verified = set.intersection(*(set(rates.verified_codes_on(day)) for day in days))
+    return sorted(c for c in verified if len({rates.rate_for(c, day) for day in days}) == 1)
+
+
+def _give_contracts(
+    rng: random.Random, cfg: DataGenSettings, rates: RateTable, profiles: list[VendorProfile]
+) -> None:
+    """Put a few vendors on a fixed-price supply contract for the whole dataset."""
+    if not cfg.fixed_price_vendors:
+        return
+    codes = _stable_codes(cfg, rates)
+    if not codes:
+        raise ValueError("no HSN code has a stable verified rate across the periods")
+    floor = max(cfg.split_min_taxable, cfg.tax_mismatch_min_taxable)
+    for profile in rng.sample(profiles, cfg.fixed_price_vendors):
+        taxable = rupees(rng.randint(floor, CONTRACT_MAX_RUPEES)) + rng.randint(0, 99)
+        profile.fixed_price = FixedPrice(hsn=rng.choice(codes), taxable_paise=taxable)
+
+
 def generate_dataset(cfg: DataGenSettings, rates: RateTable, out: Path) -> dict[str, Any]:
     """Write every batch, the truth files and a manifest to `out`; return the manifest."""
     known_states = load_state_codes()
@@ -374,6 +409,7 @@ def generate_dataset(cfg: DataGenSettings, rates: RateTable, out: Path) -> dict[
     profiles = make_vendors(
         rng, fake, cfg.n_vendors, cfg.buyer_state, others, cfg.intra_state_share
     )
+    _give_contracts(rng, cfg, rates, profiles)
 
     batches: dict[str, Any] = {}
     earlier_clean: list[PurchaseInvoice] = []

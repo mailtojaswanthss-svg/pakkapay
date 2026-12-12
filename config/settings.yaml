@@ -36,6 +36,9 @@ data_gen:                         # PLAN.md, Part 4.2
   split_min_taxable: 20000        # so every part of a split stays a sensible amount
   non_3b_vendors_per_batch: 2     # vendors that filed GSTR-1 but not GSTR-3B this period
   gstr2b_only_rows: 3             # supplier uploaded it; the buyer never booked it
+  fixed_price_vendors: 3          # supply contracts at one fixed price: their invoices share an amount
+  fixed_price_share: 0.20         # share of invoices from those vendors
+  gstr2b_only_fixed_price: 2      # of the 2B-only rows, this many are a contract delivery never booked
   prior_payout_share: 0.10        # invoices that already had an advance paid
 
 matcher:                          # PLAN.md, Part 4.3
@@ -46,3 +49,4 @@ matcher:                          # PLAN.md, Part 4.3
 evaluation:                       # PLAN.md, Part 6. Tuned on batches 1 and 2 only.
   decision_tolerance: 1           # rupees; a release or hold this close to the right one is correct
   typo_min_similarity: 0.6        # rules-only baseline: a lone same-amount row this similar is the invoice
+  typo_max_date_gap_days: 0       # ... and dated the same day: a mistyped number doesn't change the date
