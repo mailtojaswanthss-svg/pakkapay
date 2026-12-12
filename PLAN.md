@@ -504,7 +504,9 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 - **`--live` fills cache misses** rather than re-asking for everything. To re-ask, delete the saved replies first.
 - **No throughput or latency yet:** a replay takes no model time, so they need live runs.
 
-**Waiting on the Owner:** approval to spend on the live pilot (guessed at about $0.0124 on Claude Haiku 5.5), an Anthropic budget, and credentials set up by the Owner (`ant auth login`, or `ANTHROPIC_API_KEY` in `.env`).
+**Live pilot, first try (12 Dec 2026, Owner approved):** the sign-in worked, but the API refused the first request: the Anthropic account has no credit balance (HTTP 400). **Nothing was spent and no reply was saved.** The commands now print one clear line for API errors (exit code 3) instead of a traceback.
+
+**Waiting on the Owner:** API credit on the Anthropic account (Plans & Billing) and a spend limit. Then the pilot is run again (guessed at about $0.0124 on Claude Haiku 5.5).
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

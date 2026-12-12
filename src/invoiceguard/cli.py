@@ -1,8 +1,9 @@
 """Command line: `uv run invoiceguard --help`."""
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
+import anthropic
 import typer
 
 from invoiceguard.logging_setup import configure_logging
@@ -12,6 +13,7 @@ if TYPE_CHECKING:
     from invoiceguard.settings import AppSettings
 
 CACHE_DIR = Path("eval/llm_cache")
+API_ERRORS = (anthropic.APIStatusError, anthropic.APIConnectionError)
 
 app = typer.Typer(
     help="InvoiceGuard: a verified payables agent for GST input tax credit.", no_args_is_help=True
@@ -126,6 +128,8 @@ def evaluate(
     resolver = _resolver(cfg, data, cache, live, model)
     try:
         scores = run_evaluation(data, chosen, cfg, final=final, resolver=resolver)
+    except API_ERRORS as err:
+        _api_failed(err)
     except HeldOutRefused as err:
         typer.secho(f"Refused: {err}.", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from err
@@ -136,6 +140,12 @@ def evaluate(
             continue
         typer.echo(f"{s.arm}: status right {s.status_correct}/{s.n}, escalated {s.escalated}")
     typer.echo(f"Wrote {out}")
+
+
+def _api_failed(err: Exception) -> NoReturn:
+    """One clear line instead of a traceback. Replies saved so far stay saved."""
+    typer.secho(f"The API call failed: {err}", fg=typer.colors.RED, err=True)
+    raise typer.Exit(code=3) from err
 
 
 def _resolver(
@@ -215,7 +225,10 @@ def pilot(
             if inv.invoice_id in unresolved
             else supplier_rows(batch_data, inv)
         )
-        outcome = resolver.resolve(build_scope(batch_data, inv, rows))
+        try:
+            outcome = resolver.resolve(build_scope(batch_data, inv, rows))
+        except API_ERRORS as err:
+            _api_failed(err)
         outcomes[inv.invoice_id] = outcome
         verdict = outcome.proposal.proposed_status.value if outcome.proposal else outcome.rejected
         typer.echo(f"  {inv.invoice_id}: {verdict}, ${outcome.cost_usd:.5f}")

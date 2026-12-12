@@ -78,3 +78,22 @@ def test_doctor_reports_every_check() -> None:
     result = runner.invoke(app, ["doctor"])
     for name in ("Python", "settings.yaml", "GST config verified", "Disk space", "Ollama"):
         assert name in result.output
+
+
+def test_a_failed_api_call_is_one_clear_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import anthropic
+    import httpx2 as httpx
+
+    def broke(self: object, request: object, raw: object) -> None:
+        response = httpx.Response(400, request=httpx.Request("POST", "https://example.test"))
+        raise anthropic.BadRequestError("credit balance is too low", response=response, body=None)
+
+    monkeypatch.setattr("invoiceguard.agent.backend.AnthropicBackend.turn", broke)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-used")
+    assert runner.invoke(app, ["generate", "--out", str(tmp_path)]).exit_code == 0
+    args = ["pilot", "--data", str(tmp_path), "--live", "--cache", str(tmp_path / "c")]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 3
+    assert "The API call failed: credit balance is too low" in result.output

@@ -9,7 +9,7 @@ uv run invoiceguard evaluate             # replays saved replies; arms 2 and 3 s
 uv run invoiceguard evaluate --live      # fetches missing replies from the API and saves them (costs money)
 ```
 
-Credentials for `--live` come from the environment, never from the code: `ant auth login`, or `ANTHROPIC_API_KEY` in `.env` (not committed).
+Credentials for `--live` come from the environment, never from the code: `ant auth login`, or `ANTHROPIC_API_KEY` in `.env` (not committed). If the API refuses a call (no credit, a bad key, no network), the command prints one line and exits with code 3; replies saved before the failure stay saved.
 
 ## How one invoice is resolved
 
