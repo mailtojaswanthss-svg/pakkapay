@@ -49,6 +49,7 @@ class ArmScore:
     predicted_total: Counter[InvoiceStatus] = field(default_factory=Counter)
     confusion: Counter[tuple[InvoiceStatus, InvoiceStatus]] = field(default_factory=Counter)
     escalated: int = 0
+    wrong_payouts: int = 0  # invoices proposed for more release than the right amount
     over_released_paise: Paise = 0  # released more than the right amount
     gst_wrongly_held_paise: Paise = 0  # held more GST than the right amount
     parked_paise: Paise = 0  # right release, sent to a person instead
@@ -75,6 +76,9 @@ class ArmScore:
     llm_rejected: int = 0
     band_correct: Counter[str] = field(default_factory=Counter)
     band_total: Counter[str] = field(default_factory=Counter)
+    # Arm 4 only: proposals checked, and how many each verifier code failed.
+    verified: int = 0
+    verifier_failures: Counter[str] = field(default_factory=Counter)
 
     @property
     def fuzzy(self) -> tuple[int, int]:
@@ -116,6 +120,8 @@ def score_runs(
             _add(s, d, truth[d.invoice_id], totals[d.invoice_id], tolerance)
         if run.llm is not None:
             _add_llm(s, run, truth)
+        s.verified += run.verified
+        s.verifier_failures.update(dict(run.verifier_failures))
         flagged = set(run.unclaimed_row_ids)
         real = {r.row_id for r in only_2b}
         s.only_2b_flagged += len(flagged)
@@ -137,6 +143,7 @@ def _add(s: ArmScore, d: Decision, label: GroundTruth, total: Paise, tolerance: 
     s.action_correct += _action_right(d, label, tolerance)
 
     s.over_released_paise += max(0, d.release_paise - label.correct_release_paise)
+    s.wrong_payouts += d.release_paise > label.correct_release_paise + tolerance
     s.gst_wrongly_held_paise += max(0, d.hold_paise - label.correct_hold_paise)
     if d.action is Action.ESCALATE:
         s.escalated += 1

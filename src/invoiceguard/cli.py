@@ -198,11 +198,18 @@ def pilot(
     batch: int = typer.Option(1, help="Development batch to take the pilot invoices from"),
     data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
     live: bool = typer.Option(False, "--live", help="Run the pilot against the API"),
+    replay: bool = typer.Option(
+        False, "--replay", help="Re-run the pilot from saved replies only (free, no key)"
+    ),
     provider: str | None = typer.Option(None, help="groq or claude (default: settings.yaml)"),
     model: str | None = typer.Option(None, help="Model (default: the provider's)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies"),
 ) -> None:
-    """Estimate model cost before spending. With --live, run a small measured pilot."""
+    """Estimate model cost before spending. With --live, run a small measured pilot.
+
+    Each reply is also put through the verifier, as arm 4 would.
+    """
+    from invoiceguard.agent.cache import CacheMiss
     from invoiceguard.agent.limits import LimitReached
     from invoiceguard.agent.pilot import (
         arm_invoices,
@@ -212,9 +219,10 @@ def pilot(
         rough_estimate,
     )
     from invoiceguard.agent.tools import build_scope, supplier_rows
-    from invoiceguard.config import load_settings, load_state_codes
+    from invoiceguard.config import load_rate_table, load_settings, load_state_codes
     from invoiceguard.data_gen.files import load_batch
     from invoiceguard.matcher import match_batch
+    from invoiceguard.verifier import context_for, verify
 
     cfg = load_settings()
     resolver = _resolver(cfg, data, cache, live, model, provider)
@@ -252,9 +260,11 @@ def pilot(
             f"~{est.input_tokens + est.output_tokens:,} tokens ({fits} for one run), "
             f"~${est.cost_usd:.4f}"
         )
-    if not live:
+    if not live and not replay:
         typer.echo("No API call made. Run with --live once the Owner approves.")
         return
+    ctx = context_for(batch_data, cfg, load_rate_table(), load_state_codes())
+    passed = 0
     outcomes = {}
     for inv in chosen:
         result = found.result_for(inv.invoice_id)
@@ -265,7 +275,7 @@ def pilot(
         )
         try:
             outcome = resolver.resolve(build_scope(batch_data, inv, rows))
-        except LimitReached as err:
+        except (LimitReached, CacheMiss) as err:
             typer.secho(f"Stopped: {err}. Replies so far are saved.", fg="yellow", err=True)
             break
         except API_ERRORS as err:
@@ -273,12 +283,27 @@ def pilot(
         outcomes[inv.invoice_id] = outcome
         verdict = outcome.proposal.proposed_status.value if outcome.proposal else outcome.rejected
         calls = sum(c.allowed for c in outcome.tool_calls)
+        # Rows other invoices already settled; this invoice's own rows stay open.
+        taken = {
+            r
+            for res in found.results
+            if res.invoice_id != inv.invoice_id and res.status.value != "UNRESOLVED"
+            for r in res.row_ids
+        }
+        check = verify(ctx, inv, outcome.proposal, rows, taken, outcome.rejected)
+        if check.final_status.value == "UNRESOLVED" and check.passed:
+            checked = "verifier: nothing to check (goes to a person)"
+        elif check.passed:
+            checked, passed = "verifier: pass", passed + 1
+        else:
+            checked = "verifier: " + ", ".join(check.failed_codes)
         typer.echo(
             f"  {inv.invoice_id}: {verdict}, {calls} tool calls, "
             f"{outcome.usage.input_tokens + outcome.usage.output_tokens:,} tokens, "
-            f"${outcome.cost_usd:.5f}"
+            f"${outcome.cost_usd:.5f}; {checked}"
         )
     typer.echo(f"Measured: {resolver.guard.summary()}")
+    typer.echo(f"Verifier passed {passed} of {len(outcomes)} replies; the rest go to a person.")
     done = list(outcomes.values())
     if done:
         hard_cost = per_invoice_cost(

@@ -1,10 +1,11 @@
 # The LLM resolver (v2, Phase 4)
 
-`src/invoiceguard/agent/` sends one invoice that the rules couldn't settle to a language model (Groq's free tier by default, or Claude), lets the model read a few facts through read-only tools, and gets back a **proposal**: a status, the 2B rows, quoted evidence, a reason code and a confidence. Code checks the shape of every reply. Phase 5 adds the verifier, which checks the content. A person approves every payout. Demo, not tax advice.
+`src/invoiceguard/agent/` sends one invoice that the rules couldn't settle to a language model (Groq's free tier by default, or Claude), lets the model read a few facts through read-only tools, and gets back a **proposal**: a status, the 2B rows, quoted evidence, a reason code and a confidence. Code checks the shape of every reply, and the [verifier](verifier.md) checks its content. A person approves every payout. Demo, not tax advice.
 
 ```bash
 uv run invoiceguard pilot                # cost guess for a 10-invoice pilot and full runs; calls nothing
 uv run invoiceguard pilot --live         # the measured pilot (needs the Owner's go-ahead)
+uv run invoiceguard pilot --replay       # the pilot again from saved replies, with the verifier's verdicts (free)
 uv run invoiceguard pilot --provider claude   # same, with Claude instead of the default (groq)
 uv run invoiceguard evaluate             # replays saved replies; arms 2 and 3 say "not run" if none are saved
 uv run invoiceguard evaluate --live      # fetches missing replies from the API and saves them (costs money)

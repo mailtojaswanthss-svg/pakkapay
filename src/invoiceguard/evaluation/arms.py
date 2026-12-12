@@ -59,6 +59,8 @@ class ArmRun(Record):
     decisions: tuple[Decision, ...]
     unclaimed_row_ids: tuple[str, ...]  # 2B rows the arm says nobody booked
     llm: LlmStats | None = None
+    verified: int = 0  # proposals the verifier checked (arm 4 only)
+    verifier_failures: tuple[tuple[str, int], ...] = ()  # (code, proposals it failed)
 
 
 def _decide(

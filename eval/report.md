@@ -12,11 +12,24 @@
 | Invoices scored per arm | 400 |
 | Data seed | 2026 |
 | Dataset manifest (sha256) | `8a7bc611401f9d89` |
-| settings.yaml (sha256) | `472604a5c59b8797` |
-| Code commit | `de802b6+uncommitted` |
+| settings.yaml (sha256) | `c8fc29144c3e64f1` |
+| Code commit | `d9ec39e+uncommitted` |
 
 Rates show the share right, a Wilson 95% interval in brackets, and the counts.
 Amounts are on proposals, before a person approves anything. Within ₹1 of the right amount counts as right.
+
+## Headline
+
+| Arm | Sent to a person | Escalations saved vs rules only | Wrong payouts (over-released) | Status right |
+|---|---|---|---|---|
+| Matcher alone (reference) | 62 | 27 more | 0 (₹0.00) | 90.8% [87.5-93.2] (363/400) |
+| 1. Rules only (strong baseline) | 35 | (baseline) | 0 (₹0.00) | 97.5% [95.5-98.6] (390/400) |
+| 2. LLM only, no verifier | not run: batch 1: no saved reply for b1-i0003 (key 70dc6cd29915) |  |  |  |
+| 3. Rules + LLM, no verifier | not run: batch 1: no saved reply for b1-i0003 (key 9407717f15d6) |  |  |  |
+| 4. Rules + LLM + verifier (InvoiceGuard) | not run: batch 1: no saved reply for b1-i0003 (key 9407717f15d6) |  |  |  |
+
+- **Escalations saved:** how many fewer invoices go to a person than with the rules alone. This is the model's job: rules already settle most invoices.
+- **Wrong payouts:** invoices proposed for release above the right amount (by more than the tolerance). The target is zero.
 
 ## Arms
 
@@ -24,9 +37,9 @@ Amounts are on proposals, before a person approves anything. Within ₹1 of the 
 |---|---|---|---|---|---|---|---|
 | Matcher alone (reference) | 90.8% [87.5-93.2] (363/400) | 90.8% [87.5-93.2] (363/400) | 50.0% [35.2-64.8] (20/40) | 62 | ₹0.00 | ₹0.00 | ₹1,861,991.82 |
 | 1. Rules only (strong baseline) | 97.5% [95.5-98.6] (390/400) | 97.5% [95.5-98.6] (390/400) | 100.0% [91.2-100.0] (40/40) | 35 | ₹0.00 | ₹0.00 | ₹506,329.93 |
-| 2. LLM only, no verifier | not run: batch 1: no saved reply for b1-i0001 (key ab40f5eb61db) |  |  |  |  |  |  |
+| 2. LLM only, no verifier | not run: batch 1: no saved reply for b1-i0003 (key 70dc6cd29915) |  |  |  |  |  |  |
 | 3. Rules + LLM, no verifier | not run: batch 1: no saved reply for b1-i0003 (key 9407717f15d6) |  |  |  |  |  |  |
-| 4. Rules + LLM + verifier (InvoiceGuard) | not built yet (Phase 5) |  |  |  |  |  |  |
+| 4. Rules + LLM + verifier (InvoiceGuard) | not run: batch 1: no saved reply for b1-i0003 (key 9407717f15d6) |  |  |  |  |  |  |
 
 - **Over-released:** money proposed for release above the right amount (a paid duplicate, or GST that should have been held).
 - **GST wrongly held:** GST held above the right hold.
@@ -73,6 +86,12 @@ Amounts are on proposals, before a person approves anything. Within ₹1 of the 
 No model arm was scored in this run.
 
 Costs are worked out from the token counts saved with each reply and the prices in settings.yaml, so a replay reports what the replies cost when they were fetched.
+
+## Verifier
+
+The verifier checked no proposal in this run.
+
+A proposal can fail several checks, so the counts can add up to more than the proposals sent to a person. Codes are explained in docs/verifier.md.
 
 ## Calibration: status right, by the model's own confidence
 
@@ -134,7 +153,7 @@ Self-reported confidence is not calibrated until this table says so (Part 0, #11
 
 ## Hypotheses (PLAN.md, Part 6)
 
-E1 to E3 compare arm 4 with arms 1 to 3, so they wait for the verifier (Phase 5). E4 waits for the policy bounds and payouts (Phases 6–10).
+E1 to E3 compare arm 4 with arms 1 to 3. They are judged once, on the held-out batch (Phase 11), and only when every arm ran on the whole batch. E4 waits for the policy bounds and payouts (Phases 6–10).
 
 ## Not measured yet
 

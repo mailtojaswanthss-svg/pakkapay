@@ -82,3 +82,7 @@ resolver:                         # PLAN.md, Part 4.4. Tuned on batches 1 and 2 
     openai/gpt-oss-20b: [0.0, 0.0]
     openai/gpt-oss-120b: [0.0, 0.0]
   estimate_output_tokens: 1500    # assumed output (thinking + JSON) per invoice, for the pre-spend estimate only
+
+verifier:                         # PLAN.md, Part 4.5
+  min_confidence: 0.7             # PROVISIONAL until set from batch 2's calibration table (Part 0, #11)
+  lookalike_min_similarity: 0.6    # NOT_IN_2B refused if a free same-amount row has a number this alike (as evaluation.typo_min_similarity)

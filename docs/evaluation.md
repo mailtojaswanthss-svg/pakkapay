@@ -17,9 +17,9 @@ Without `--final`, the held-out batch is refused (exit code 2). The protocol is 
 | **1. Rules only (strong baseline)** | The matcher plus three deterministic fallbacks a careful rule-writer would add (below). This is the arm the model arms have to beat. |
 | 2. LLM only, no verifier | Every invoice goes to the model, which sees all of the supplier's 2B rows. No matcher. |
 | 3. Rules + LLM, no verifier | The matcher settles what it can; only its `UNRESOLVED` invoices go to the model, with the matcher's candidate rows. InvoiceGuard minus the verifier. |
-| 4. Rules + LLM + verifier | Comes with the verifier (Phase 5). |
+| **4. Rules + LLM + verifier (InvoiceGuard)** | Arm 3 with the same saved replies, but every proposal goes through the [verifier](verifier.md) first; a proposal that fails any check is escalated with the failed codes. No extra model calls, so arm 3 vs arm 4 is exactly what the verifier adds. |
 
-Arms 2 and 3 replay saved model replies from `eval/llm_cache/`. With none saved they are reported as not run, with the reason. Both take a valid proposal as it is; a rejected reply is escalated. How the resolver works: [docs/resolver.md](resolver.md).
+Arms 2 to 4 replay saved model replies from `eval/llm_cache/`. With none saved they are reported as not run, with the reason. Arms 2 and 3 take a valid proposal as it is; a rejected reply is escalated. How the resolver works: [docs/resolver.md](resolver.md).
 
 The rules-only fallbacks only run on invoices the matcher left `UNRESOLVED`, and they never reuse a row already claimed:
 1. **Typo:** no row has the invoice's number, but exactly one open row from the supplier has the same amounts, **the same date**, and a number at least 0.6 similar. That row is accepted (or the status is 3B-not-filed, if the supplier hasn't filed). Only the number may differ: a clerk who mistypes the number still copies the date.
@@ -47,8 +47,14 @@ Statuses become actions through the action table in `policy/actions.py`: release
 
 ## What is measured
 
+**Headline (top of the report).** Rules alone already settle most invoices (97.5% status right on batches 1–2), so overall accuracy can't show what the model adds. The two numbers that do:
+1. **Escalations saved vs rules only:** how many fewer invoices go to a person than with arm 1. This is the model's job.
+2. **Wrong payouts:** invoices proposed for release above the right amount (by more than ₹1), and the ₹ total. The target is zero.
+
 | Metric | Meaning |
 |---|---|
+| Escalations saved | Arm 1's escalations minus this arm's (negative means more go to a person) |
+| Wrong payouts | Invoices with release above the right amount by more than the tolerance |
 | Status right | Share of invoices given the right status, with a Wilson 95% interval |
 | Action and amount right | The right action, and release and hold each within ₹1 of the right amounts |
 | Fuzzy cases right | Status right on typo and split/credit-note cases |
@@ -62,6 +68,7 @@ Statuses become actions through the action table in `policy/actions.py`: release
 | 2B-only rows | Rows the arm flags as never booked, against the real 2B-only rows |
 | Model use and cost | Invoices sent to the model, replies, tokens, cost when recorded, tool calls (and refused calls), rejected replies, live API calls in this run |
 | Calibration | Status right per band of the model's own confidence |
+| Verifier | Arm 4: proposals checked, how many went to a person, and how many failed each check |
 
 The report has no timestamps or timings, so the same data, settings and code give a byte-identical report. It records the data seed, the sha256 of the manifest and of `settings.yaml`, and the code commit.
 

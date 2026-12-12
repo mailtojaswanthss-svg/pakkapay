@@ -58,6 +58,22 @@ def test_pilot_estimates_cost_without_calling_the_api(
     assert held.exit_code == 2
 
 
+def test_pilot_replay_uses_only_saved_replies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("a replay must not build an API client")
+
+    monkeypatch.setattr("invoiceguard.agent.groq_backend.GroqBackend.__init__", no_network)
+    data, cache = tmp_path / "data", tmp_path / "empty-cache"
+    assert runner.invoke(app, ["generate", "--out", str(data)]).exit_code == 0
+    args = ["pilot", "--data", str(data), "--replay", "--cache", str(cache)]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "Stopped: no saved reply" in result.output
+    assert "Verifier passed 0 of 0 replies" in result.output
+
+
 def test_evaluate_reports_model_arms_not_run_without_saved_replies(tmp_path: Path) -> None:
     data, out = tmp_path / "data", tmp_path / "report.md"
     args = ["evaluate", "--data", str(data), "--out", str(out), "--cache", str(tmp_path / "c")]

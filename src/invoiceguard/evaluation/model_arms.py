@@ -1,31 +1,38 @@
-"""The model arms with no verifier (PLAN.md, Part 6, arms 2 and 3).
+"""The model arms (PLAN.md, Part 6, arms 2 to 4).
 
 - `llm_only`: every invoice goes to the model, which sees all of the supplier's
   2B rows. No matcher at all: how good is the model on its own?
 - `rules_llm`: the matcher settles what it can; only its UNRESOLVED invoices go
   to the model, which sees the matcher's candidate rows. This is InvoiceGuard
   without the verifier, so comparing it with arm 4 shows what the verifier adds.
+- `rules_llm_verified` (InvoiceGuard): arm 3 with the same replies, but every
+  proposal goes through the verifier first. A proposal that fails any check is
+  escalated with the failed codes. It makes no extra model calls.
 
-Both take a valid proposal as it is (there is no verifier yet). Code still does
+Arms 2 and 3 take a valid proposal as it is. Code still does
 the arithmetic: the policy table turns a status into an action and amounts, and a
 tax shortfall is the invoice's tax minus the tax on the rows the model named. A
 rejected reply is escalated with its reason.
 """
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from invoiceguard.agent.proposal import to_invoice_status
 from invoiceguard.agent.resolver import Outcome, Resolver
 from invoiceguard.agent.tools import build_scope, supplier_rows
+from invoiceguard.config import load_rate_table, load_state_codes
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.domain import InvoiceStatus, PurchaseInvoice, normalise_invoice_number
 from invoiceguard.evaluation.arms import ArmFn, ArmRun, LlmStats
 from invoiceguard.matcher import BatchMatch, MatchResult
 from invoiceguard.policy import Decision, decide, paid_so_far
 from invoiceguard.settings import AppSettings
+from invoiceguard.verifier import Context, context_for, verify
 
 ARM_LLM_ONLY = "llm_only"
 ARM_RULES_LLM = "rules_llm"
+ARM_VERIFIED = "rules_llm_verified"
 
 
 @dataclass
@@ -93,12 +100,24 @@ def _rows_for(result: MatchResult) -> list[str]:
     return [*result.row_ids, *(c.row_id for c in result.candidates)]
 
 
-def _rules_llm(resolver: Resolver, data: BatchData, match: BatchMatch) -> ArmRun:
+def _rules_llm(
+    resolver: Resolver, data: BatchData, match: BatchMatch, ctx: Context | None = None
+) -> ArmRun:
+    """Arm 3, or arm 4 when a verifier context is given."""
     invoices = {i.invoice_id: i for i in data.register}
     paid = paid_so_far(data.prior_payouts)
     tally = _Tally()
     decisions: list[Decision] = []
-    claimed: set[str] = set()
+    accepted: set[str] = set()
+    # Rows already matched in this batch: the matcher's settled results, then each
+    # proposal the verifier accepts (in invoice-id order).
+    taken = {
+        r
+        for res in match.results
+        if res.status is not InvoiceStatus.UNRESOLVED
+        for r in res.row_ids
+    }
+    failures: Counter[str] = Counter()
     for result in match.results:
         inv = invoices[result.invoice_id]
         if result.status is not InvoiceStatus.UNRESOLVED:
@@ -116,22 +135,35 @@ def _rules_llm(resolver: Resolver, data: BatchData, match: BatchMatch) -> ArmRun
             )
             continue
         why = ", ".join(result.reasons)
-        outcome = resolver.resolve(build_scope(data, inv, _rows_for(result)), note=why)
+        offered = _rows_for(result)
+        outcome = resolver.resolve(build_scope(data, inv, offered), note=why)
         tally.outcomes.append(outcome)
+        if ctx is not None:
+            check = verify(ctx, inv, outcome.proposal, offered, taken, outcome.rejected)
+            failures.update(check.failed_codes)
+            if not check.passed:
+                already = paid.get((inv.vendor_id, normalise_invoice_number(inv.invoice_number)), 0)
+                note = "verifier: " + ", ".join(check.failed_codes)
+                decisions.append(decide(inv, InvoiceStatus.UNRESOLVED, paid=already, note=note))
+                continue
         decision, rows = model_decision(data, inv, outcome, paid)
         decisions.append(decision)
-        claimed.update(rows)
+        accepted.update(rows)
+        taken.update(rows)
     return ArmRun(
-        arm=ARM_RULES_LLM,
+        arm=ARM_RULES_LLM if ctx is None else ARM_VERIFIED,
         batch=data.info.batch,
         decisions=tuple(decisions),
-        unclaimed_row_ids=tuple(r for r in match.unclaimed_row_ids if r not in claimed),
+        unclaimed_row_ids=tuple(r for r in match.unclaimed_row_ids if r not in accepted),
         llm=tally.stats(),
+        verified=len(tally.outcomes) if ctx is not None else 0,
+        verifier_failures=tuple(sorted(failures.items())),
     )
 
 
 def model_arms(resolver: Resolver) -> dict[str, ArmFn]:
-    """Arms 2 and 3, bound to one resolver (its model, cache and live setting)."""
+    """Arms 2 to 4, bound to one resolver (its model, cache and live setting)."""
+    rates, state_codes = load_rate_table(), load_state_codes()
 
     def llm_only(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
         return _llm_only(resolver, data, match)
@@ -139,4 +171,7 @@ def model_arms(resolver: Resolver) -> dict[str, ArmFn]:
     def rules_llm(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
         return _rules_llm(resolver, data, match)
 
-    return {ARM_LLM_ONLY: llm_only, ARM_RULES_LLM: rules_llm}
+    def verified(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
+        return _rules_llm(resolver, data, match, context_for(data, cfg, rates, state_codes))
+
+    return {ARM_LLM_ONLY: llm_only, ARM_RULES_LLM: rules_llm, ARM_VERIFIED: verified}

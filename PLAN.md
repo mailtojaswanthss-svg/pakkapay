@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 4 are done; Phase 5 (verifier) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 5 are done; Phase 6 (policy and hard limits) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -189,6 +189,8 @@ There is no free text anywhere in the model's output. Every field is an enum, an
 | `V_RATE` | tax ÷ taxable is a valid rate for the HSN codes on that date (`hsn_rates.csv`) |
 | `V_SPLIT` | IGST vs CGST+SGST is consistent with the state codes |
 | `V_CONFIDENCE` | confidence ≥ the threshold set on batch 2 |
+| `V_NUMBER` | **Added in Phase 5.** A matched row has the invoice's number, or a likely typo of it (similar number, dated within 3 days, and not another booked invoice's exact number) |
+| `V_FACTS` | **Added in Phase 5.** The facts behind the status are true (GSTR-3B filed for a release; no same-number or same-day lookalike row for "not in 2B"; booked before or paid in full for "duplicate"; an invalid or someone else's GSTIN for "wrong GSTIN") |
 
 Any failure means the proposal is rejected and goes to exceptions with every failed code. Checks are pure functions. Tests: one passing and one failing case per code, plus Hypothesis property tests (random proposals never pass `V_UNKNOWN_ROW` / `V_ROW_USED` when they shouldn't).
 
@@ -267,6 +269,8 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 3. **Rules + LLM, no verifier** (added: this isolates the verifier)
 4. Rules + LLM + verifier (InvoiceGuard)
 
+**Headline metrics (changed 12 Dec 2026, Owner's call).** Rules alone get 97.5% of statuses right on batches 1–2, so overall accuracy can't show what the model adds. The report leads with: (1) **human escalations saved** vs arm 1, and (2) **wrong payouts** (invoices proposed for release above the right amount; target zero). Accuracy follows.
+
 **Metrics** (on the agent's *proposals*, before a human approves them):
 - Match status: precision and recall per case type with Wilson 95% intervals; confusion matrix; seen vs unseen variants reported separately.
 - Decisions: action accuracy (correct action and amount within ₹1).
@@ -304,7 +308,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 2. `matcher` ✅ | Normalisation, tolerances, duplicate, tax split | Case tests and property tests pass |
 | 3. `evaluation` ✅ | Arm 1 on batches 1 and 2 → draft `eval/report.md` | The report is written from code, with intervals |
 | 4. `agent` ✅ | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner (live pilot on Groq's free tier, 12 Dec 2026: $0, 7 of 10 right, 3 escalated) |
-| 5. `verifier` | All the V_ codes | One pass and one fail test per code, plus property tests |
+| 5. `verifier` ✅ | All the V_ codes | One pass and one fail test per code, plus property tests |
 | 6. `policy` | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
 | 7. Audit | New event types; concurrent-writer test | `verify_chain` is green after a batch |
 | 8. Approval queue | API routes, kill switch, B8 test | API tests pass |
@@ -528,6 +532,31 @@ If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (t
 Status right on 7 of 10; the other 3 went to a person; none was wrong with a confident answer. Only statuses are compared here; the rows the model named are checked by the verifier (Phase 5) and the full evaluation. Ten invoices is far too few for a rate: this shows the loop works, not how good the model is.
 
 **Two failures found live, both now escalate instead of stopping the run:** Groq rejects a reply itself when the model writes a tool name with chat-format tokens glued on (`get_vendor<|channel|>commentary`, code `tool_use_failed`) or a final answer that breaks the schema (an evidence field `CGST`, code `json_validate_failed`). The first becomes the stop reason `bad_tool_call`; the second goes through our own validation. Any other API error still stops the run with one line.
+
+
+### Phase 5: verifier (done, 12 Dec 2026)
+**Built:**
+- `verifier/checks.py`: 12 checks, each a pure function; `verify` runs the ones that apply to the proposed status and reports every failure. A failure escalates the invoice with the failed codes. [docs/verifier.md](docs/verifier.md).
+- **Arm 4** (`rules_llm_verified`): arm 3's replies, each checked first. No extra model calls.
+- **Report headline** (Owner's call): escalations saved vs rules only, and wrong payouts, above accuracy. A verifier section lists failures by code.
+- `pilot` prints the verifier's verdict for each reply; `pilot --replay` re-runs it from saved replies (free, no key).
+- `settings.yaml` `verifier:`: `min_confidence: 0.7` (**provisional**: to be set from batch 2's calibration table once batch 2 has saved replies) and `lookalike_min_similarity: 0.6` (the baseline's typo value).
+
+**Measured:**
+- Live Groq pilot replies, replayed: the 7 proposals passed (they were the 7 right answers); the 2 broken replies failed `V_SCHEMA`; the `CANNOT_DECIDE` went to a person.
+- Batches 1–2, every invoice: the right answer as a proposal passes **400 of 400**; a wrong status (with no rows and with the true rows) passes **0 of 5,018**; a wrong row with the right status passes **9 of 2,268** (worst case: the wrong row treated as free). The 9 are lookalikes code can't tell from a typo (unbooked contract deliveries, or the row of an invoice booked with a typo); status and money are still right.
+- A fake "reckless" model (everything `MATCHED` at 0.99): arm 3 makes wrong payouts, arm 4 makes none.
+- 274 tests pass; coverage 97% overall, 96% for `verifier/checks.py`; ruff and mypy are clean.
+
+**Found while testing (all on batches 1–2):**
+- Contract vendors' same-amount rows passed every amount check as the wrong invoice's row (752 of 2,268). Fixed with `V_NUMBER`, in two steps: similar number and close date (133 left), then "not another booked invoice's exact number" (9 left).
+- The first "not in 2B" lookalike rule refused 10 right answers (other contract deliveries share the amount). Fixed by counting only unclaimed rows with a similar number on the same day.
+- A made-up row id passed `V_UNKNOWN_ROW` when the caller listed it as shown; rows are now checked against the batch.
+
+**Deviations from the plan:**
+- Two extra checks, `V_NUMBER` and `V_FACTS` (Part 4.5).
+- `min_confidence` is provisional, not yet set on batch 2 (no batch-2 replies yet).
+- Arms 2–4 are still not run on a full batch: only the 10 pilot replies are saved. A full arm-3/4 run on batch 1 needs about 169K tokens (one free Groq day); batch 3 is still untouched.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

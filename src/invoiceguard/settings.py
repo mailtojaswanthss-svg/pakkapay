@@ -154,6 +154,17 @@ class ResolverSettings(_Strict):
         return self.providers[self.provider].model
 
 
+class VerifierSettings(_Strict):
+    """The verifier (PLAN.md, Part 4.5)."""
+
+    # Provisional: PLAN.md says the threshold is set on batch 2 only, and batch 2
+    # has no saved model replies yet. Re-set it from batch 2's calibration table.
+    min_confidence: float = Field(ge=0, le=1)
+    # NOT_IN_2B is refused when an unclaimed row shown has the same amounts and a number
+    # this alike (a likely typo). Same value as the baseline's typo rule, set on batches 1-2.
+    lookalike_min_similarity: float = Field(ge=0, le=1)
+
+
 class AppSettings(_Strict):
     # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
@@ -161,6 +172,7 @@ class AppSettings(_Strict):
     matcher: MatcherSettings
     evaluation: EvaluationSettings
     resolver: ResolverSettings
+    verifier: VerifierSettings
 
 
 class EnvSettings(BaseSettings):

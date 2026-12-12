@@ -25,7 +25,7 @@ from invoiceguard.evaluation.arms import (
     matcher_only,
     rules_only,
 )
-from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM
+from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM, ARM_VERIFIED
 from invoiceguard.evaluation.report import RunInfo, render
 from invoiceguard.evaluation.run import HeldOutRefused, evaluate
 from invoiceguard.evaluation.score import score_runs
@@ -252,7 +252,8 @@ def test_dev_batches_score_and_report(dataset: Path) -> None:
     assert report == render(scores, INFO)  # deterministic
     assert "Draft: development batches 1, 2 only" in report
     assert "not run (no resolver given)" in report
-    assert "not built yet (Phase 5)" in report
+    assert "| 4. Rules + LLM + verifier (InvoiceGuard) | not run (no resolver given)" in report
+    assert "## Headline" in report and rules_score.wrong_payouts == 0
     assert f"({rules_score.status_correct}/400)" in report
 
 
@@ -275,6 +276,7 @@ class _Unsure:
     """A fake model that reads nothing and always answers CANNOT_DECIDE."""
 
     name = "fake"
+    status, reason, confidence = "CANNOT_DECIDE", "AMBIGUOUS", 0.3
 
     def __init__(self) -> None:
         self.calls = 0
@@ -284,11 +286,11 @@ class _Unsure:
         invoice_id = json.loads(request.prompt.splitlines()[1])["invoice_id"]
         body = {
             "invoice_id": invoice_id,
-            "proposed_status": "CANNOT_DECIDE",
+            "proposed_status": self.status,
             "matched_row_ids": [],
             "evidence": [],
-            "reason_code": "AMBIGUOUS",
-            "confidence": 0.3,
+            "reason_code": self.reason,
+            "confidence": self.confidence,
         }
         usage = Usage(input_tokens=100, output_tokens=10)
         return Turn(
@@ -334,3 +336,29 @@ def test_model_arms_without_saved_replies_are_not_run(dataset: Path, tmp_path: P
     assert by_arm[ARM_LLM_ONLY].not_run.startswith("batch 1: no saved reply")
     assert by_arm[ARM_RULES_ONLY].n == 200  # the other arms still run
     assert "not run: batch 1: no saved reply" in render(scores, INFO)
+
+
+class _Reckless(_Unsure):
+    """A fake model that calls every invoice MATCHED, very sure, with no rows or evidence."""
+
+    status, reason, confidence = "MATCHED", "EXACT_AGREEMENT", 0.99
+
+
+def test_the_verifier_stops_a_reckless_model(dataset: Path, tmp_path: Path) -> None:
+    resolver = Resolver(
+        CFG,
+        ReplyCache(tmp_path),
+        backend=_Reckless(),
+        live=True,
+        provider="claude",
+        guard=fast_guard(CFG.resolver.providers["claude"].limits),
+    )
+    by_arm = {s.arm: s for s in evaluate(dataset, [1], CFG, resolver=resolver)}
+    unverified, verified = by_arm[ARM_RULES_LLM], by_arm[ARM_VERIFIED]
+    assert unverified.wrong_payouts > 0  # without the verifier, "matched" releases money
+    assert verified.wrong_payouts == 0 and verified.over_released_paise == 0
+    assert verified.verified == verified.llm_invoices == unverified.llm_invoices
+    assert verified.verifier_failures["V_TOTALS"] == verified.verified
+    assert verified.llm_live_calls == 0  # arm 4 reuses arm 3's saved replies
+    report = render(list(by_arm.values()), INFO)
+    assert "## Verifier" in report and "| V_TOTALS |" in report

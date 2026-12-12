@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from invoiceguard.data_gen.truth import CaseType, Variant
 from invoiceguard.domain import InvoiceStatus, format_rupees
 from invoiceguard.evaluation.arms import ARM_MATCHER_ONLY, ARM_RULES_ONLY
-from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM
+from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM, ARM_VERIFIED
 from invoiceguard.evaluation.score import CONFIDENCE_BANDS, ArmScore
 from invoiceguard.evaluation.stats import pct_with_ci
 
@@ -19,14 +19,14 @@ ARM_TITLES = {
     ARM_RULES_ONLY: "1. Rules only (strong baseline)",
     ARM_LLM_ONLY: "2. LLM only, no verifier",
     ARM_RULES_LLM: "3. Rules + LLM, no verifier",
+    ARM_VERIFIED: "4. Rules + LLM + verifier (InvoiceGuard)",
 }
 # Arms that may be missing from a run, and why.
 PENDING_ARMS = [
     (ARM_LLM_ONLY, "not run (no resolver given)"),
     (ARM_RULES_LLM, "not run (no resolver given)"),
-    ("verifier", "not built yet (Phase 5)"),
+    (ARM_VERIFIED, "not run (no resolver given)"),
 ]
-PENDING_TITLES = {**ARM_TITLES, "verifier": "4. Rules + LLM + verifier (InvoiceGuard)"}
 STATUS_SHORT = {
     InvoiceStatus.MATCHED: "MATCHED",
     InvoiceStatus.NOT_IN_2B: "NOT_IN_2B",
@@ -87,8 +87,56 @@ def _headline(scores: Sequence[ArmScore]) -> list[str]:
     ]
     rows += [[ARM_TITLES[s.arm], f"not run: {s.not_run}", *[""] * 6] for s in scores if s.not_run]
     present = {s.arm for s in scores}
-    rows += [[PENDING_TITLES[a], why, *[""] * 6] for a, why in PENDING_ARMS if a not in present]
+    rows += [[ARM_TITLES[a], why, *[""] * 6] for a, why in PENDING_ARMS if a not in present]
     return _table(header, rows)
+
+
+def _top_line(scores: Sequence[ArmScore]) -> list[str]:
+    """The two numbers that matter most: people's time saved, and money paid wrongly."""
+    by_arm = {s.arm: s for s in scores if not s.not_run}
+    base = by_arm.get(ARM_RULES_ONLY)
+
+    def saved(s: ArmScore) -> str:
+        if base is None or s.arm == ARM_RULES_ONLY:
+            return "(baseline)" if s.arm == ARM_RULES_ONLY else "n/a"
+        diff = base.escalated - s.escalated
+        return f"{diff} fewer" if diff >= 0 else f"{-diff} more"
+
+    rows = [
+        [
+            ARM_TITLES[s.arm],
+            str(s.escalated),
+            saved(s),
+            f"{s.wrong_payouts} ({format_rupees(s.over_released_paise)})",
+            _rate((s.status_correct, s.n)),
+        ]
+        for s in by_arm.values()
+    ]
+    rows += [[ARM_TITLES[s.arm], f"not run: {s.not_run}", "", "", ""] for s in scores if s.not_run]
+    header = [
+        "Arm",
+        "Sent to a person",
+        "Escalations saved vs rules only",
+        "Wrong payouts (over-released)",
+        "Status right",
+    ]
+    return _table(header, rows)
+
+
+def _verifier(scores: Sequence[ArmScore]) -> list[str]:
+    used = [s for s in scores if s.verified]
+    if not used:
+        return ["The verifier checked no proposal in this run."]
+    lines: list[str] = []
+    for s in used:
+        rejected = sum(1 for e in s.exceptions if e.note.startswith("verifier:"))
+        lines.append(
+            f"{ARM_TITLES[s.arm]}: {s.verified} proposals checked, {rejected} sent to a person."
+        )
+        lines.append("")
+        rows = [[code, str(n)] for code, n in sorted(s.verifier_failures.items())]
+        lines += _table(["Check failed", "Proposals"], rows) if rows else ["No check failed."]
+    return lines
 
 
 def _model_use(scores: Sequence[ArmScore]) -> list[str]:
@@ -232,6 +280,15 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "Amounts are on proposals, before a person approves anything. Within ₹"
         "1 of the right amount counts as right.",
         "",
+        "## Headline",
+        "",
+        *_top_line(scores),
+        "",
+        "- **Escalations saved:** how many fewer invoices go to a person than with the "
+        "rules alone. This is the model's job: rules already settle most invoices.",
+        "- **Wrong payouts:** invoices proposed for release above the right amount "
+        "(by more than the tolerance). The target is zero.",
+        "",
         "## Arms",
         "",
         *_headline(scores),
@@ -263,6 +320,13 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "Costs are worked out from the token counts saved with each reply and the prices "
         "in settings.yaml, so a replay reports what the replies cost when they were fetched.",
         "",
+        "## Verifier",
+        "",
+        *_verifier(scores),
+        "",
+        "A proposal can fail several checks, so the counts can add up to more than the "
+        "proposals sent to a person. Codes are explained in docs/verifier.md.",
+        "",
         "## Calibration: status right, by the model's own confidence",
         "",
         *_calibration(scores),
@@ -271,7 +335,7 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "Any threshold is set on batch 2 only.",
         "",
     ]
-    for arm in (ARM_RULES_ONLY, ARM_RULES_LLM, ARM_LLM_ONLY):
+    for arm in (ARM_RULES_ONLY, ARM_VERIFIED, ARM_RULES_LLM, ARM_LLM_ONLY):
         if arm in by_arm and not by_arm[arm].not_run:
             name = ARM_TITLES[arm].split(". ", 1)[-1].split(" (")[0].lower()
             lines += [
@@ -287,7 +351,8 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
     lines += [
         "## Hypotheses (PLAN.md, Part 6)",
         "",
-        "E1 to E3 compare arm 4 with arms 1 to 3, so they wait for the verifier (Phase 5). "
+        "E1 to E3 compare arm 4 with arms 1 to 3. They are judged once, on the held-out "
+        "batch (Phase 11), and only when every arm ran on the whole batch. "
         "E4 waits for the policy bounds and payouts (Phases 6–10).",
         "",
         "## Not measured yet",
