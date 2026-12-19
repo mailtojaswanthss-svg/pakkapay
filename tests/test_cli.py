@@ -125,6 +125,7 @@ def test_run_records_a_dev_batch_and_verifies_the_chain(tmp_path: Path) -> None:
     assert "200 invoices decided" in result.output
     assert "Bound violations: 0" in result.output
     assert "Wrote 402 audit events" in result.output
+    assert "Queued 175 payouts for a person to approve" in result.output
     assert "Audit chain verified: 402 events" in result.output
 
 

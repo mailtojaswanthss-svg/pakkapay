@@ -332,7 +332,7 @@ def run_command(
     """Decide one batch and record every step in the audit log, then verify the chain.
 
     Model arms only replay saved replies: this command never calls an API.
-    Nothing is approved or paid.
+    Payouts are queued for a person; nothing is approved or paid here.
     """
     from invoiceguard.agent.cache import CacheMiss
     from invoiceguard.config import load_settings
@@ -375,6 +375,7 @@ def run_command(
         typer.echo(f"  {action}: {n}")
     typer.echo(f"Bound violations: {len(done.run.bound_violations)}")
     typer.echo(f"Wrote {done.events} audit events to {url}")
+    typer.echo(f"Queued {done.queued} payouts for a person to approve")
     if not done.chain.ok:
         typer.secho(
             f"Audit chain BROKEN at event {done.chain.first_bad_id}: {done.chain.reason}",

@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 7 are done; Phase 8 (approval queue) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 8 are done; Phase 9 (payouts) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -223,6 +223,7 @@ Any failure means the proposal is rejected and goes to exceptions with every fai
   - `POST /batches/{id}/kill`
 - An approval approves the exact amount shown. If anything changes after the reviewer saw it, the approval is invalid. The review document is stored in the audit event, the same as v1.
 - Test (bound B8): every other route and function is called, and none of them can create an approved instruction.
+- **Added in Phase 8:** the approver sends back the review document's hash and the amount they saw; a mismatch is refused (409). Also `GET /audit/verify` and `GET /health`. BLOCK and ESCALATE items are queued as `no_payout` and can't be approved ([docs/approval.md](docs/approval.md)).
 
 ### 4.9 `payouts`: executor
 - Interface `PayoutGateway`:
@@ -312,7 +313,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 5. `verifier` ✅ | All the V_ codes | One pass and one fail test per code, plus property tests |
 | 6. `policy` ✅ | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
 | 7. Audit ✅ | New event types; concurrent-writer test | `verify_chain` is green after a batch |
-| 8. Approval queue | API routes, kill switch, B8 test | API tests pass |
+| 8. Approval queue ✅ | API routes, kill switch, B8 test | API tests pass |
 | 9. `payouts` | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
 | 10. Failure demo | 3 scenarios + the 100-run randomised test | Zero double payments |
 | 11. Final eval | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
@@ -597,6 +598,24 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 **Deviations from the plan:**
 - Added `batch_started` and `batch_finished` events (not in 4.7) so a reader can see where each batch begins and ends, and the batch's bound re-check is on record.
 - `run` replays saved replies only; the default arm 4 stops with "not run" until a full batch of replies is saved (only the pilot's 10 exist).
+
+### Phase 8: approval queue (done, 19 Dec 2026)
+**Built:**
+- Migration 0002 and three tables: `approval_queue` (each decision with its review document and the document's hash), `approved_instructions` (what Phase 9 pays), `kill_switches`.
+- `approval/queue.py`: the pipeline queues every decision in the same transaction as its audit events. `approve` needs a named person, the hash and the amount they were shown, a pending item and no kill switch; it writes an `approved` event holding the review document. `reject` needs a reason. The kill switch stops approvals and writes one `kill_switch` event.
+- `api.py` (FastAPI, `uv run fastapi dev`): `GET /batches/{id}/queue`, `POST /decisions/{id}/approve`, `POST /decisions/{id}/reject`, `POST /batches/{id}/kill`, `GET /audit/verify`, `GET /health`.
+- [docs/approval.md](docs/approval.md).
+
+**Measured:**
+- Batch 1, rules only: 200 queued, 175 pending (146 release in full, 29 release with GST held), 25 no payout.
+- B8: calling every other route, every other queue function and the pipeline creates 0 approved instructions; the approval route creates exactly 1. Statically, instructions are built in one file and approved from one.
+- 330 tests pass; `approval/` and `api.py` coverage 100%; ruff clean; mypy clean on `src`.
+
+**Found while testing:** the first static B8 check also matched the class definition in `models.py`; it now matches only places that build an instruction. A test that edits a stored review document directly in the database showed the queue must re-hash the document on approval, not only compare the stored hash; it does.
+
+**Deviations from the plan:**
+- Rejections need the hash too (a person rejects what they saw) and are still allowed after the kill switch, because they move no money.
+- No login and one approver per payout, as in v1. Sign-in and an OTP step are named in the limits, not built.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

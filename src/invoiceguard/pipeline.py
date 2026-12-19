@@ -1,10 +1,12 @@
 """Run one batch end to end and record every step in the audit chain (PLAN.md, 4.7).
 
-matcher -> (model and verifier, for the model arms) -> policy and bounds -> audit.
+matcher -> (model and verifier, for the model arms) -> policy and bounds -> audit
+-> approval queue.
 
-Everything is worked out first; then the whole batch is written in one
-transaction, so the log never holds half a batch. The chain is verified at
-the end. Nothing here approves or pays: that is the approval queue (Phase 8).
+Everything is worked out first; then the whole batch (its audit events and its
+queue items) is written in one transaction, so neither ever holds half a
+batch. The chain is verified at the end. Nothing here approves or pays: a
+person approves through the API, and the executor pays (Phase 9).
 """
 
 from collections import Counter
@@ -12,6 +14,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from invoiceguard.approval.queue import enqueue
 from invoiceguard.config import load_state_codes
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.db.audit import ChainCheck, verify_chain, write_atomically
@@ -27,6 +30,7 @@ from invoiceguard.settings import AppSettings
 class BatchRecord:
     run: ArmRun
     events: int
+    queued: int  # decisions now waiting for a person to approve a payout
     chain: ChainCheck
 
 
@@ -44,13 +48,13 @@ def run_batch(
         raise HeldOutRefused(f"batch {data.info.batch} is held out; only the final run reads it")
     match = match_batch(data, cfg.matcher, load_state_codes())
     run = with_policy(fn(data, match, cfg), data, Rules.from_settings(cfg))
-    events = write_atomically(factory, lambda s: _write(s, data, match, run))
+    events, queued = write_atomically(factory, lambda s: _write(s, data, match, run))
     with factory() as session:
         chain = verify_chain(session)
-    return BatchRecord(run=run, events=events, chain=chain)
+    return BatchRecord(run=run, events=events, queued=queued, chain=chain)
 
 
-def _write(session: Session, data: BatchData, match: BatchMatch, run: ArmRun) -> int:
+def _write(session: Session, data: BatchData, match: BatchMatch, run: ArmRun) -> tuple[int, int]:
     batch = data.info.batch
     results = {r.invoice_id: r for r in match.results}
     steps = {s.invoice_id: s for s in run.steps}
@@ -91,7 +95,8 @@ def _write(session: Session, data: BatchData, match: BatchMatch, run: ArmRun) ->
         release_paise=sum(d.release_paise for d in run.decisions),
         bound_violations=list(run.bound_violations),
     )
-    return written + 1
+    queued = enqueue(session, batch, run.arm, run.decisions, data.register)
+    return written + 1, queued
 
 
 def _write_step(session: Session, batch: int, step: ModelStep) -> int:

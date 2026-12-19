@@ -99,13 +99,15 @@ class BatchFinished(_Payload):
 
 class Approved(_Payload):
     approver: str = Field(min_length=1)
-    release_paise: int = Field(ge=0)
+    release_paise: int = Field(gt=0)
     decision_hash: str  # hash of the exact decision the approver saw
+    document: dict[str, Any]  # the review document itself, as shown
 
 
 class Rejected(_Payload):
     approver: str = Field(min_length=1)
-    reason: str
+    reason: str = Field(min_length=1)
+    decision_hash: str
 
 
 class PayoutIntent(_Payload):

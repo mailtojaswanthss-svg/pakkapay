@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     event,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -191,6 +192,53 @@ class AuditEvent(Base):
     # same event, so the chain can't silently fork.
     prev_hash: Mapped[str] = mapped_column(String(64), unique=True)
     hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+class QueueItem(Base):
+    """One decision waiting for a person (PLAN.md, 4.8; added in Phase 8).
+
+    `document` is exactly what the reviewer is shown; `decision_hash` is its
+    hash. An approval must quote that hash, so it covers only what was seen.
+    """
+
+    __tablename__ = "approval_queue"
+    __table_args__ = (UniqueConstraint("batch", "invoice_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    batch: Mapped[int] = mapped_column(Integer, index=True)
+    invoice_id: Mapped[str]
+    vendor_id: Mapped[str]
+    action: Mapped[str]
+    release_paise: Mapped[int] = mapped_column(Integer)
+    state: Mapped[str]  # pending | approved | rejected | no_payout
+    document: Mapped[dict[str, Any]]
+    decision_hash: Mapped[str] = mapped_column(String(64))
+    decided_by: Mapped[str | None]
+    decided_at: Mapped[str | None]  # ISO 8601 UTC
+
+
+class ApprovedInstruction(Base):
+    """A payout a person approved. Only the approval route creates one (bound B8)."""
+
+    __tablename__ = "approved_instructions"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    queue_item_id: Mapped[int] = mapped_column(ForeignKey("approval_queue.id"), unique=True)
+    batch: Mapped[int] = mapped_column(Integer, index=True)
+    invoice_id: Mapped[str]
+    vendor_id: Mapped[str]
+    amount_paise: Mapped[int] = mapped_column(Integer)
+    decision_hash: Mapped[str] = mapped_column(String(64))
+    approver: Mapped[str]
+    approved_at: Mapped[str]  # ISO 8601 UTC
+
+
+class KillSwitch(Base):
+    """Set for a batch: no approval and no payout after it (bound B6)."""
+
+    __tablename__ = "kill_switches"
+    batch: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    set_by: Mapped[str]
+    reason: Mapped[str] = mapped_column(Text)
+    set_at: Mapped[str]  # ISO 8601 UTC
 
 
 class Label(Base):

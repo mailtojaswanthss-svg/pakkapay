@@ -118,10 +118,22 @@ def test_a_bad_event_is_refused_and_nothing_is_written(
 def test_an_approval_must_name_the_approver(session: Session) -> None:
     with pytest.raises(ValidationError):
         record(
-            session, EventType.APPROVED, batch=1, approver="", release_paise=1, decision_hash="h"
+            session,
+            EventType.APPROVED,
+            batch=1,
+            approver="",
+            release_paise=1,
+            decision_hash="h",
+            document={},
         )
     e = record(
-        session, EventType.APPROVED, batch=1, approver="owner", release_paise=1, decision_hash="h"
+        session,
+        EventType.APPROVED,
+        batch=1,
+        approver="owner",
+        release_paise=1,
+        decision_hash="h",
+        document={},
     )
     assert e.actor == "human"
 

@@ -1,0 +1,95 @@
+# Approval queue (Phase 8)
+
+> Demo, not tax advice. Synthetic data only. Nothing here pays anyone.
+
+A person approves every payout. The agent can only propose; this queue is the
+gate between a proposal and money.
+
+Code: [`approval/queue.py`](../src/invoiceguard/approval/queue.py) (the rules),
+[`api.py`](../src/invoiceguard/api.py) (the HTTP routes).
+
+## How a batch reaches the queue
+
+`invoiceguard run --batch N` decides the batch and, in the same transaction as
+its audit events, queues every decision with a **review document**: exactly
+what the reviewer sees (invoice number, date, GSTIN, total, taxable value,
+tax, status, action, amount to release, amount held, hold review-by date,
+legal basis, the bounds that changed it).
+
+- A decision that releases money is `pending`: it needs a person.
+- BLOCK, ESCALATE, or anything releasing ₹0 is `no_payout`: shown, never approvable.
+- Re-running a batch replaces items nobody has decided yet. Approved and
+  rejected items are left as they are.
+
+Batch 1, rules only: 200 decisions queued, **175 pending** (146 release in
+full, 29 release with GST held), 25 with no payout (8 block, 17 escalate).
+
+## Routes
+
+Run with `uv run fastapi dev`, then open http://127.0.0.1:8000/docs.
+
+| Route | What it does |
+|---|---|
+| `GET /batches/{batch}/queue` | Every item with its document, its hash and its state; the kill switch if set |
+| `POST /decisions/{id}/approve` | `approver`, `decision_hash`, `release_paise`. **The only way to approve.** |
+| `POST /decisions/{id}/reject` | `approver`, `decision_hash`, `reason` |
+| `POST /batches/{batch}/kill` | `set_by`, `reason`. Stops all approvals (and, in Phase 9, payouts) for the batch |
+| `GET /audit/verify` | Re-checks the whole audit chain |
+| `GET /health` | Liveness and the disclaimer |
+
+Errors: 404 for an unknown item, 409 for a request that is valid but not
+allowed now (stale, already decided, no payout, kill switch), 422 for a bad
+body (no name, a malformed hash, a zero amount).
+
+## An approval covers exactly what was shown
+
+The `decision_hash` is the SHA-256 of the review document. To approve, the
+reviewer sends back the hash and the amount they saw. The approval is refused
+(409) and nothing is written if:
+
+- the decision changed after it was shown (for example, a re-run lowered the
+  amount): the hashes differ, so the reviewer must reload and look again;
+- the amount sent is not the amount shown;
+- the stored document was edited in the database behind the queue's back: it
+  no longer matches its own hash;
+- the item is already approved or rejected, or moves no money;
+- the batch's kill switch is set.
+
+An approval creates one `ApprovedInstruction` (the thing Phase 9 pays out)
+with the exact amount, the approver and the hash, and writes an `approved`
+audit event that **stores the review document itself**. A rejection writes a
+`rejected` event with the reason.
+
+## Kill switch (bound B6, approval side)
+
+`POST /batches/{batch}/kill` records who stopped the batch and why, and writes
+a `kill_switch` audit event. After it, no item in that batch can be approved.
+Setting it again changes nothing (one event, the first reason kept). A
+rejection is still allowed, because it moves no money. Phase 9's executor
+checks the switch again right before each payout.
+
+## Bound B8: only a person, through one route, approves
+
+Three tests, after v1's H5 test:
+
+1. **Every other route** is called (queue, reject, kill, verify, health). The
+   approved list stays empty. The test reads the API's own route list, so a
+   new route fails it until it is added on purpose.
+2. **Every other function** in the queue, and the pipeline itself, are called.
+   The approved list stays empty.
+3. **Statically**, an `ApprovedInstruction` is built only in `approval/queue.py`,
+   `queue.approve(` is called only from `api.py`, and nothing imports
+   `approve` under another name.
+
+Then the approval route approves one item, and exactly one instruction exists.
+
+## Limits
+
+- **No login.** One reviewer on localhost, as in v1. The approver's name is
+  what they type: recorded, not checked. A real deployment needs sign-in and,
+  like Razorpay's own payout approvals, a second factor (OTP).
+- One approver per payout. There is no two-person rule.
+- ESCALATE items are shown but can't be resolved here; a person handles them
+  outside the system and the batch is re-run.
+- Approving doesn't re-run the bounds: they were applied when the batch was
+  decided, and the executor re-checks them before paying (Phase 9).

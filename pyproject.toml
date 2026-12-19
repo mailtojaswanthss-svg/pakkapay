@@ -19,10 +19,14 @@ dependencies = [
     "faker>=30.0",
     "anthropic>=1.0",
     "groq>=0.30",
+    "fastapi[standard]>=0.165",
 ]
 
 [project.scripts]
 invoiceguard = "invoiceguard.cli:app"
+
+[tool.fastapi]
+entrypoint = "invoiceguard.api:app"
 
 [dependency-groups]
 dev = [

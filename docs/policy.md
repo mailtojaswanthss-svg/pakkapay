@@ -39,7 +39,7 @@ A hold never exceeds what is still owed: if earlier payments already cover more 
 - **Caps fill in invoice-id order,** so the result doesn't depend on the order decisions arrive in. A capped invoice keeps its status (the finding stands); only its money waits for a person.
 - **The caps are the Owner's to set** (`settings.yaml`, `policy:`). The defaults sit above the development batches' real totals (largest vendor ₹17.6 lakh, largest batch ₹1.29 crore of correct releases), so they never fire on correct work there. They are a ceiling against mistakes.
 - **150 days, not 180:** s.16(2)'s second proviso gives 180 days from the invoice date to pay the supplier. Reviewing at 150 leaves 30 days to act.
-- B6–B8 (kill switch, idempotency key, only a person approves) belong to the approval queue and the executor (Phases 8 and 9).
+- **B8** (only a person, through one route, approves) is enforced and tested in the approval queue (Phase 8, [approval.md](approval.md)). **B6** (kill switch) stops approvals now; the executor checks it again before each payout (Phase 9). **B7** (one idempotency key, at most one payout) belongs to the executor (Phase 9).
 
 **Measured on batches 1–2** (`eval/report.md`): every arm that ran has **0 bound violations**. No bound escalated anything, and the rules-only results are unchanged (390 of 400 right, 35 to a person). The model arms are not run yet (only the 10 pilot replies are saved).
 

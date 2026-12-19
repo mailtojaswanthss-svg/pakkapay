@@ -1,0 +1,310 @@
+"""Phase 8: the approval queue, the kill switch, and bound B8 (only a person approves).
+
+Every test queues dev batch 1 (rules only) through the real pipeline, then
+talks to the API. The held-out batch is never read.
+"""
+
+import re
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from invoiceguard.api import create_app
+from invoiceguard.approval import queue
+from invoiceguard.config import PROJECT_ROOT, load_rate_table, load_settings
+from invoiceguard.data_gen.files import load_batch
+from invoiceguard.data_gen.generate import generate_dataset
+from invoiceguard.db.audit import verify_chain, write_atomically
+from invoiceguard.db.models import ApprovedInstruction, AuditEvent, KillSwitch, QueueItem
+from invoiceguard.evaluation.arms import ARM_RULES_ONLY, rules_only
+from invoiceguard.pipeline import BatchRecord, run_batch
+
+CFG = load_settings()
+
+
+@pytest.fixture(scope="module")
+def dataset(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("dataset")
+    generate_dataset(CFG.data_gen, load_rate_table(), out)
+    return out
+
+
+@pytest.fixture
+def client(dataset: Path, tmp_path: Path) -> Iterator[TestClient]:
+    url = f"sqlite:///{(tmp_path / 'queue.db').as_posix()}"
+    with TestClient(create_app(url)) as c:  # startup runs the migrations
+        c.app.state.done = run_batch(  # type: ignore[attr-defined]
+            factory(c), load_batch(dataset, 1), CFG, ARM_RULES_ONLY, rules_only
+        )
+        yield c
+
+
+def factory(c: TestClient) -> sessionmaker[Session]:
+    f: sessionmaker[Session] = c.app.state.sessions  # type: ignore[attr-defined]
+    return f
+
+
+def done(c: TestClient) -> BatchRecord:
+    record: BatchRecord = c.app.state.done  # type: ignore[attr-defined]
+    return record
+
+
+def instructions(c: TestClient) -> int:
+    with factory(c)() as s:
+        return s.scalar(select(func.count()).select_from(ApprovedInstruction)) or 0
+
+
+def events(c: TestClient, action: str) -> list[AuditEvent]:
+    with factory(c)() as s:
+        return list(s.scalars(select(AuditEvent).where(AuditEvent.action == action)))
+
+
+def items(c: TestClient, state: str | None = None) -> list[dict[str, Any]]:
+    body = c.get("/batches/1/queue").json()
+    return [i for i in body["items"] if state is None or i["state"] == state]
+
+
+def approve(c: TestClient, item: dict[str, Any], **over: object) -> Any:
+    body = {
+        "approver": "Owner",
+        "decision_hash": item["decision_hash"],
+        "release_paise": item["document"]["release_paise"],
+    } | over
+    return c.post(f"/decisions/{item['id']}/approve", json=body)
+
+
+def reject(c: TestClient, item: dict[str, Any], **over: object) -> Any:
+    body = {"approver": "Owner", "decision_hash": item["decision_hash"], "reason": "no"} | over
+    return c.post(f"/decisions/{item['id']}/reject", json=body)
+
+
+# --- the queue ---------------------------------------------------------------------
+
+
+def test_every_decision_is_queued_and_only_money_moves_need_a_person(client: TestClient) -> None:
+    body = client.get("/batches/1/queue").json()
+    decisions = {d.invoice_id: d for d in done(client).run.decisions}
+    assert len(body["items"]) == len(decisions) == 200
+    moving = {i for i, d in decisions.items() if d.release_paise > 0}
+    pending = {i["document"]["invoice_id"] for i in body["items"] if i["state"] == "pending"}
+    assert pending == moving and body["pending"] == done(client).queued == len(moving)
+    for item in body["items"]:
+        doc = item["document"]
+        d = decisions[doc["invoice_id"]]
+        assert (doc["action"], doc["release_paise"], doc["hold_paise"]) == (
+            d.action.value,
+            d.release_paise,
+            d.hold_paise,
+        )
+        assert item["decision_hash"] == queue.document_hash(doc)
+        if doc["action"] in ("BLOCK", "ESCALATE"):
+            assert item["state"] == "no_payout"
+    assert body["kill_switch"] is None
+    assert instructions(client) == 0  # queuing approves nothing
+
+
+def test_an_approval_covers_exactly_what_was_shown(client: TestClient) -> None:
+    item = items(client, "pending")[0]
+    r = approve(client, item)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["amount_paise"] == item["document"]["release_paise"]
+    assert out["approver"] == "Owner" and out["invoice_id"] == item["document"]["invoice_id"]
+    after = next(i for i in items(client) if i["id"] == item["id"])
+    assert after["state"] == "approved" and after["decided_by"] == "Owner"
+    (event,) = events(client, "approved")
+    assert event.actor == "human"
+    assert event.outputs["document"] == item["document"]  # the review document is on record
+    assert event.outputs["decision_hash"] == item["decision_hash"]
+    assert client.get("/audit/verify").json()["ok"] is True
+
+
+@pytest.mark.parametrize(
+    ("over", "code"),
+    [
+        ({"decision_hash": "0" * 64}, 409),  # not the decision that was shown
+        ({"release_paise": 1}, 409),  # not the amount that was shown
+        ({"approver": "   "}, 422),  # a person must be named
+        ({"decision_hash": "short"}, 422),
+        ({"release_paise": 0}, 422),
+    ],
+    ids=["other-hash", "other-amount", "no-name", "bad-hash", "zero"],
+)
+def test_a_mismatched_approval_is_refused_and_writes_nothing(
+    client: TestClient, over: dict[str, object], code: int
+) -> None:
+    item = items(client, "pending")[0]
+    before = verify_chain_count(client)
+    assert approve(client, item, **over).status_code == code
+    assert instructions(client) == 0 and verify_chain_count(client) == before
+
+
+def verify_chain_count(c: TestClient) -> int:
+    check = c.get("/audit/verify").json()
+    assert check["ok"]
+    return int(check["checked"])
+
+
+def test_what_cannot_be_approved(client: TestClient) -> None:
+    item = items(client, "pending")[0]
+    assert approve(client, item).status_code == 200
+    assert approve(client, item).status_code == 409  # not twice
+    blocked = items(client, "no_payout")[0]
+    assert approve(client, blocked, release_paise=1).status_code == 409  # moves no money
+    missing = dict(item, id=999_999)
+    assert approve(client, missing).status_code == 404
+    assert instructions(client) == 1
+
+
+def test_a_decision_that_changed_after_review_cannot_be_approved(
+    client: TestClient, dataset: Path
+) -> None:
+    item = items(client, "pending")[0]
+    data = load_batch(dataset, 1)
+    d = next(
+        x for x in done(client).run.decisions if x.invoice_id == item["document"]["invoice_id"]
+    )
+    changed = d.model_copy(update={"release_paise": d.release_paise - 100, "note": "re-run"})
+    write_atomically(
+        factory(client), lambda s: queue.enqueue(s, 1, ARM_RULES_ONLY, [changed], data.register)
+    )
+    assert approve(client, item).status_code == 409  # the hash the reviewer saw is stale
+    fresh = next(i for i in items(client) if i["id"] == item["id"])
+    assert fresh["decision_hash"] != item["decision_hash"]
+    assert approve(client, fresh).status_code == 200  # reviewed again, approved
+    assert instructions(client) == 1
+
+
+def test_rerunning_a_batch_keeps_decided_items(client: TestClient, dataset: Path) -> None:
+    first, second = items(client, "pending")[:2]
+    assert approve(client, first).status_code == 200
+    assert reject(client, second).status_code == 200
+    again = run_batch(factory(client), load_batch(dataset, 1), CFG, ARM_RULES_ONLY, rules_only)
+    assert again.queued == done(client).queued - 2
+    states = {i["id"]: i["state"] for i in items(client)}
+    assert (states[first["id"]], states[second["id"]]) == ("approved", "rejected")
+    assert instructions(client) == 1
+
+
+def test_a_rejection_is_recorded_with_its_reason(client: TestClient) -> None:
+    item = items(client, "pending")[0]
+    r = reject(client, item, reason="vendor disputes the invoice")
+    assert r.status_code == 200 and r.json()["state"] == "rejected"
+    (event,) = events(client, "rejected")
+    assert event.actor == "human" and event.outputs["reason"] == "vendor disputes the invoice"
+    assert approve(client, item).status_code == 409
+    assert reject(client, items(client, "pending")[0], reason="").status_code == 422
+
+
+# --- the kill switch ------------------------------------------------------------------
+
+
+def test_the_kill_switch_stops_every_approval_in_its_batch(client: TestClient) -> None:
+    pending = items(client, "pending")
+    r = client.post("/batches/1/kill", json={"set_by": "Owner", "reason": "bank file wrong"})
+    assert r.status_code == 200
+    again = client.post("/batches/1/kill", json={"set_by": "Someone", "reason": "again"})
+    assert again.json() == r.json()  # setting it twice changes nothing
+    assert len(events(client, "kill_switch")) == 1
+    assert events(client, "kill_switch")[0].actor == "human"
+
+    body = client.get("/batches/1/queue").json()
+    assert body["kill_switch"]["set_by"] == "Owner"
+    assert all(approve(client, i).status_code == 409 for i in pending[:5])
+    assert instructions(client) == 0
+    assert reject(client, pending[0]).status_code == 200  # a rejection moves no money
+    assert client.get("/audit/verify").json()["ok"] is True
+
+
+# --- bound B8: only a person, through the approval route, approves ----------------------
+
+
+def test_b8_no_other_route_can_approve(client: TestClient) -> None:
+    """v1's H5 test: call every other route; nothing is approved. Then the approval route is."""
+    first, second = items(client, "pending")[:2]
+    called = {
+        ("GET", "/health"),
+        ("GET", "/batches/{batch}/queue"),
+        ("POST", "/decisions/{item_id}/reject"),
+        ("POST", "/batches/{batch}/kill"),
+        ("GET", "/audit/verify"),
+    }
+    assert client.get("/health").status_code == 200
+    assert client.get("/batches/1/queue").status_code == 200
+    assert reject(client, second).status_code == 200
+    assert client.post("/batches/2/kill", json={"set_by": "O", "reason": "r"}).status_code == 200
+    assert client.get("/audit/verify").status_code == 200
+    spec = client.get("/openapi.json").json()["paths"]
+    routes = {(method.upper(), path) for path, ops in spec.items() for method in ops}
+    assert routes - called == {("POST", "/decisions/{item_id}/approve")}, "new route: add it"
+    assert instructions(client) == 0
+
+    assert approve(client, first).status_code == 200
+    assert instructions(client) == 1
+
+
+def test_b8_no_other_function_can_approve(client: TestClient, dataset: Path) -> None:
+    """Every other queue function, and the pipeline, leave the approved list empty."""
+    data = load_batch(dataset, 1)
+    d = done(client).run.decisions[0]
+    inv = next(i for i in data.register if i.invoice_id == d.invoice_id)
+    doc = queue.review_document(1, ARM_RULES_ONLY, d, inv)
+    queue.document_hash(doc)
+    run_batch(factory(client), data, CFG, ARM_RULES_ONLY, rules_only)
+    pending = items(client, "pending")[0]
+
+    def others(s: Session) -> None:
+        queue.enqueue(s, 1, ARM_RULES_ONLY, done(client).run.decisions, data.register)
+        queue.batch_queue(s, 1)
+        queue.kill_switch(s, 1)
+        queue.reject(
+            s, pending["id"], approver="O", decision_hash=pending["decision_hash"], reason="r"
+        )
+        queue.set_kill_switch(s, 2, set_by="O", reason="r")
+
+    write_atomically(factory(client), others)
+    assert instructions(client) == 0
+
+
+def test_b8_only_one_place_in_the_code_approves() -> None:
+    """Statically: an instruction is built only in approval/queue.py, approved only from api.py."""
+    src = list((PROJECT_ROOT / "src").rglob("*.py"))
+
+    def users(pattern: str) -> list[str]:
+        return sorted(p.name for p in src if re.search(pattern, p.read_text(encoding="utf-8")))
+
+    assert users(r"(?<!class )ApprovedInstruction\(") == ["queue.py"]  # built, not defined
+    assert users(r"queue\.approve\(") == ["api.py"]
+    assert users(r"import[^\n]*\bapprove\b") == []  # no back door under another name
+
+
+def test_the_app_migrates_a_new_database(tmp_path: Path) -> None:
+    url = f"sqlite:///{(tmp_path / 'fresh.db').as_posix()}"
+    with TestClient(create_app(url)) as c:
+        assert c.get("/batches/1/queue").json() == {
+            "batch": 1,
+            "kill_switch": None,
+            "pending": 0,
+            "items": [],
+        }
+        with factory(c)() as s:
+            assert s.scalar(select(func.count()).select_from(QueueItem)) == 0
+            assert s.get(KillSwitch, 1) is None
+            assert verify_chain(s).ok
+
+
+def test_a_document_edited_in_the_database_cannot_be_approved(client: TestClient) -> None:
+    item = items(client, "pending")[0]
+    with factory(client)() as s:
+        row = s.get(QueueItem, item["id"])
+        assert row is not None
+        row.document = dict(row.document, release_paise=row.document["release_paise"] * 10)
+        s.commit()  # the stored hash still matches what the reviewer saw; the document doesn't
+    r = approve(client, item)
+    assert r.status_code == 409 and "does not match its hash" in r.json()["detail"]
+    assert instructions(client) == 0
