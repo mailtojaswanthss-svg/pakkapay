@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 8 are done; Phase 9 (payouts) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 9 are done; Phase 10 (failure demo) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -233,6 +233,7 @@ Any failure means the proposal is rejected and goes to exceptions with every fai
   - `SimulatedLedger`: SQLite with a UNIQUE idempotency key, plus a fault injector.
   - `RazorpayXGateway`: REST, test keys from `.env`, `X-Payout-Idempotency` header.
 - The idempotency key is `sha256(batch_id | invoice_id | action | amount_paise)`. It is deterministic, so a retry after a crash produces the same key.
+- **Corrected in Phase 9** (Razorpay's docs, 19 Dec 2026): RazorpayX keys are 4–36 characters, so the key is the hash's first 32 hex characters. There is no look-up by key, so the key is also sent as `reference_id` and `get` searches by it ([docs/payouts.md](docs/payouts.md)).
 - **Write-ahead:** the `SUBMITTING` state and the audit event are committed *before* the API call. After a crash, the executor knows which calls may have gone out.
 - States: `APPROVED → SUBMITTING → SENT → CONFIRMED`, or `→ FAILED_RETRYABLE → PENDING`. Bounds and the kill switch are re-checked right before each call.
 - Past payouts are read through the **Razorpay MCP server** (test mode) to compute what is still outstanding. In simulation, they are read from the ledger through the same reader interface.
@@ -314,7 +315,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 6. `policy` ✅ | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
 | 7. Audit ✅ | New event types; concurrent-writer test | `verify_chain` is green after a batch |
 | 8. Approval queue ✅ | API routes, kill switch, B8 test | API tests pass |
-| 9. `payouts` | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
+| 9. `payouts` ✅ | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
 | 10. Failure demo | 3 scenarios + the 100-run randomised test | Zero double payments |
 | 11. Final eval | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
 | 12. UI | Queue + report page (D1) | AppTest or Playwright smoke test |
@@ -616,6 +617,25 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 **Deviations from the plan:**
 - Rejections need the hash too (a person rejects what they saw) and are still allowed after the kill switch, because they move no money.
 - No login and one approver per payout, as in v1. Sign-in and an OTP step are named in the limits, not built.
+
+### Phase 9: payouts (done, 19 Dec 2026)
+**Built:**
+- `payouts/gateway.py`: the `PayoutGateway` interface (`create`, `get`), the idempotency key, and two error kinds: `GatewayUnavailable` (may have paid; retry with the same key) and `GatewayRejected` (nothing paid).
+- `payouts/ledger.py`: `SimulatedLedger`, with a unique key, RazorpayX's same-key rules and a fault injector (down from call *k*; pay, then lose the reply).
+- `payouts/executor.py`: re-checks the kill switch, the approved document and amount, and every money bound right before each payout; commits SUBMITTING and `payout_intent` before the call; resumes by looking the key up first; confirms by status.
+- `payouts/razorpayx.py`: RazorpayX test mode (`POST /v1/payouts`, `X-Payout-Idempotency`, look-up by `reference_id`); live keys refused. Migration 0003 (`payouts`, `sim_ledger`); `payout_refused` event; `invoiceguard pay`.
+- [docs/payouts.md](docs/payouts.md).
+
+**Measured:**
+- Batch 1 by hand: 175 approved; reply to payout 50 lost; run 1 stopped (49 sent, 1 retryable, 125 pending); run 2 recovered payout 50 by its key and paid the rest: 175 confirmed, 175 ledger payouts, ₹1,11,98,514.51 paid = the approved total; chain verified (1,103 events).
+- 360 tests pass; `payouts/` coverage 98% (the rest is defensive guards and a cross-batch case); ruff clean; mypy clean on `src`.
+
+**Found while testing:** Razorpay's 4–36 character key limit (above). A `SecretStr("")` counts as set, so empty RazorpayX keys in `.env` would have passed the "configured" check; empty now counts as missing.
+
+**Deviations from the plan:**
+- **RazorpayX not tried live** (no test keys); the phase's "done when" (a test-mode payout succeeds) waits on the Owner's keys. The simulated ledger stands in, as the plan allows.
+- **Past payouts come from the batch files and the executor's own records, not the Razorpay MCP server** (also needs test keys).
+- Added REFUSED and FAILED to the states, so a bound failing at pay time and a refused request are on record apart from retryable failures.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

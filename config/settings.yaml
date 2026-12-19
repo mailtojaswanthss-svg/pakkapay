@@ -91,3 +91,9 @@ policy:                           # PLAN.md, Part 5 (hard bounds). The Owner set
   per_vendor_release_cap: 2000000 # B3: ₹20 lakh to one vendor per batch; the rest escalates
   per_batch_release_cap: 15000000 # B4: ₹1.5 crore per batch; the rest escalates
   hold_review_days: 150           # B10: review a GST hold by invoice date + 150 days (30 days before s.16(2)'s 180)
+
+payouts:                          # PLAN.md, 4.9. The executor pays only what a person approved.
+  razorpayx_mode: NEFT            # NEFT | RTGS | IMPS
+  razorpayx_purpose: vendor bill  # one of RazorpayX's default purposes
+  razorpayx_narration: InvoiceGuard  # at most 30 letters, digits and spaces
+  fund_accounts: {}               # vendor id -> RazorpayX TEST fund account (fa_...); empty until test keys exist

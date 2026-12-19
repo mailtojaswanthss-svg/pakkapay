@@ -92,4 +92,4 @@ Then the approval route approves one item, and exactly one instruction exists.
 - ESCALATE items are shown but can't be resolved here; a person handles them
   outside the system and the batch is re-run.
 - Approving doesn't re-run the bounds: they were applied when the batch was
-  decided, and the executor re-checks them before paying (Phase 9).
+  decided, and the executor re-checks them right before paying ([payouts.md](payouts.md)).

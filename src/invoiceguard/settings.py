@@ -173,6 +173,15 @@ class PolicySettings(_Strict):
     hold_review_days: int = Field(ge=1, le=180)  # B10: a hold is reviewed by invoice date + this
 
 
+class PayoutSettings(_Strict):
+    """How approved payouts are sent (PLAN.md, 4.9). Only RazorpayX test mode is ever used."""
+
+    razorpayx_mode: Literal["NEFT", "RTGS", "IMPS"]
+    razorpayx_purpose: str = Field(min_length=1)  # one of RazorpayX's purposes
+    razorpayx_narration: str = Field(max_length=30, pattern=r"^[A-Za-z0-9 ]+$")
+    fund_accounts: dict[str, str]  # vendor id -> RazorpayX test fund account id (fa_...)
+
+
 class AppSettings(_Strict):
     # v2 modules add their own sections (matcher, policy, ...) as they are built.
     models: ModelSettings
@@ -182,6 +191,7 @@ class AppSettings(_Strict):
     resolver: ResolverSettings
     verifier: VerifierSettings
     policy: PolicySettings
+    payouts: PayoutSettings
 
 
 class EnvSettings(BaseSettings):
@@ -192,6 +202,9 @@ class EnvSettings(BaseSettings):
     llm_provider: Literal["ollama", "claude"] = "ollama"
     anthropic_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
+    razorpayx_key_id: SecretStr | None = None  # test-mode keys only (rzp_test_...)
+    razorpayx_key_secret: SecretStr | None = None
+    razorpayx_account_number: str | None = None  # the test-mode debit account
     database_url: str = "sqlite:///invoiceguard.db"
     ollama_host: str = "http://127.0.0.1:11434"
 

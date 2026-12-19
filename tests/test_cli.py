@@ -148,3 +148,25 @@ def test_run_without_saved_replies_writes_nothing(tmp_path: Path) -> None:
     assert "Nothing was written" in result.output
     unknown = runner.invoke(app, [*args, "--arm", "nope"])
     assert unknown.exit_code == 2 and "unknown arm" in unknown.output
+
+
+def test_pay_pays_nothing_until_a_person_approves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data, url = tmp_path / "data", f"sqlite:///{(tmp_path / 'pay.db').as_posix()}"
+    assert runner.invoke(app, ["generate", "--out", str(data)]).exit_code == 0
+    run = ["run", "--batch", "1", "--arm", "rules_only", "--data", str(data), "--db-url", url]
+    assert runner.invoke(app, run).exit_code == 0
+    pay = ["pay", "--batch", "1", "--data", str(data), "--db-url", url]
+    result = runner.invoke(app, pay)
+    assert result.exit_code == 0, result.output
+    assert "0 approved payouts" in result.output and "Audit chain verified" in result.output
+
+    held = runner.invoke(app, ["pay", "--batch", "3", "--db-url", url])
+    assert held.exit_code == 2 and "held out" in held.output
+    for name in ("RAZORPAYX_KEY_ID", "RAZORPAYX_KEY_SECRET", "RAZORPAYX_ACCOUNT_NUMBER"):
+        monkeypatch.setenv(name, "")
+    no_keys = runner.invoke(app, [*pay, "--gateway", "razorpayx-test"])
+    assert no_keys.exit_code == 2 and "Nothing was paid" in no_keys.output
+    unknown = runner.invoke(app, [*pay, "--gateway", "bank"])
+    assert unknown.exit_code == 2 and "unknown gateway" in unknown.output

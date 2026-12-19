@@ -386,6 +386,62 @@ def run_command(
     typer.echo(f"Audit chain verified: {done.chain.checked} events, no broken links")
 
 
+@app.command("pay")
+def pay_command(
+    batch: int = typer.Option(..., help="Batch whose approved payouts to pay"),
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
+    gateway: str = typer.Option("simulated", help="simulated | razorpayx-test"),
+    final: bool = typer.Option(False, "--final", help="Allow the held-out batch (final run only)"),
+) -> None:
+    """Pay what a person approved, once each; resume whatever an earlier run left.
+
+    Bounds and the kill switch are re-checked right before every payout.
+    `razorpayx-test` needs RazorpayX TEST keys in .env; live keys are refused.
+    """
+    from invoiceguard.config import load_settings
+    from invoiceguard.data_gen.files import load_batch
+    from invoiceguard.db.migrate import upgrade_to_head
+    from invoiceguard.db.session import make_engine, make_session_factory
+    from invoiceguard.payouts.executor import execute_batch
+    from invoiceguard.payouts.gateway import PayoutGateway
+    from invoiceguard.payouts.ledger import SimulatedLedger
+    from invoiceguard.payouts.razorpayx import NotConfigured, RazorpayXGateway
+    from invoiceguard.policy import Rules
+
+    cfg = load_settings()
+    if batch == cfg.data_gen.heldout_batch and not final:
+        typer.secho(
+            f"Refused: batch {batch} is held out; only the final run reads it.", fg="red", err=True
+        )
+        raise typer.Exit(code=2)
+    url = upgrade_to_head(db_url)
+    factory = make_session_factory(make_engine(url))
+    chosen: PayoutGateway
+    if gateway == "simulated":
+        chosen = SimulatedLedger(factory)
+    elif gateway == "razorpayx-test":
+        try:
+            chosen = RazorpayXGateway.from_env(cfg.payouts)
+        except NotConfigured as err:
+            typer.secho(f"Not run: {err}. Nothing was paid.", fg="red", err=True)
+            raise typer.Exit(code=2) from err
+    else:
+        typer.secho(f"Refused: unknown gateway {gateway!r}.", fg="red", err=True)
+        raise typer.Exit(code=2)
+    run = execute_batch(factory, chosen, load_batch(data, batch), Rules.from_settings(cfg))
+    typer.echo(f"Batch {batch}, {run.gateway}: {sum(run.states.values())} approved payouts")
+    for state, n in sorted(run.states.items()):
+        typer.echo(f"  {state}: {n}")
+    if run.stopped:
+        typer.secho(f"Stopped early: {run.stopped}. Run again to resume.", fg="yellow")
+    if run.chain is not None and not run.chain.ok:
+        typer.secho(f"Audit chain BROKEN at event {run.chain.first_bad_id}", fg="red", err=True)
+        raise typer.Exit(code=1)
+    if run.chain is not None:
+        typer.echo(f"Audit chain verified: {run.chain.checked} events")
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),

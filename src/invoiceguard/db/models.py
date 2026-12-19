@@ -241,6 +241,47 @@ class KillSwitch(Base):
     set_at: Mapped[str]  # ISO 8601 UTC
 
 
+class Payout(Base):
+    """The executor's record of one approved instruction (PLAN.md, 4.9; Phase 9).
+
+    APPROVED -> SUBMITTING -> SENT -> CONFIRMED, or -> FAILED_RETRYABLE / PENDING
+    (retried later with the same key), REFUSED (a bound failed at pay time) or
+    FAILED (the gateway refused it, or the payout ended failed).
+    """
+
+    __tablename__ = "payouts"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    instruction_id: Mapped[int] = mapped_column(ForeignKey("approved_instructions.id"), unique=True)
+    batch: Mapped[int] = mapped_column(Integer, index=True)
+    invoice_id: Mapped[str]
+    vendor_id: Mapped[str]
+    amount_paise: Mapped[int] = mapped_column(Integer)
+    idempotency_key: Mapped[str] = mapped_column(String(36), unique=True)
+    state: Mapped[str]
+    gateway: Mapped[str]
+    gateway_ref: Mapped[str | None]
+    gateway_status: Mapped[str | None]
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[str]  # ISO 8601 UTC
+
+
+class LedgerPayout(Base):
+    """The simulated payout system's own books (stands in for the bank side)."""
+
+    __tablename__ = "sim_ledger"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    idempotency_key: Mapped[str] = mapped_column(String(36), unique=True)
+    gateway_ref: Mapped[str] = mapped_column(String, unique=True)
+    batch: Mapped[int] = mapped_column(Integer)
+    invoice_id: Mapped[str]
+    vendor_id: Mapped[str]
+    amount_paise: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str]
+    body_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[str]  # ISO 8601 UTC
+
+
 class Label(Base):
     """Ground truth for synthetic invoices only."""
 

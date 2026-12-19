@@ -20,6 +20,7 @@ dependencies = [
     "anthropic>=1.0",
     "groq>=0.30",
     "fastapi[standard]>=0.165",
+    "httpx>=0.28",
 ]
 
 [project.scripts]

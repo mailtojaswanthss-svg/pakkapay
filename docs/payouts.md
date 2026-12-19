@@ -1,0 +1,127 @@
+# Payouts (Phase 9)
+
+> Demo, not tax advice. Synthetic data only. The simulated ledger moves no
+> real money; the RazorpayX gateway accepts TEST keys only.
+
+The executor pays what a person approved, once each, and can be stopped,
+crashed or cut off at any point without paying twice.
+
+Code: [`payouts/executor.py`](../src/invoiceguard/payouts/executor.py),
+[`payouts/gateway.py`](../src/invoiceguard/payouts/gateway.py) (the interface),
+[`payouts/ledger.py`](../src/invoiceguard/payouts/ledger.py) (simulated),
+[`payouts/razorpayx.py`](../src/invoiceguard/payouts/razorpayx.py) (RazorpayX test mode).
+
+Run: `uv run invoiceguard pay --batch 1` (simulated) or
+`--gateway razorpayx-test` (needs test keys in `.env`).
+
+## One gateway interface, two gateways
+
+`create(request) -> Result` and `get(idempotency_key) -> Result | None`.
+
+- **`SimulatedLedger`**: a table with a unique idempotency key. It commits on
+  its own, apart from the executor, like a real bank would. It follows the
+  same rule as RazorpayX: the same key returns the payout already made; the
+  same key with a different body is refused. A fault injector makes it go
+  down from call *k*, or pay and then lose the reply.
+- **`RazorpayXGateway`**: `POST /v1/payouts` with the `X-Payout-Idempotency`
+  header, HTTP Basic auth with test keys, amount in paise, `queue_if_low_balance`
+  false. Each vendor needs a test fund account (`settings.yaml`, `payouts.fund_accounts`).
+  It refuses any key id that does not start with `rzp_test_`.
+  **Not yet tried against the real API:** there are no test keys yet. It is
+  tested against a mock transport built from Razorpay's docs (read 19 Dec 2026).
+
+Errors come in two kinds, and the difference matters:
+
+| Kind | Meaning | Executor does |
+|---|---|---|
+| `GatewayUnavailable` | No usable answer: timeout, connection lost, 5xx, 429. **The payout may have been made.** | Marks it FAILED_RETRYABLE, parks the rest as PENDING, stops |
+| `GatewayRejected` | The gateway refused it (4xx, no fund account). Nothing was paid. | Marks it FAILED, carries on with the next |
+
+## The idempotency key (bound B7)
+
+`sha256(batch | invoice_id | action | amount_paise)`, cut to its first 32 hex
+characters (128 bits). The same payout always gets the same key, so a retry
+after a crash reuses it and can never create a second payout.
+
+**Two corrections to the plan, from Razorpay's docs:**
+
+- RazorpayX accepts keys of 4–36 characters, so the plan's full 64-character
+  hash would be refused. 32 characters fit.
+- There is no look-up by key. The key is also sent as `reference_id` (up to 40
+  characters), and `GET /v1/payouts?reference_id=...` finds the payout.
+
+Razorpay warns never to retry with a *new* key while the first payout may still
+be processing: both would be paid. The executor never changes a key. A payout
+that ends `failed` or `reversed` is marked FAILED and left for a person.
+
+## What happens to each approved payout
+
+```
+APPROVED ──► SUBMITTING ──► SENT ──► CONFIRMED
+   │             │            └────► FAILED            (ended failed / reversed)
+   │             ├─► FAILED_RETRYABLE  (no answer: may have gone out)
+   │             └─► FAILED            (gateway refused it)
+   ├─► REFUSED                         (a bound failed right before paying)
+   └─► PENDING                         (the run stopped before reaching it)
+```
+
+For each payout, in order:
+
+1. **Re-check right before paying:**
+   - the batch's kill switch (B6);
+   - that the review document still matches the hash the person approved, and
+     the amount is the approved amount;
+   - every money bound (B1–B4, B9, B10), re-derived from the invoices, the
+     prior payouts and what this executor already sent.
+
+   A failed bound refuses that one payout (`payout_refused` event, with the reason).
+2. **Write ahead.** SUBMITTING and a `payout_intent` event are committed
+   *before* the gateway is called. After a crash, the executor knows exactly
+   which calls may have gone out.
+3. **Call the gateway.** On success: SENT and `payout_sent`. If the gateway's
+   answer has a different amount, it is never recorded as paid (FAILED).
+4. **Resume.** On the next run, anything SUBMITTING or FAILED_RETRYABLE is first
+   looked up by its key. If the gateway has it, it is recorded as SENT
+   (`found_on_retry: true`) and **not sent again**. If it doesn't, it is sent
+   with the same key. If the look-up itself fails, nothing is sent and the run stops.
+5. **Confirm.** SENT payouts are looked up: `processed` becomes CONFIRMED;
+   `failed`, `reversed`, `cancelled` or `rejected` becomes FAILED.
+
+## Measured
+
+- **Batch 1, rules only, by hand** (scratch database):
+  - Setup: all 175 pending payouts approved, then the reply to payout 50 "lost".
+  - Run 1 stopped: 49 sent, 1 retryable, 125 pending.
+  - Run 2 found payout 50 by its key, then paid the rest: **175 confirmed, 175
+    ledger payouts, ₹1,11,98,514.51 paid = exactly the approved total.**
+  - Audit chain verified: 1,103 events.
+- Tests:
+  - every approved payout paid once;
+  - only approved ones paid;
+  - the write-ahead record is committed before the call;
+  - the key is deterministic and fits RazorpayX;
+  - one key gives one payout;
+  - lost reply, outage, crash after paying and crash before the call: each
+    resumes with no double payment;
+  - the kill switch stops everything after it, even look-ups;
+  - B1 (a payment made since approval) and B10 (a hold past its review date)
+    refuse at pay time;
+  - a document changed after approval is not paid;
+  - a wrong amount from the gateway is not recorded as paid;
+  - a rejected request doesn't stop the batch;
+  - late confirmation; a payout that ends reversed;
+  - RazorpayX request shape, look-up, error kinds, missing fund account, live keys refused.
+
+## Limits
+
+- **RazorpayX untried live.** It needs the Owner's test keys, the test account
+  number and a test fund account per vendor.
+- **Past payouts are read from the batch files and this executor's own
+  records, not from the Razorpay MCP server.** The MCP reader (PLAN.md, 4.9) is
+  not built: it needs test keys too. The interface would be the same.
+- The kill switch is checked inside the write-ahead transaction. A switch set
+  in the moment between that commit and the gateway call doesn't stop that one
+  call; it stops every call after it.
+- No webhooks. Razorpay recommends them over polling for status; the executor
+  polls once per run.
+- The randomised crash test (100 seeded runs) and the failure demo command are Phase 10.

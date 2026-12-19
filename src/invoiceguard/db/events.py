@@ -35,6 +35,7 @@ class EventType(StrEnum):
     PAYOUT_SENT = "payout_sent"
     PAYOUT_FAILED = "payout_failed"
     PAYOUT_CONFIRMED = "payout_confirmed"
+    PAYOUT_REFUSED = "payout_refused"
     KILL_SWITCH = "kill_switch"
 
 
@@ -114,16 +115,26 @@ class PayoutIntent(_Payload):
     idempotency_key: str
     vendor_id: str
     amount_paise: int = Field(gt=0)
+    attempt: int = Field(ge=1)
+    gateway: str
 
 
 class PayoutSent(_Payload):
     idempotency_key: str
     gateway_ref: str
+    status: str
+    found_on_retry: bool  # True when a lost reply was recovered by looking the key up
 
 
 class PayoutFailed(_Payload):
     idempotency_key: str
     error: str
+    retryable: bool  # True: may have gone out; retried later with the same key
+
+
+class PayoutRefused(_Payload):
+    idempotency_key: str
+    reasons: list[str] = Field(min_length=1)  # the bounds that failed right before paying
 
 
 class PayoutConfirmed(_Payload):
@@ -149,6 +160,7 @@ SCHEMAS: dict[EventType, tuple[str, type[_Payload]]] = {
     EventType.PAYOUT_SENT: ("system", PayoutSent),
     EventType.PAYOUT_FAILED: ("system", PayoutFailed),
     EventType.PAYOUT_CONFIRMED: ("system", PayoutConfirmed),
+    EventType.PAYOUT_REFUSED: ("system", PayoutRefused),
     EventType.KILL_SWITCH: ("human", KillSwitch),
 }
 
