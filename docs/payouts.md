@@ -112,6 +112,29 @@ For each payout, in order:
   - late confirmation; a payout that ends reversed;
   - RazorpayX request shape, look-up, error kinds, missing fund account, live keys refused.
 
+## The failure demo (Phase 10)
+
+`uv run invoiceguard demo-failure` approves 20 payouts of batch 1 through the
+approval route, in throwaway databases, then:
+
+1. **Outage:** the API is down from call 6. The run stops with 5 sent, 1
+   retryable and 14 pending; the audit log's last events show the intent and the
+   failure for the invoice where it stopped. The next run confirms all 20.
+2. **Lost reply:** payout 4 is made but its reply is lost. The next run looks
+   its key up, finds the payout (`found_on_retry`), and the ledger has exactly
+   one payout for that invoice. All 20 confirmed.
+3. **Kill switch:** pressed after payout 5. 5 sent, 15 pending; a later run makes
+   no gateway call at all.
+
+Then **100 seeded runs** each fail one to three times at a random gateway call
+(API down, lost reply, crash just before a call, crash just after a payout, kill
+switch) before running clean. 131 failures fired (26 down, 28 lost reply, 32
+crash before call, 21 crash after pay, 24 kill). **0 invoices paid twice, 0
+payouts above their approved amount, and the audit chain verified after every
+attempt of every run.** 76 runs ended with all 20 payouts confirmed; the other
+24 were stopped by the kill switch, with nothing paid after it. Full table:
+[eval/failure_demo.md](../eval/failure_demo.md), written by the command.
+
 ## Limits
 
 - **RazorpayX untried live.** It needs the Owner's test keys, the test account
@@ -124,4 +147,3 @@ For each payout, in order:
   call; it stops every call after it.
 - No webhooks. Razorpay recommends them over polling for status; the executor
   polls once per run.
-- The randomised crash test (100 seeded runs) and the failure demo command are Phase 10.

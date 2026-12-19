@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 9 are done; Phase 10 (failure demo) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 10 are done; Phase 11 (final evaluation) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -316,7 +316,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 7. Audit ✅ | New event types; concurrent-writer test | `verify_chain` is green after a batch |
 | 8. Approval queue ✅ | API routes, kill switch, B8 test | API tests pass |
 | 9. `payouts` ✅ | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
-| 10. Failure demo | 3 scenarios + the 100-run randomised test | Zero double payments |
+| 10. Failure demo ✅ | 3 scenarios + the 100-run randomised test | Zero double payments |
 | 11. Final eval | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
 | 12. UI | Queue + report page (D1) | AppTest or Playwright smoke test |
 | 13. Ship | `docs/architecture.md`, README top section, video script, mock panel | The Owner approves the push (push gate) |
@@ -636,6 +636,25 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 - **RazorpayX not tried live** (no test keys); the phase's "done when" (a test-mode payout succeeds) waits on the Owner's keys. The simulated ledger stands in, as the plan allows.
 - **Past payouts come from the batch files and the executor's own records, not the Razorpay MCP server** (also needs test keys).
 - Added REFUSED and FAILED to the states, so a bound failing at pay time and a refused request are on record apart from retryable failures.
+
+### Phase 10: failure demo (done, 19 Dec 2026)
+**Built:**
+- `payouts/demo.py` and `invoiceguard demo-failure`: approves 20 payouts of batch 1 through the approval route (so B8 holds), in throwaway databases, then runs the three scenarios and 100 seeded runs that fail one to three times at random (API down, lost reply, crash before a call, crash after a payout, kill switch) before running clean. After every attempt: no double payment, no overpayment, chain verified. Writes [eval/failure_demo.md](eval/failure_demo.md).
+- Payout details in [docs/payouts.md](docs/payouts.md).
+
+**Measured:**
+- Scenario 1: down from call 6 → 5 sent, 1 retryable, 14 pending; the audit log ends with the intent and the failure for b1-i0008; next run: 20 confirmed. Scenario 2: payout 4's reply lost → found by its key next run; 1 ledger payout for that invoice; 20 confirmed. Scenario 3: kill after payout 5 → 5 sent, 15 pending; a later run makes 0 gateway calls.
+- 100 seeded runs, 131 failures fired (26 down, 28 lost reply, 32 crash before call, 21 crash after pay, 24 kill): **0 double payments, 0 overpayments, chain verified after every attempt**; 76 runs fully confirmed, 24 stopped by the kill switch; at most 4 attempts.
+- 367 tests pass (the 100-run test takes about 40 s); ruff clean; mypy clean on `src`.
+
+**Found while testing:**
+- The fault injector marked a kill planned for a look-up call as fired without doing anything, which would have overstated what was tested. Faults now fire only on calls where they can happen, and the report counts only faults that fired.
+- At first, faults were drawn from call numbers the run often never reached; they are now drawn from reachable calls (payout calls for crashes and the kill switch, look-ups too for outages and lost replies).
+- A test assertion of mine was wrong (call numbers restart each attempt); the property it meant, nothing paid after a kill, was already checked after every attempt.
+
+**Deviations from the plan:**
+- Crashes are simulated inside the process (an exception nothing catches), not by killing the OS process, so the demo databases skip fsync to keep 100 runs fast (about 30 s).
+- The demo approves on behalf of the person running it, through the real approval route, in demo databases only.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

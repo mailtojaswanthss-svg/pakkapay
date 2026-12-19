@@ -442,6 +442,58 @@ def pay_command(
         typer.echo(f"Audit chain verified: {run.chain.checked} events")
 
 
+@app.command("demo-failure")
+def demo_failure(
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
+    batch: int = typer.Option(1, help="Development batch to use"),
+    approve: int = typer.Option(20, min=7, help="How many payouts the demo approves"),
+    runs: int = typer.Option(100, help="Seeded runs that crash at random points"),
+    work: Path | None = typer.Option(None, help="Folder for the demo databases (default: temp)"),
+    report_path: Path = typer.Option(Path("eval/failure_demo.md"), "--report", help="Report file"),
+) -> None:
+    """Show payouts surviving an outage, a lost reply, the kill switch and random crashes.
+
+    Runs on throwaway databases with the simulated ledger: nothing real is paid.
+    Approvals go through the approval route, on behalf of the person running it.
+    """
+    import tempfile
+
+    from invoiceguard.config import load_settings
+    from invoiceguard.data_gen.files import load_batch
+    from invoiceguard.payouts.demo import ChaosRun, report, run_demo
+
+    cfg = load_settings()
+    if batch == cfg.data_gen.heldout_batch:
+        typer.secho(f"Refused: batch {batch} is held out.", fg="red", err=True)
+        raise typer.Exit(code=2)
+    folder = work or Path(tempfile.mkdtemp(prefix="invoiceguard-demo-"))
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def tick(r: ChaosRun) -> None:
+        if not (r.safe_every_time and r.finished):
+            typer.secho(f"  seed {r.seed}: NOT SAFE ({', '.join(r.faults)})", fg="red")
+
+    result = run_demo(
+        folder, load_batch(data, batch), cfg, approve=approve, runs=runs, progress=tick
+    )
+    for sc in result.scenarios:
+        typer.echo(f"\n{sc.name}: {'passed' if sc.passed else 'FAILED'}")
+        for line in sc.story:
+            typer.echo(f"  {line}")
+    double = sum(r.final.double_paid for r in result.chaos)
+    over = sum(r.final.overpaid for r in result.chaos)
+    unsafe = sum(not (r.safe_every_time and r.finished) for r in result.chaos)
+    typer.echo(
+        f"\n{len(result.chaos)} random-crash runs: double payments {double}, "
+        f"overpayments {over}, unsafe or unfinished runs {unsafe}"
+    )
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(report(result), encoding="utf-8")
+    typer.echo(f"Report: {report_path}  (databases in {folder})")
+    if not result.passed:
+        raise typer.Exit(code=1)
+
+
 @app.command("migrate")
 def migrate(
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
