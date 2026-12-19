@@ -1,5 +1,6 @@
 """Command line: `uv run invoiceguard --help`."""
 
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
@@ -317,6 +318,71 @@ def pilot(
             f"  projected rules_llm on batch {batch}: ${hard_cost * len(unresolved):.4f}; "
             f"llm_only: ${hard_cost * len(unresolved) + easy_cost * (n_all - len(unresolved)):.4f}"
         )
+
+
+@app.command("run")
+def run_command(
+    batch: int = typer.Option(..., help="Batch to decide"),
+    arm: str = typer.Option("rules_llm_verified", help="Arm (default: InvoiceGuard, arm 4)"),
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
+    cache: Path = typer.Option(CACHE_DIR, help="Saved model replies (replayed, never fetched)"),
+    final: bool = typer.Option(False, "--final", help="Allow the held-out batch (final run only)"),
+) -> None:
+    """Decide one batch and record every step in the audit log, then verify the chain.
+
+    Model arms only replay saved replies: this command never calls an API.
+    Nothing is approved or paid.
+    """
+    from invoiceguard.agent.cache import CacheMiss
+    from invoiceguard.config import load_settings
+    from invoiceguard.data_gen.files import load_batch
+    from invoiceguard.db.migrate import upgrade_to_head
+    from invoiceguard.db.session import make_engine, make_session_factory
+    from invoiceguard.evaluation.arms import ARMS
+    from invoiceguard.evaluation.model_arms import model_arms
+    from invoiceguard.evaluation.run import HeldOutRefused
+    from invoiceguard.pipeline import run_batch
+
+    cfg = load_settings()
+    if batch == cfg.data_gen.heldout_batch and not final:  # refuse before reading any of it
+        typer.secho(
+            f"Refused: batch {batch} is held out; only the final run reads it.", fg="red", err=True
+        )
+        raise typer.Exit(code=2)
+    arms = dict(ARMS) | model_arms(_resolver(cfg, data, cache, False, None, None))
+    if arm not in arms:
+        typer.secho(f"Refused: unknown arm {arm!r}; one of {sorted(arms)}.", fg="red", err=True)
+        raise typer.Exit(code=2)
+    url = upgrade_to_head(db_url)
+    factory = make_session_factory(make_engine(url))
+    try:
+        done = run_batch(factory, load_batch(data, batch), cfg, arm, arms[arm], final=final)
+    except HeldOutRefused as err:
+        typer.secho(f"Refused: {err}.", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from err
+    except CacheMiss as err:
+        typer.secho(
+            f"Not run: {err}. Nothing was written. Save the replies first "
+            "(evaluate --live), or use --arm rules_only.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=2) from err
+    actions = Counter(d.action.value for d in done.run.decisions)
+    typer.echo(f"Batch {batch}, {arm}: {len(done.run.decisions)} invoices decided")
+    for action, n in sorted(actions.items()):
+        typer.echo(f"  {action}: {n}")
+    typer.echo(f"Bound violations: {len(done.run.bound_violations)}")
+    typer.echo(f"Wrote {done.events} audit events to {url}")
+    if not done.chain.ok:
+        typer.secho(
+            f"Audit chain BROKEN at event {done.chain.first_bad_id}: {done.chain.reason}",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    typer.echo(f"Audit chain verified: {done.chain.checked} events, no broken links")
 
 
 @app.command("migrate")

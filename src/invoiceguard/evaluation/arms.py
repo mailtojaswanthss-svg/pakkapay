@@ -31,6 +31,7 @@ from invoiceguard.domain import (
 from invoiceguard.matcher import BatchMatch, MatchResult, Reason
 from invoiceguard.policy import Decision, decide, paid_so_far
 from invoiceguard.settings import AppSettings
+from invoiceguard.verifier import Verification
 
 ARM_MATCHER_ONLY = "matcher_only"
 ARM_RULES_ONLY = "rules_only"
@@ -51,6 +52,21 @@ class LlmStats(Record):
     confidence: tuple[tuple[str, float], ...]  # (invoice id, confidence) per valid proposal
 
 
+class ModelStep(Record):
+    """One model call and its check, kept for the audit trail (PLAN.md, Part 4.7)."""
+
+    invoice_id: str
+    model: str
+    prompt_hash: str
+    cost_usd: float
+    input_tokens: int
+    output_tokens: int
+    tool_calls: int
+    raw_output: str
+    rejected: str
+    verification: Verification | None = None  # arm 4 only
+
+
 class ArmRun(Record):
     """One arm's proposals for one batch."""
 
@@ -62,6 +78,7 @@ class ArmRun(Record):
     verified: int = 0  # proposals the verifier checked (arm 4 only)
     verifier_failures: tuple[tuple[str, int], ...] = ()  # (code, proposals it failed)
     bound_violations: tuple[str, ...] = ()  # set by the policy re-check; must stay empty
+    steps: tuple[ModelStep, ...] = ()  # model arms: one per model call, in invoice-id order
 
 
 def _decide(

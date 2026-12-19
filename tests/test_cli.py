@@ -114,3 +114,36 @@ def test_a_failed_api_call_is_one_clear_line(
     result = runner.invoke(app, args)
     assert result.exit_code == 3
     assert "The API call failed: credit balance is too low" in result.output
+
+
+def test_run_records_a_dev_batch_and_verifies_the_chain(tmp_path: Path) -> None:
+    data, url = tmp_path / "data", f"sqlite:///{(tmp_path / 'run.db').as_posix()}"
+    assert runner.invoke(app, ["generate", "--out", str(data)]).exit_code == 0
+    args = ["run", "--batch", "1", "--arm", "rules_only", "--data", str(data), "--db-url", url]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "200 invoices decided" in result.output
+    assert "Bound violations: 0" in result.output
+    assert "Wrote 402 audit events" in result.output
+    assert "Audit chain verified: 402 events" in result.output
+
+
+def test_run_refuses_the_heldout_batch_before_reading_it(tmp_path: Path) -> None:
+    # No dataset exists at all: the refusal comes before any file is opened.
+    url = f"sqlite:///{(tmp_path / 'run.db').as_posix()}"
+    args = ["run", "--batch", "3", "--data", str(tmp_path / "none"), "--db-url", url]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 2
+    assert "held out" in result.output
+    assert not (tmp_path / "run.db").exists()
+
+
+def test_run_without_saved_replies_writes_nothing(tmp_path: Path) -> None:
+    data, db = tmp_path / "data", tmp_path / "run.db"
+    assert runner.invoke(app, ["generate", "--out", str(data)]).exit_code == 0
+    args = ["run", "--batch", "1", "--data", str(data), "--db-url", f"sqlite:///{db.as_posix()}"]
+    result = runner.invoke(app, [*args, "--cache", str(tmp_path / "empty")])
+    assert result.exit_code == 2
+    assert "Nothing was written" in result.output
+    unknown = runner.invoke(app, [*args, "--arm", "nope"])
+    assert unknown.exit_code == 2 and "unknown arm" in unknown.output

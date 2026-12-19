@@ -97,6 +97,9 @@ class Outcome:
     cost_usd: float = 0.0
     turns: int = 0
     live_calls: int = 0
+    model: str = ""
+    prompt_hash: str = ""  # cache key of the first request: model, prompts, tools, schema
+    raw_output: str = ""  # the final reply's text, as the model sent it
 
 
 class Resolver:
@@ -143,7 +146,9 @@ class Resolver:
         prompt = user_prompt(scope, note)
         history: list[dict[str, Any]] = []
         raw: list[Any] = []  # the backend's own record of each assistant turn
-        out = Outcome(invoice_id=scope.invoice.invoice_id, proposal=None, rejected="")
+        out = Outcome(
+            invoice_id=scope.invoice.invoice_id, proposal=None, rejected="", model=self.model
+        )
         turn: Turn | None = None
         for _ in range(self.cfg.resolver.max_turns):
             request = Request(
@@ -171,6 +176,7 @@ class Resolver:
             raw.append(raw_content)
         out.tool_calls = tools.log
         out.cost_usd = price_usd(out.usage, self.prices)
+        out.raw_output = turn.text if turn is not None else ""
         out.proposal, out.rejected = _check(turn, scope.invoice.invoice_id)
         return out
 
@@ -178,6 +184,7 @@ class Resolver:
         self, request: Request, raw: list[Any], from_cache: bool, out: Outcome
     ) -> tuple[Turn, Any]:
         key = request_key(request)
+        out.prompt_hash = out.prompt_hash or key
         if from_cache:
             cached = self.cache.get(key)
             if cached is None:

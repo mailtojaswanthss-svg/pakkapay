@@ -24,11 +24,11 @@ from invoiceguard.agent.tools import build_scope, supplier_rows
 from invoiceguard.config import load_rate_table, load_state_codes
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.domain import InvoiceStatus, PurchaseInvoice, normalise_invoice_number
-from invoiceguard.evaluation.arms import ArmFn, ArmRun, LlmStats
+from invoiceguard.evaluation.arms import ArmFn, ArmRun, LlmStats, ModelStep
 from invoiceguard.matcher import BatchMatch, MatchResult
 from invoiceguard.policy import Decision, decide, paid_so_far
 from invoiceguard.settings import AppSettings
-from invoiceguard.verifier import Context, context_for, verify
+from invoiceguard.verifier import Context, Verification, context_for, verify
 
 ARM_LLM_ONLY = "llm_only"
 ARM_RULES_LLM = "rules_llm"
@@ -76,6 +76,21 @@ def model_decision(
     return decision, rows
 
 
+def _step(outcome: Outcome, check: Verification | None = None) -> ModelStep:
+    return ModelStep(
+        invoice_id=outcome.invoice_id,
+        model=outcome.model,
+        prompt_hash=outcome.prompt_hash,
+        cost_usd=outcome.cost_usd,
+        input_tokens=outcome.usage.input_tokens,
+        output_tokens=outcome.usage.output_tokens,
+        tool_calls=len(outcome.tool_calls),
+        raw_output=outcome.raw_output,
+        rejected=outcome.rejected,
+        verification=check,
+    )
+
+
 def _llm_only(resolver: Resolver, data: BatchData, match: BatchMatch) -> ArmRun:
     paid = paid_so_far(data.prior_payouts)
     tally = _Tally()
@@ -118,6 +133,7 @@ def _rules_llm(
         for r in res.row_ids
     }
     failures: Counter[str] = Counter()
+    steps: list[ModelStep] = []
     for result in match.results:
         inv = invoices[result.invoice_id]
         if result.status is not InvoiceStatus.UNRESOLVED:
@@ -138,14 +154,16 @@ def _rules_llm(
         offered = _rows_for(result)
         outcome = resolver.resolve(build_scope(data, inv, offered), note=why)
         tally.outcomes.append(outcome)
+        check = None
         if ctx is not None:
             check = verify(ctx, inv, outcome.proposal, offered, taken, outcome.rejected)
             failures.update(check.failed_codes)
-            if not check.passed:
-                already = paid.get((inv.vendor_id, normalise_invoice_number(inv.invoice_number)), 0)
-                note = "verifier: " + ", ".join(check.failed_codes)
-                decisions.append(decide(inv, InvoiceStatus.UNRESOLVED, paid=already, note=note))
-                continue
+        steps.append(_step(outcome, check))
+        if check is not None and not check.passed:
+            already = paid.get((inv.vendor_id, normalise_invoice_number(inv.invoice_number)), 0)
+            note = "verifier: " + ", ".join(check.failed_codes)
+            decisions.append(decide(inv, InvoiceStatus.UNRESOLVED, paid=already, note=note))
+            continue
         decision, rows = model_decision(data, inv, outcome, paid)
         decisions.append(decision)
         accepted.update(rows)
@@ -158,6 +176,7 @@ def _rules_llm(
         llm=tally.stats(),
         verified=len(tally.outcomes) if ctx is not None else 0,
         verifier_failures=tuple(sorted(failures.items())),
+        steps=tuple(steps),
     )
 
 

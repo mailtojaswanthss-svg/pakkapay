@@ -1,6 +1,6 @@
 # InvoiceGuard v2: verified payables agent (plan)
 
-Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 6 are done; Phase 7 (audit) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
+Status: **approved by the Owner on 12 Dec 2026 with the Part 9 defaults. Phases 0 to 7 are done; Phase 8 (approval queue) is next. The live 10-invoice pilot ran on Groq's free tier on 12 Dec 2026 (7 of 10 statuses right, 3 escalated; see the progress log).** Version 1 (GST invoice checker with OCR, rules, matching and a risk model) is complete and recorded in [PLAN_v1.md](PLAN_v1.md).
 
 Source brief: *InvoiceGuard upgrade plan for the Razorpay AI Buildathon* (11 Dec 2026), Track 4, AI Finance Controller.
 
@@ -214,6 +214,7 @@ Any failure means the proposal is rejected and goes to exceptions with every fai
   - `payout_intent` / `payout_sent` / `payout_failed` / `payout_confirmed`
   - `kill_switch`
 - `verify_chain` runs at the end of every batch and in the failure demo.
+- **Added in Phase 7:** `batch_started` and `batch_finished` events bracket each batch, and a whole batch is written in one transaction ([docs/audit.md](docs/audit.md)).
 
 ### 4.8 Approval queue
 - FastAPI routes:
@@ -310,7 +311,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 4. `agent` ✅ | Resolver + read-only tools + cache; 10-invoice pilot to estimate cost **before** a full run | The pilot cost is reported to the Owner (live pilot on Groq's free tier, 12 Dec 2026: $0, 7 of 10 right, 3 escalated) |
 | 5. `verifier` ✅ | All the V_ codes | One pass and one fail test per code, plus property tests |
 | 6. `policy` ✅ | The action table, bounds B1–B5, B9, B10, `docs/policy.md` with citations | All bound tests pass |
-| 7. Audit | New event types; concurrent-writer test | `verify_chain` is green after a batch |
+| 7. Audit ✅ | New event types; concurrent-writer test | `verify_chain` is green after a batch |
 | 8. Approval queue | API routes, kill switch, B8 test | API tests pass |
 | 9. `payouts` | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
 | 10. Failure demo | 3 scenarios + the 100-run randomised test | Zero double payments |
@@ -577,6 +578,25 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 **Deviations from the plan:**
 - B5 applies to every model arm (2–4), not only arm 4, so arms compare fairly.
 - The caps are defaults, not Owner-set values.
+
+### Phase 7: audit log (done, 19 Dec 2026)
+**Built:**
+- `db/events.py`: 13 event types, each with a fixed actor (human for approve, reject and kill switch; agent for the model's proposal; system otherwise) and a schema that refuses unknown or missing fields. Approval, payout and kill-switch events are defined now and written from Phases 8–9. `invoice_history` rebuilds one invoice's trail.
+- `db/audit.py`: `write_atomically` runs a write in one transaction; a writer that lost the race to the end of the chain is rolled back and retried after a short random wait. Any other error is raised at once.
+- The resolver now keeps the model name, the prompt hash and the raw reply, so `resolver_proposed` can record them. Model arms return one step per model call.
+- `pipeline.py` and `invoiceguard run --batch N`: match, decide, bound, write the whole batch's events in one transaction, then verify the chain. Model arms only replay saved replies; nothing is approved or paid.
+- [docs/audit.md](docs/audit.md).
+
+**Measured:**
+- Batch 1, rules only: 200 decided (146 release in full, 29 release with GST held, 8 block, 17 escalate), 0 bound violations, 402 events, chain verified. Batch 2 appended to the same log: 804 events, verified.
+- 8 threads × 25 writes at once: 200 events on one unbroken chain, none lost or doubled.
+- 313 tests pass; `db/events.py` and `pipeline.py` coverage 100%; ruff clean; mypy clean on `src`.
+
+**Found while testing:** on SQLite the file lock stops a second writer before the unique `prev_hash` check is reached, so the test for the unique guard writes a stale row directly. The guard is still what keeps the chain whole on a database without a file lock.
+
+**Deviations from the plan:**
+- Added `batch_started` and `batch_finished` events (not in 4.7) so a reader can see where each batch begins and ends, and the batch's bound re-check is on record.
+- `run` replays saved replies only; the default arm 4 stops with "not run" until a full batch of replies is saved (only the pilot's 10 exist).
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.
