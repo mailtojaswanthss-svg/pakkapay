@@ -57,7 +57,7 @@ def check(
 def test_settings_load_the_policy_rules() -> None:
     rules = Rules.from_settings(load_settings())
     assert rules.vendor_cap == rupees(2_000_000) and rules.batch_cap == rupees(15_000_000)
-    assert rules.hold_review_days == 150 and rules.min_confidence == 0.7
+    assert rules.hold_review_days == 150 and rules.min_confidence == 0.9
 
 
 def test_every_status_carries_a_legal_basis() -> None:

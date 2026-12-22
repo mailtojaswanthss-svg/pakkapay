@@ -327,7 +327,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 8. Approval queue ✅ | API routes, kill switch, B8 test | API tests pass |
 | 9. `payouts` ✅ | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
 | 10. Failure demo ✅ | 3 scenarios + the 100-run randomised test | Zero double payments |
-| 11. Final eval | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
+| 11. Final eval (settings frozen 22 Dec 2026) | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
 | 12. UI ✅ | Queue + report page (D1) | AppTest or Playwright smoke test |
 | 13. Ship | `docs/architecture.md`, README top section, video script, mock panel | The Owner approves the push (push gate) |
 
@@ -685,6 +685,27 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 **Arm 5** (registered in Part 6) sent 5 invoices to the model: 2 right, 3 to a person, no new API calls. It was designed on this batch, so 197 is not evidence that it works. Arms 3 and 4 score exactly the same as before the code was reworked to add it. `invoiceguard run` still defaults to arm 4 until batch 2 settles the choice.
 
 **Batch 2, live, 22 Dec 2026:** stopped by Groq's daily limit with 17 of its 18 model invoices answered. The API allows this account 100 requests a day, not the 1,000 in Groq's docs, so the per-run limit is now 90. The replies are saved. No batch-2 score has been read yet.
+
+**Batch 2 finished and settings frozen, 22 Dec 2026.** 18 of 200 invoices went to the model: 52 replies, 72,074 tokens in and 32,779 out, $0. First read at the provisional 0.7 limit:
+
+| Arm | Status right | Sent to a person | Over-released |
+|---|---|---|---|
+| Rules only | 195/200 | 18 | ₹0 |
+| Rules + LLM | 190/200 | 22 | ₹0 |
+| Rules + LLM + verifier | 188/200 | 25 | ₹0 |
+| Arm 5 | 197/200 | 16 | ₹0 |
+
+**Threshold rule applied** (arm 3's proposals; 7 more replies were rejected and carry no confidence):
+
+| Confidence at or above | Right | Meets 90%? |
+|---|---|---|
+| 0.5 | 8 of 9 (88.9%) | No |
+| 0.7 | 8 of 9 (88.9%) | No |
+| 0.9 | 7 of 7 (100%) | **Yes: chosen** |
+
+**Default-arm rule applied:** arm 5 sends no more to a person than arm 1 and over-releases ₹0, so it is the default. It passes at 0.7 (16 against 18) and at the frozen 0.9 (17 against 18). At 0.9 it gets 196/200 right on both batches, against 195 for rules alone. That is one invoice per batch: too few to prove much.
+
+**Batch 3 run:** same arms, one run, from the frozen commit. The free tier gives back one request every 14 minutes, so replies are collected over about a day; no score is looked at until every selected arm has finished. Arm 2 needs about 2M tokens and is reported as not run.
 
 ### Phase 12: review screen (done, 22 Dec 2026)
 **Built:** `ui/` (plain HTML, CSS and JavaScript served by the API), and three read-only routes: batches, payouts, and one invoice's history. Details in [docs/approval.md](docs/approval.md).

@@ -84,7 +84,7 @@ resolver:                         # PLAN.md, Part 4.4. Tuned on batches 1 and 2 
   estimate_output_tokens: 1500    # assumed output (thinking + JSON) per invoice, for the pre-spend estimate only
 
 verifier:                         # PLAN.md, Part 4.5
-  min_confidence: 0.7             # PROVISIONAL until set from batch 2's calibration table (Part 0, #11)
+  min_confidence: 0.9             # frozen 22 Dec 2026 by the rule in PLAN.md Part 7, from batch 2 (9 proposals)
   lookalike_min_similarity: 0.6    # NOT_IN_2B refused if a free same-amount row has a number this alike (as evaluation.typo_min_similarity)
 
 policy:                           # PLAN.md, Part 5 (hard bounds). The Owner sets the caps.

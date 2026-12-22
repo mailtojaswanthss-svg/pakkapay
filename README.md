@@ -29,9 +29,9 @@ flowchart LR
 
 Every step is written to a hash-chained audit log.
 
-![Overview: ₹2,65,002.97 of GST held on 31 invoices, and where ₹1.36 crore of invoices goes](docs/img/overview.jpg)
+![Overview: ₹2,61,922.22 of GST held on 30 invoices, and where ₹1.36 crore of invoices goes](docs/img/overview.jpg)
 
-![One payment: pay ₹40,050.07, hold ₹3,080.75, with the books next to GSTR-2B](docs/img/payment.jpg)
+![One payment: pay ₹51,825.60, hold ₹2,591.28, with the books next to GSTR-2B](docs/img/payment.jpg)
 
 *Synthetic data. How it compares with RazorpayX, ClearTax, Ramp and BILL: [docs/comparison.md](docs/comparison.md).*
 
@@ -44,10 +44,19 @@ Every step is written to a hash-chained audit log.
 | Verifier, on made-up proposals | passed all 400 right answers and none of 5,018 wrong ones | [docs/verifier.md](docs/verifier.md) |
 | Crash test: 100 seeded runs, 131 failures injected | 0 invoices paid twice, 0 overpaid, audit chain intact | [eval/failure_demo.md](eval/failure_demo.md) |
 
-**Read these with care.** The 400 invoices are the development batches the rules were tuned on, so high scores are expected. The honest numbers will come from batch 3, which is held out and will be scored once.
+**Read these with care.** The 400 invoices are the development batches the rules were tuned on, so high scores are expected. The honest numbers will come from batch 3, which is held out and scored once.
 
 **Not done yet:**
-- **So far the LLM does not beat the rules.** On batch 1 (200 invoices, live on Groq's free tier): rules alone got 195 right, rules + LLM 192, and rules + LLM + verifier 188. A redesigned arm, where the LLM sees only the 5 invoices the full rules can't settle, got 197, but it was designed on this same batch, so that is not evidence yet. All four released ₹0 too much. Batches 2 and 3 are still to run, and the answer will be reported either way.
+- **The final score.** Batch 3 is held out and is scored once, after every setting was frozen on 22 Dec 2026. Until then these are development numbers, live on Groq's free tier:
+
+  | Out of 200 invoices each | Batch 1 right | sent to a person | Batch 2 right | sent to a person |
+  |---|---|---|---|---|
+  | Rules only | 195 | 17 | 195 | 18 |
+  | Rules + LLM | 191 | 19 | 189 | 24 |
+  | Rules + LLM + verifier | 187 | 25 | 187 | 26 |
+  | **LLM only on what the full rules can't settle, + verifier** | 196 | 16 | 196 | 17 |
+
+  Every arm released ₹0 too much. **Giving the LLM more work made things worse than rules alone.** The last design, now the default, saves one invoice per batch: a small gain, and too small to prove much.
 - RazorpayX has not been called for real: there are no test keys yet. It is tested against a mock built from Razorpay's docs.
 - The browser demo is not hosted yet. It runs on your machine, or from the Docker image.
 

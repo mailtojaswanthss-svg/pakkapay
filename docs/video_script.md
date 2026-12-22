@@ -12,10 +12,10 @@ Before recording: `uv run invoiceguard demo`, open http://127.0.0.1:8000, and cl
 ## 0:40 to 1:40, the result
 *Sign in as Asha Rao. Show: Overview.*
 
-"This is a made-up company with 200 invoices. PakkaPay is holding two lakh sixty-five thousand rupees of GST on 31 of them. It stopped 23 more: duplicates, wrong GST numbers, credit notes, and three with no safe answer. Everything else is ready for a person to approve."
+"This is a made-up company with 200 invoices. PakkaPay is holding two lakh sixty-one thousand rupees of GST on 30 of them. It stopped 24 more: duplicates, wrong GST numbers, credit notes, and four with no safe answer. Everything else is ready for a person to approve."
 
 ## 1:40 to 2:50, one payment and the AI
-*Open Payments, choose GST held, and search INV-0386.*
+*Open Payments, choose GST held, and search ASW00292.*
 
 "Here are our books next to the government's record. Plain rules couldn't settle this one, so the AI was asked. This is its exact answer, and these are the code checks it had to pass. The AI can't pay or approve anything. It only suggests."
 
@@ -31,7 +31,7 @@ Before recording: `uv run invoiceguard demo`, open http://127.0.0.1:8000, and cl
 ## 3:40 to 4:10, a month later
 *Choose batch "1, follow-up 1".*
 
-"Next month it looks again. Some suppliers fixed their filings, so one lakh thirty-seven thousand is now safe to pay. The rest stays held."
+"Next month it looks again. Some suppliers fixed their filings, so one lakh thirty-four thousand is now safe to pay. The rest stays held."
 
 ## 4:10 to 5:00, honest results
 *Show: `eval/report.md`.*

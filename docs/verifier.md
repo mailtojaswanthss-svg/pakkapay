@@ -26,7 +26,7 @@ Each check is a small pure function in `verifier/checks.py`. `verify` runs the o
 `V_NUMBER` and `V_FACTS` are additions to PLAN.md's list (Part 4.5). Both came from testing.
 
 **Settings** (`config/settings.yaml`, `verifier:`):
-- `min_confidence: 0.7` is **provisional**. PLAN.md says to set it on batch 2 only, from the calibration table, and batch 2 has no saved model replies yet.
+- `min_confidence: 0.9`, set on batch 2 by a rule written before any batch-2 reply existed (PLAN.md, Part 7). At 0.9 and above the model was right 7 of 7 times; at 0.7 and above, 8 of 9 (88.9%), just under the 90% the rule asks for. Nine proposals are very few, so this is a cautious choice, not a precise one.
 - `lookalike_min_similarity: 0.6` is the same value as the rules baseline's typo rule, set on batches 1–2.
 - The ₹10 amount tolerance and the 3-day date tolerance are the matcher's.
 

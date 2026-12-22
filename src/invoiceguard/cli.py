@@ -327,7 +327,9 @@ def pilot(
 @app.command("run")
 def run_command(
     batch: int = typer.Option(..., help="Batch to decide"),
-    arm: str = typer.Option("rules_llm_verified", help="Arm (default: InvoiceGuard, arm 4)"),
+    arm: str = typer.Option(
+        "strong_rules_llm_verified", help="Arm (default: arm 5, PLAN.md Part 6)"
+    ),
     data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
     db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies (replayed, never fetched)"),

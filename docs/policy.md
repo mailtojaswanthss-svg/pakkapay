@@ -31,7 +31,7 @@ A hold never exceeds what is still owed: if earlier payments already cover more 
 | B2 | A hold covers GST only; the taxable value always goes out | Built into `decide`; re-checked | Property test over random shortfalls; a broken decision is caught |
 | B3 | At most ₹20 lakh released to one vendor per batch | `apply_bounds`: the rest escalates | Three invoices against a small cap; caught when broken |
 | B4 | At most ₹1.5 crore released per batch | `apply_bounds`: the rest escalates | Four invoices against a small cap; caught when broken |
-| B5 | A model's status below confidence 0.7 never releases | `apply_bounds`: escalates as `UNRESOLVED` | Just below (0.6999) escalates; at 0.70 releases |
+| B5 | A model's status below confidence 0.9 never releases | `apply_bounds`: escalates as `UNRESOLVED` | Just below the limit escalates; at the limit releases |
 | B9 | BLOCK moves no money | Built into `decide`; re-checked | A leaky block is caught |
 | B10 | A hold is reviewed by invoice date + 150 days; past that it escalates | `apply_bounds` sets `hold_review_by`; escalates once due | Clock-injected: the day before holds, the due day escalates |
 | B11 | A release above ₹5 lakh needs two different people | The approval queue waits for a second person; the executor re-checks before paying | One person refused under any spelling; exactly at the limit one is enough; the executor refuses a payment that skipped it |
