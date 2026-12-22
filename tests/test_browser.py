@@ -173,6 +173,8 @@ def test_every_page_opens_and_fits(app: Page, width: int) -> None:
         expect(app.locator("main")).to_have_class(name.lower())
         expect(app.locator("main")).not_to_be_empty()
         assert app.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+        words = app.locator("main").inner_text().split("\n")  # an empty part must show nothing
+        assert not {"false", "null", "undefined", "NaN"} & set(words), name
 
 
 def test_a_business_sees_its_own_books_and_what_was_set_aside(

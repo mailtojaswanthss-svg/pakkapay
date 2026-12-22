@@ -57,7 +57,8 @@ function render() {
   document.title = `${page[0].toUpperCase()}${page.slice(1)}, PakkaPay`;
   if (!state.queue) return;
   $("main").className = page;
-  $("main").replaceChildren(...PAGES[page](state, id && decodeURIComponent(id), new URLSearchParams(query)));
+  const parts = PAGES[page](state, id && decodeURIComponent(id), new URLSearchParams(query));
+  $("main").replaceChildren(...parts.filter(Boolean)); // a missing part would show as the word "false"
 }
 
 async function start() {
