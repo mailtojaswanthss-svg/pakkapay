@@ -39,8 +39,17 @@ export async function api(path, body) {
   }
   const data = await response.json().catch(() => null);
   if (response.ok) return data;
-  throw new Error(typeof data?.detail === "string" ? data.detail : `The server answered with error ${response.status}`);
+  const problem = new Error(typeof data?.detail === "string" ? data.detail : `The server answered with error ${response.status}`);
+  problem.status = response.status;
+  if (response.status === 401) dispatchEvent(new CustomEvent("signed-out"));
+  throw problem;
 }
+
+// Batch 101 is batch 1's first follow-up: next month's look at the GST that was held.
+const FOLLOW_UPS = 100;
+export const isFollowUp = (batch) => batch > FOLLOW_UPS;
+export const originOf = (batch) => (isFollowUp(batch) ? Math.floor(batch / FOLLOW_UPS) : batch);
+export const batchName = (batch) => (isFollowUp(batch) ? `${originOf(batch)}, follow-up ${batch % FOLLOW_UPS}` : `${batch}`);
 
 let toastTimer;
 export function toast(text) {

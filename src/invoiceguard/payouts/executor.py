@@ -151,9 +151,16 @@ def recheck(session: Session, p: Payout, data: BatchData, rules: Rules, as_of: d
         i.invoice_id: by_number.get((i.vendor_id, normalise_invoice_number(i.invoice_number)), 0)
         for i in data.register
     }
-    # Money this executor already sent for the same invoice under another key (B1).
+    # Money this executor already sent for the same invoice under another key (B1). A
+    # follow-up batch lists our own earlier payouts as prior payouts: count those once.
+    counted = {prior.payout_id for prior in data.prior_payouts}
     for other in session.scalars(select(Payout).where(Payout.invoice_id == p.invoice_id)):
-        if other.id != p.id and other.state in MONEY_OUT:
+        if other.id == p.id:
+            continue
+        if other.idempotency_key in counted:
+            if other.state not in MONEY_OUT:
+                return [f"{p.invoice_id}: an earlier payment for it came back; check it first"]
+        elif other.state in MONEY_OUT:
             paid[other.invoice_id] = paid.get(other.invoice_id, 0) + other.amount_paise
     found = violations(approved, invoices, paid, rules=rules, as_of=as_of)
     mine = (f" {p.invoice_id}:", f" {p.vendor_id}:")

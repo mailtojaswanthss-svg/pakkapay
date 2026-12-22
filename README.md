@@ -49,7 +49,7 @@ Every step is written to a hash-chained audit log.
 **Not done yet:**
 - **So far the LLM does not beat the rules.** On batch 1 (200 invoices, live on Groq's free tier): rules alone got 195 right, rules + LLM 192, and rules + LLM + verifier 188. A redesigned arm, where the LLM sees only the 5 invoices the full rules can't settle, got 197, but it was designed on this same batch, so that is not evidence yet. All four released ₹0 too much. Batches 2 and 3 are still to run, and the answer will be reported either way.
 - RazorpayX has not been called for real: there are no test keys yet. It is tested against a mock built from Razorpay's docs.
-- There is no login. The approver's name is typed, not proven.
+- The browser demo is not hosted yet. It runs on your machine, or from the Docker image.
 
 ## Design choices worth a look
 
@@ -61,15 +61,19 @@ Every step is written to a hash-chained audit log.
 
 ## Run it
 
-No API key or network is needed after `uv sync`.
+**See it in one minute:** `uv sync`, then `uv run invoiceguard demo`, and open http://127.0.0.1:8000. Pick a made-up person; no password. (Or `docker build -t pakkapay . && docker run --rm -p 8000:8000 pakkapay`.)
+
+To run each step yourself (no API key or network needed after `uv sync`):
 
 ```bash
 uv sync                                             # Python 3.12
 uv run invoiceguard generate                        # the 3 synthetic batches
 uv run invoiceguard evaluate                        # score the arms; writes eval/report.md
 uv run invoiceguard run --batch 1 --arm rules_only  # decide a batch and queue it for approval
-uv run fastapi dev                                  # review screen at http://127.0.0.1:8000
+uv run invoiceguard add-user --name "Your name"      # your account; asks for a password
+uv run fastapi dev                                  # sign in at http://127.0.0.1:8000
 uv run invoiceguard pay --batch 1                   # pay what was approved (simulated ledger)
+uv run invoiceguard follow-up --batch 1             # a month later: is the held GST safe now?
 uv run invoiceguard demo-failure                    # outage, lost reply, kill switch, 100 crashes
 uv run pytest                                       # all tests
 ```
@@ -105,6 +109,9 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fi
 | `pipeline.py` | One batch end to end: match, decide, bound, write the whole audit trail in one transaction, verify the chain |
 | `approval/queue.py`, `api.py` | The approval queue: review documents with their hash, approve/reject (named person, exact amount), kill switch; FastAPI routes ([docs/approval.md](docs/approval.md)) |
 | `ui/`, `review_data.py` | The web app (overview, payments, suppliers, activity): plain HTML, CSS and JavaScript over the API, no build step; and the read-only records it shows |
+| `auth.py` | Accounts, passwords (scrypt), sign-in sessions, roles |
+| `followup.py` | Held GST a month later, run as a new batch through every same check |
+| `demo_site.py`, `demo_seed.py` | The public demo: made-up people and a private copy of the data per visitor |
 | `payouts/` | The executor (write-ahead, re-checks, resume, confirm), `states.py` (what each gateway answer means), signed RazorpayX webhooks, the gateway interface, the simulated ledger and the RazorpayX test-mode gateway ([docs/payouts.md](docs/payouts.md)) |
 | `config.py`, `settings.py`, `doctor.py`, `cli.py` | Validated config, date-aware GST rate table, environment checks, command line |
 
@@ -121,6 +128,8 @@ Version 1 was a GST invoice checker with OCR and a risk model. It is kept at the
 - [docs/evaluation.md](docs/evaluation.md): the evaluation harness: arms, the rules-only baseline, metrics, development results and their limits
 - [docs/resolver.md](docs/resolver.md): the LLM resolver: read-only tools, the proposal schema, the reply cache, and cost before spending
 - [docs/verifier.md](docs/verifier.md): the verifier: every check, what testing found, and its measured results
+- [docs/architecture.md](docs/architecture.md): the whole design on one page, and why
+- [docs/video_script.md](docs/video_script.md): the 5-minute walkthrough, with likely questions
 - [docs/comparison.md](docs/comparison.md): what RazorpayX, ClearTax, Ramp and BILL offer, and what is different here
 - [docs/approval.md](docs/approval.md): the approval queue: routes, why an approval covers only what was shown, the kill switch, the B8 tests, limits
 - [eval/failure_demo.md](eval/failure_demo.md): the handled-failure demo's results, written by `invoiceguard demo-failure`

@@ -208,6 +208,7 @@ class EnvSettings(BaseSettings):
     razorpayx_account_number: str | None = None  # the test-mode debit account
     razorpayx_webhook_secret: SecretStr | None = None  # set when creating the webhook
     database_url: str = "sqlite:///invoiceguard.db"
+    cookie_secure: bool = False  # true when served over https (the Docker image sets it)
     ollama_host: str = "http://127.0.0.1:11434"
 
     @property

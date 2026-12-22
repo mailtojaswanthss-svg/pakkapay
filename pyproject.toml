@@ -38,6 +38,7 @@ dev = [
     "mypy>=1.13",
     "types-PyYAML",
     "pre-commit>=4.0",
+    "pytest-playwright>=0.10.0",
 ]
 
 [tool.uv]
@@ -62,7 +63,10 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["slow: calls a live model or API; skipped in quick runs (-m 'not slow')"]
+markers = [
+    "slow: calls a live model or API; skipped in quick runs (-m 'not slow')",
+    "browser: drives a real browser that is already installed",
+]
 
 [tool.mypy]
 python_version = "3.12"

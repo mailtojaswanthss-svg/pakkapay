@@ -27,8 +27,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from invoiceguard.api import create_app
+from invoiceguard.api import SESSION_COOKIE, create_app
 from invoiceguard.approval.queue import set_kill_switch
+from invoiceguard.auth import Role, add_user, start_session
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.db.audit import verify_chain, write_atomically
 from invoiceguard.db.models import ApprovedInstruction, AuditEvent, LedgerPayout, Payout
@@ -89,6 +90,12 @@ def check(factory: sessionmaker[Session]) -> Check:
     )
 
 
+def _demo_people(s: Session) -> dict[str, str]:
+    """Two throwaway accounts, signed in: name to session token."""
+    people = (DEMO_APPROVER, DEMO_SECOND_APPROVER)
+    return {n: start_session(s, add_user(s, n, Role.APPROVER, None)) for n in people}
+
+
 def prepare(db: Path, data: BatchData, cfg: AppSettings, approve: int | None) -> None:
     """Decide and queue the batch, then approve `approve` payouts through the API route."""
     url = f"sqlite:///{db.as_posix()}"
@@ -97,13 +104,15 @@ def prepare(db: Path, data: BatchData, cfg: AppSettings, approve: int | None) ->
     with TestClient(create_app(url)) as client:
         factory: sessionmaker[Session] = client.app.state.sessions  # type: ignore[attr-defined]
         run_batch(factory, data, cfg, ARM_RULES_ONLY, rules_only)
+        signed_in = write_atomically(factory, _demo_people)
+        client.cookies.set(SESSION_COOKIE, signed_in[DEMO_APPROVER])
         items = client.get(f"/batches/{data.info.batch}/queue").json()["items"]
         pending = [i for i in items if i["state"] == "pending"][:approve]
         for item in pending:
             people = [DEMO_APPROVER] + [DEMO_SECOND_APPROVER] * item["needs_second"]
             for person in people:
+                client.cookies.set(SESSION_COOKIE, signed_in[person])
                 body = {
-                    "approver": person,
                     "decision_hash": item["decision_hash"],
                     "release_paise": item["document"]["release_paise"],
                 }

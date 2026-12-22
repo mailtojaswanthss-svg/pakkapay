@@ -92,7 +92,7 @@ def context(data: BatchData) -> ContextOut:
     )
 
 
-def _row_roles(history: Iterable[AuditEvent]) -> dict[str, RowRole]:
+def row_roles(history: Iterable[AuditEvent]) -> dict[str, RowRole]:
     """Which 2B rows the audit log says were used or considered, latest run only."""
     roles: dict[str, RowRole] = {}
     proposed: list[str] = []
@@ -138,7 +138,7 @@ def evidence(data: BatchData, item: QueueItem, history: Iterable[AuditEvent]) ->
         invoice=inv,
         rows=[
             RowOut(role=role, row=rows[row_id])
-            for row_id, role in _row_roles(history).items()
+            for row_id, role in row_roles(history).items()
             if row_id in rows
         ],
         filing=filing,

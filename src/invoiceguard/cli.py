@@ -446,6 +446,125 @@ def pay_command(
         typer.echo(f"Audit chain verified: {run.chain.checked} events")
 
 
+@app.command("follow-up")
+def follow_up_command(
+    batch: int = typer.Option(..., help="A paid batch whose held GST to look at again"),
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
+) -> None:
+    """Check held GST against next month's GSTR-2B (made up here, no API call).
+
+    GST that has become safe is queued as a new batch (1 -> 101) for a person to
+    approve. Nothing is approved or paid here.
+    """
+    from invoiceguard.config import load_settings
+    from invoiceguard.db.migrate import upgrade_to_head
+    from invoiceguard.db.session import make_engine, make_session_factory
+    from invoiceguard.domain import format_rupees
+    from invoiceguard.followup import NothingToFollowUp, run_follow_up
+
+    cfg = load_settings()
+    if batch == cfg.data_gen.heldout_batch:
+        typer.secho(f"Refused: batch {batch} is held out.", fg="red", err=True)
+        raise typer.Exit(code=2)
+    factory = make_session_factory(make_engine(upgrade_to_head(db_url)))
+    try:
+        number, done = run_follow_up(factory, data, batch, cfg)
+    except NothingToFollowUp as err:
+        typer.secho(f"Nothing to do: {err}. Approve and pay the batch first.", fg="yellow")
+        raise typer.Exit(code=2) from err
+    released = sum(d.release_paise for d in done.run.decisions)
+    held = sum(d.hold_paise for d in done.run.decisions)
+    typer.echo(f"Batch {number}: {len(done.run.decisions)} invoices with held GST checked again")
+    typer.echo(f"  now safe, waiting for a person: {done.queued} ({format_rupees(released)})")
+    typer.echo(f"  still held: {format_rupees(held)}")
+    if not done.chain.ok:
+        typer.secho(f"Audit chain BROKEN at event {done.chain.first_bad_id}", fg="red", err=True)
+        raise typer.Exit(code=1)
+
+
+@app.command("add-user")
+def add_user_command(
+    name: str = typer.Option(..., help="The person's name, as the audit log will show it"),
+    viewer: bool = typer.Option(False, "--viewer", help="May look but not decide"),
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
+) -> None:
+    """Make an account. The password is typed at a hidden prompt and stored only as a hash."""
+    from invoiceguard.auth import NotAllowed, Role, add_user
+    from invoiceguard.db.audit import write_atomically
+    from invoiceguard.db.migrate import upgrade_to_head
+    from invoiceguard.db.session import make_engine, make_session_factory
+
+    password: str = typer.prompt("Password", hide_input=True, confirmation_prompt=True)
+    role = Role.VIEWER if viewer else Role.APPROVER
+    factory = make_session_factory(make_engine(upgrade_to_head(db_url)))
+    try:
+        write_atomically(factory, lambda s: add_user(s, name, role, password))
+    except NotAllowed as err:
+        typer.secho(f"Not made: {err}.", fg="red", err=True)
+        raise typer.Exit(code=2) from err
+    typer.echo(f"{name} can now sign in as {role.value}.")
+
+
+@app.command("disable-user")
+def disable_user_command(
+    name: str = typer.Option(..., help="Whose account to block"),
+    db_url: str | None = typer.Option(None, help="Database URL (default: DATABASE_URL)"),
+) -> None:
+    """Block an account and sign it out everywhere. Its past decisions stay in the log."""
+    from invoiceguard.auth import NotAllowed, disable_user
+    from invoiceguard.db.audit import write_atomically
+    from invoiceguard.db.migrate import upgrade_to_head
+    from invoiceguard.db.session import make_engine, make_session_factory
+
+    factory = make_session_factory(make_engine(upgrade_to_head(db_url)))
+    try:
+        write_atomically(factory, lambda s: disable_user(s, name))
+    except NotAllowed as err:
+        typer.secho(f"Not changed: {err}.", fg="red", err=True)
+        raise typer.Exit(code=2) from err
+    typer.echo(f"{name} can no longer sign in.")
+
+
+@app.command("demo")
+def demo_command(
+    host: str = typer.Option("127.0.0.1", help="Address to listen on"),
+    port: int = typer.Option(8000, help="Port to listen on"),
+    data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder (made if missing)"),
+    cache: Path = typer.Option(CACHE_DIR, help="Saved model replies (replayed, never fetched)"),
+) -> None:
+    """Serve the public demo: made-up data and people, a private copy per visitor.
+
+    Nothing is written to your own database, no API is called and nothing is paid.
+    """
+    import tempfile
+
+    import uvicorn
+
+    from invoiceguard.api import create_app
+    from invoiceguard.config import load_rate_table, load_settings
+    from invoiceguard.data_gen.generate import generate_dataset
+    from invoiceguard.demo_seed import build_seed
+    from invoiceguard.demo_site import DemoSite
+    from invoiceguard.evaluation.model_arms import ARM_STRONG, model_arms
+
+    cfg = load_settings()
+    if not (data / "manifest.json").exists():
+        generate_dataset(cfg.data_gen, load_rate_table(), data)
+    arm = model_arms(_resolver(cfg, data, cache, False, None, None))[ARM_STRONG]
+    with tempfile.TemporaryDirectory(prefix="pakkapay-", ignore_cleanup_errors=True) as folder:
+        typer.echo("Preparing the demo...")
+        records, seed = build_seed(Path(folder), data, cfg, ARM_STRONG, arm)
+        site = DemoSite(seed, Path(folder) / "copies")
+        typer.echo(f"PakkaPay demo: http://{host}:{port}")
+        uvicorn.run(
+            create_app(webhook_secret="", data_dir=records, demo=site),
+            host=host,
+            port=port,
+            log_level="warning",
+        )
+
+
 @app.command("demo-failure")
 def demo_failure(
     data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder"),

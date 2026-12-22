@@ -51,6 +51,29 @@ approval route.
   HTML (tested). The page runs only its own scripts and can't be framed by another site.
 - It can't pay. Paying stays a separate command.
 
+## Signing in
+
+`uv run invoiceguard add-user --name "Your name"` makes an account (`--viewer` for one that can only look). The password is typed at a hidden prompt.
+
+- Everything about a batch needs a signed-in person; a test reads the route list and fails if a new route is open.
+- Passwords are salted scrypt hashes. A session cookie lasts 8 hours, scripts can't read it, and only its hash is stored.
+- Five wrong passwords lock that name for 15 minutes. A wrong name and a wrong password get the same answer.
+- Two accounts can't have the same name in other letters or spacing.
+- Requests sent from another website are refused.
+
+**The public demo** (`invoiceguard demo`) has no passwords: visitors pick a made-up person, and each gets a private copy of the database, so nobody sees another visitor's clicks or words.
+
+## Held GST, a month later
+
+`uv run invoiceguard follow-up --batch 1` checks the paid invoices whose GST is still held against next month's GSTR-2B, as a new batch (101, then 102).
+
+![Follow-up](img/follow-up.jpg)
+
+- It has no rules of its own: the same matcher, limits, approval, executor and audit log apply, and earlier payments count as already paid.
+- GST that is now safe waits for approval. The rest stays held, or goes to a person after its review date (B10).
+- An invoice already waiting for approval is not queued again, and if the first payment came back, the GST is refused.
+- **Made-up part:** a seeded coin decides which suppliers fix their filings (60%). It says nothing about real suppliers. A real run would load the next GSTR-2B.
+
 ## Large payments need two people (bound B11)
 
 Above ₹5 lakh (`second_approval_above` in `settings.yaml`), the first approval is
@@ -59,8 +82,7 @@ recorded and pays nothing. A different person must approve the same decision.
 - The same name is refused, whatever its case or spacing.
 - If the decision changes in between, the first approval is forgotten.
 - The executor checks it again right before paying, on its own.
-- **Limit:** there is no login, so one person could type two names. This becomes a
-  real control only with logins.
+- Both names come from signed-in accounts, never from the request.
 
 ## Records shown beside a decision
 
@@ -83,15 +105,15 @@ The API's own page is http://127.0.0.1:8000/docs.
 | `GET /batches/{batch}/payouts` | What happened to each approved payout |
 | `GET /batches/{batch}/invoices/{invoice_id}/history` | One invoice's audit events, oldest first |
 | `POST /webhooks/razorpayx` | RazorpayX's signed status updates ([payouts.md](payouts.md)) |
-| `POST /decisions/{id}/approve` | `approver`, `decision_hash`, `release_paise`. **The only way to approve.** |
-| `POST /decisions/{id}/reject` | `approver`, `decision_hash`, `reason` |
-| `POST /batches/{batch}/kill` | `set_by`, `reason`. Stops all approvals (and, in Phase 9, payouts) for the batch |
+| `POST /decisions/{id}/approve` | `decision_hash`, `release_paise`. **The only way to approve.** |
+| `POST /decisions/{id}/reject` | `decision_hash`, `reason` |
+| `POST /batches/{batch}/kill` | `reason`. Stops all approvals (and, in Phase 9, payouts) for the batch |
 | `GET /audit/verify` | Re-checks the whole audit chain |
 | `GET /health` | Liveness and the disclaimer |
 
 Errors: 404 for an unknown item, 409 for a request that is valid but not
 allowed now (stale, already decided, no payout, kill switch), 422 for a bad
-body (no name, a malformed hash, a zero amount).
+body (a name in it, a malformed hash, a zero amount).
 
 ## An approval covers exactly what was shown
 
@@ -137,12 +159,9 @@ Then the approval route approves one item, and exactly one instruction exists.
 
 ## Limits
 
-- **No login.** One reviewer on localhost, as in v1. The approver's name is
-  what they type: recorded, not checked. A real deployment needs sign-in and,
-  like Razorpay's own payout approvals, a second factor (OTP).
-- The screen was checked by hand in a browser. The automatic tests cover the routes,
-  the headers and the script's source, not clicks.
-- One approver per payout. There is no two-person rule.
+- **One factor.** A password, no one-time code. Wrong-password counts are kept in memory, so a restart clears them.
+- **Accounts are made on the server** (`add-user`), so whoever runs the server can make two for themselves.
+- **The demo keeps the newest 100 visitor copies.** Someone opening many could push others out; they would only have to start again.
 - ESCALATE items are shown but can't be resolved here; a person handles them
   outside the system and the batch is re-run.
 - Approving doesn't re-run the bounds: they were applied when the batch was

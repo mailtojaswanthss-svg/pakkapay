@@ -1,12 +1,15 @@
 // The app shell: loads a batch, switches pages, and holds the controls every page shares.
-import { $, api, ask, el } from "./lib.js";
+import { $, api, ask, batchName, el } from "./lib.js";
 import { activity } from "./activity.js";
+import { closeDoor, openDoor } from "./door.js";
 import { overview, periodText } from "./overview.js";
 import { payments, step } from "./payments.js";
 import { suppliers } from "./suppliers.js";
 
 const PAGES = { overview, payments, suppliers, activity };
 const state = {
+  me: null, // { name, role } of the signed-in person
+  get canDecide() { return this.me?.role === "approver"; },
   batch: null,
   queue: null,
   payouts: new Map(),
@@ -33,12 +36,13 @@ async function load() {
   state.suppliers = new Map((context?.suppliers ?? []).map((s) => [s.vendor_id, s]));
   const kill = queue.kill_switch;
   $("buyer").textContent = context?.buyer ?? "PakkaPay";
-  $("period").textContent = context ? periodText(context) : `Batch ${b}`;
+  $("period").textContent = context ? periodText(context) : `Batch ${batchName(b)}`;
   $("nav-waiting").textContent = queue.pending || "";
   $("stopped").hidden = !kill && chain.ok;
   $("stopped").textContent = !chain.ok ? "The audit log has been changed. Do not approve anything until you know why."
     : kill ? `${kill.set_by} stopped this batch: ${kill.reason}. Nothing more can be approved or paid.` : "";
   $("stop").disabled = Boolean(kill);
+  $("stop").hidden = !state.canDecide;
 }
 
 function render() {
@@ -57,6 +61,7 @@ function render() {
 
 async function start() {
   try {
+    if (!state.me) enterAs(await api("/auth/me"));
     const batches = await api("/batches");
     if (!batches.length) {
       $("main").replaceChildren(el("section", { className: "sheet" }, el("h1", { textContent: "No batch to review yet" }),
@@ -64,31 +69,46 @@ async function start() {
       return;
     }
     if (!batches.includes(state.batch)) state.batch = batches[0];
-    $("batch").replaceChildren(...batches.map((b) => el("option", { value: b, textContent: b, selected: b === state.batch })));
+    $("batch").replaceChildren(...batches.map((b) => el("option", { value: b, textContent: batchName(b), selected: b === state.batch })));
     await load();
     render();
   } catch (error) {
+    if (error.status === 401) return; // the sign-in page is open
     $("main").replaceChildren(el("p", { className: "message", textContent: error.message, attrs: { role: "alert" } }));
   }
 }
 
-$("approver").value = sessionStorage.getItem("approver") ?? "";
-$("approver").oninput = () => sessionStorage.setItem("approver", $("approver").value);
+function enterAs(person) {
+  state.me = person;
+  $("who").textContent = person.role === "approver" ? person.name : `${person.name}, view only`;
+  closeDoor();
+}
+
+addEventListener("signed-out", () => {
+  if (document.body.className === "signed-out" && !$("door").hidden) return;
+  state.me = state.queue = null;
+  $("stop").hidden = true; // shown again once a batch is loaded, so a click always works
+  $("main").replaceChildren();
+  if ($("ask").open) $("ask").close();
+  openDoor((person) => { enterAs(person); start(); });
+});
+$("leave").onclick = async () => {
+  try {
+    await api("/auth/sign-out", {});
+    await api("/auth/me"); // answers 401, which opens the sign-in page
+  } catch (error) {
+    if (error.status !== 401) $("main").prepend(el("p", { className: "message", textContent: error.message, attrs: { role: "alert" } }));
+  }
+};
 $("refresh").onclick = start;
 $("batch").onchange = () => { state.batch = Number($("batch").value); start(); };
 $("stop").onclick = async () => {
   if (!state.queue) return;
-  if (!$("approver").value.trim()) {
-    $("approver").focus();
-    $("toast").textContent = "Type your name first. It is recorded with the stop.";
-    $("toast").classList.add("on");
-    return;
-  }
   const batch = state.batch;
   const reason = await ask(`Stop batch ${batch}?`, "No more approvals or payments in this batch. This cannot be undone here.", "Stop payments");
   if (!reason) return;
   try {
-    await api(`/batches/${batch}/kill`, { set_by: $("approver").value, reason });
+    await api(`/batches/${batch}/kill`, { reason });
     await start();
   } catch (error) {
     $("stopped").hidden = false;

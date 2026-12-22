@@ -1,5 +1,5 @@
 // The first page: what is safe to pay, what is held and why, and what needs a person.
-import { PARTS, PAYOUT_PROBLEMS, STATUS, count, day, decidedBy, el, money, moneyBar, month, shortMoney, split, sum } from "./lib.js";
+import { isFollowUp, originOf, PARTS, PAYOUT_PROBLEMS, STATUS, count, day, decidedBy, el, money, moneyBar, month, shortMoney, split, sum } from "./lib.js";
 
 const HOLDS_SHOWN = 4;
 
@@ -23,7 +23,7 @@ export function overview(state) {
           el("i", { className: k }), el("span", { textContent: label }),
           el("b", { textContent: money(totals[k]) }), el("small", { textContent: count(counts[k], "invoice") }))))),
     ),
-    el("div", { className: "two" }, needsPerson(docs), whyHeld(held)),
+    el("div", { className: "two" }, docs.some((d) => d.action === "BLOCK" || d.action === "ESCALATE") && needsPerson(docs), whyHeld(held)),
     el("div", { className: "two" }, whoDecided(docs), deadlines(state, held)),
     progress(state),
   ];
@@ -34,14 +34,17 @@ function hero(state, held, waiting) {
   const button = waiting.length
     ? el("a", { className: "button primary", href: "#/payments?show=pending", textContent: `Review ${count(waiting.length, "payment")}` })
     : el("a", { className: "button primary", href: "#/activity", textContent: "See what was decided" });
+  const story = isFollowUp(state.batch)
+    ? `A month after batch ${originOf(state.batch)}, its held GST was checked against the newer GSTR-2B. ${count(held.length, "invoice")} still can't be claimed safely.`
+    : `${count(held.length, "supplier invoice")} would put your input tax credit at risk if paid in full. The goods value can go out now. Only the GST waits.`;
   return el("section", { className: "hero" },
     el("div", {},
-      el("h1", { textContent: held.length ? "GST held until the credit is safe" : "No GST needs holding" }),
+      el("h1", { textContent: !held.length ? "No GST needs holding" : isFollowUp(state.batch) ? "GST still held" : "GST held until the credit is safe" }),
       el("p", { className: "figure", textContent: money(sum(held, (d) => d.hold_paise)) }),
-      el("p", { textContent: `${count(held.length, "supplier invoice")} would put your input tax credit at risk if paid in full. The goods value can go out now. Only the GST waits.` }),
+      el("p", { textContent: story }),
     ),
     el("div", { className: "ready" },
-      el("p", { textContent: waiting.length ? "Waiting for your approval" : "Nothing is waiting for approval" }),
+      el("p", { textContent: waiting.length ? (isFollowUp(state.batch) ? "Now safe, waiting for approval" : "Waiting for your approval") : "Nothing is waiting for approval" }),
       el("p", { className: "second", textContent: money(ready) }),
       button,
     ),

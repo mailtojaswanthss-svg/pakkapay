@@ -8,8 +8,17 @@
   <link rel="stylesheet" href="style.css">
   <script src="app.js" type="module"></script>
 </head>
-<body>
+<body class="signed-out">
   <a class="skip" href="#main">Skip to content</a>
+  <div id="door" class="door" hidden>
+    <div class="pitch">
+      <p class="brand"><img src="icon.svg" alt="" width="32" height="32"><span>PakkaPay</span></p>
+      <h1>Pay suppliers. Hold only the GST you could lose.</h1>
+      <p>If a supplier never reports your invoice, you lose the GST credit. PakkaPay checks each invoice against GSTR-2B first, and a person approves every payment.</p>
+      <p class="demo">Student demo on made-up data. Not tax advice, and not linked to Razorpay.</p>
+    </div>
+    <div id="entry" class="entry"></div>
+  </div>
   <aside class="side">
     <a class="brand" href="#/overview"><img src="icon.svg" alt="" width="32" height="32"><span>PakkaPay</span></a>
     <nav id="nav" aria-label="Main">
@@ -24,9 +33,10 @@
     <header class="top">
       <div class="where"><strong id="buyer"></strong><span id="period"></span></div>
       <label>Batch <select id="batch"></select></label>
-      <label>Reviewing as <input id="approver" maxlength="80" autocomplete="name" placeholder="Your name"></label>
+      <span id="who" class="who-am-i"></span>
       <button id="refresh" type="button">Refresh</button>
-      <button id="stop" type="button" class="quiet-danger">Stop payments</button>
+      <button id="stop" type="button" class="quiet-danger" hidden>Stop payments</button>
+      <button id="leave" type="button">Sign out</button>
     </header>
     <p id="stopped" class="stopped" role="status" hidden></p>
     <main id="main" tabindex="-1"></main>

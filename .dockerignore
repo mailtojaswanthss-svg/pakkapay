@@ -1,0 +1,14 @@
+# Only what the demo needs goes in; everything else stays out, secrets first.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+!config
+!eval
+eval/*
+!eval/llm_cache
+**/__pycache__
+**/*.db
+**/.env*

@@ -628,7 +628,7 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 
 **Deviations from the plan:**
 - Rejections need the hash too (a person rejects what they saw) and are still allowed after the kill switch, because they move no money.
-- No login and one approver per payout, as in v1. Sign-in and an OTP step are named in the limits, not built.
+- No login and one approver per payout, as in v1. Sign-in was built later (Phase 14); an OTP step was not.
 
 ### Phase 9: payouts (done, 19 Dec 2026)
 **Built:**
@@ -706,6 +706,20 @@ The Owner found the first screen unimpressive and asked for a comparison with Ra
 **Name:** PakkaPay, on the app and README. The package and commands stay `invoiceguard`: the batch-2 run is using them, and renaming code before the final run adds risk for no gain. A web search found no payments company with this name; that is not a trademark check.
 
 **Checked in a browser** on batch 1, arm 5, in a throwaway database: all 200 payments open without an error; one-person and two-person approval, reject, search and filters; no sideways scrolling at 390 px. This found and fixed a crash on the invoice where the AI was unsure. Still no automated browser test.
+
+### Phase 14: from demo to product (done, 22 Dec 2026)
+The Owner asked to close the gaps behind a self-review of 7.5/10 (student project) and 4/10 (usable product). Not in the first plan.
+
+**Built:**
+- `auth.py`: accounts, roles and sessions. The approver's name now comes from the session, so B11 is a real control. Migration 0006.
+- `followup.py`: held GST is checked again a month later, as a new batch (101) through the unchanged pipeline. The frozen batches 1 to 3 are not touched, and no evaluation code changed.
+- `invoiceguard demo`, a Dockerfile, and a private database copy per visitor.
+- `tests/test_browser.py`: a real browser clicks through approving, two people, a viewer, the follow-up and stopping. Closes the Phase 12 gap.
+- [docs/architecture.md](docs/architecture.md) and [docs/video_script.md](docs/video_script.md) (Phase 13).
+
+**Found while building:** counting our own earlier payouts both as prior payouts and as executor records would have refused every follow-up payment. They are now matched by key and counted once, and a returned first payment stops the GST. The browser tests then caught a stop button that did nothing while a batch was loading, and a page check caught a stray "false" on ordinary payments. Both are fixed and tested.
+
+**Not built, on purpose:** PDF reading, real GSTR-2B access, a second sign-in factor. **Not possible here:** RazorpayX live (needs the Owner's test keys).
 
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.

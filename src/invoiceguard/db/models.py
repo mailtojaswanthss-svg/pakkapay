@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import (
     DDL,
     JSON,
+    Boolean,
     Date,
     DateTime,
     Dialect,
@@ -231,6 +232,27 @@ class ApprovedInstruction(Base):
     decision_hash: Mapped[str] = mapped_column(String(64))
     approver: Mapped[str]
     approved_at: Mapped[str]  # ISO 8601 UTC
+
+
+class User(Base):
+    """A person who can sign in (auth.py). Never deleted: the audit log names them."""
+
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str]
+    name_key: Mapped[str] = mapped_column(String, unique=True)  # ignores case and spacing
+    role: Mapped[str]  # approver | viewer
+    password_hash: Mapped[str | None]
+    disabled: Mapped[bool] = mapped_column(Boolean)
+
+
+class SignIn(Base):
+    """One signed-in browser. Holds the token's hash, never the token."""
+
+    __tablename__ = "sign_ins"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    expires_at: Mapped[str]  # ISO 8601 UTC
 
 
 class KillSwitch(Base):

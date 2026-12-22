@@ -1,7 +1,7 @@
 // The review page: a list, and one payment with everything needed to judge it.
 // It holds no rules. An approval quotes the hash and amount shown, and the server
 // refuses it if the decision changed since.
-import { $, PARTS, PAYOUT, PAYOUT_PROBLEMS, STATUS, api, ask, checkText, count, day, decidedBy, describe, downloadCsv, el, moment, money, moneyBar, split, statusText, sum, toast } from "./lib.js";
+import { batchName, isFollowUp, originOf, $, PARTS, PAYOUT, PAYOUT_PROBLEMS, STATUS, api, ask, checkText, count, day, decidedBy, describe, downloadCsv, el, moment, money, moneyBar, split, statusText, sum, toast } from "./lib.js";
 
 const VIEWS = {
   pending: ["Waiting", (i) => i.state === "pending"],
@@ -157,6 +157,7 @@ function renderVoucher(message = "") {
       el("p", { className: "note", textContent: `Invoice ${d.invoice_number}, dated ${day(d.invoice_date)}` })),
     el("p", { className: "verdict", textContent: headline(d) }),
     el("p", { className: "because" }, el("strong", { textContent: `${statusText(d)}. ` }), NEXT_STEP[d.status] ?? "The number, date and amounts agree and the supplier has filed."),
+    isFollowUp(d.batch) && el("p", { className: "note", textContent: `Follow-up: this GST was held in batch ${originOf(d.batch)}. ${d.release_paise ? "The credit is now safe, so the held GST can be paid." : "Nothing new can be paid yet."}` }) || "",
     moneyBar(amounts),
     el("ul", { className: "key plain" }, PARTS.filter(([k]) => amounts[k]).map(([k, label]) =>
       el("li", {}, el("i", { className: k }), el("span", { textContent: label }), el("b", { textContent: money(amounts[k]) })))),
@@ -173,7 +174,7 @@ function renderVoucher(message = "") {
         ["Review the hold by", d.hold_review_by ? day(d.hold_review_by) : "No GST held"],
         ["Decided by", d.note || "No note"],
         ["Limits that changed it", d.bounds.length ? d.bounds.join(", ") : "None"],
-        ["Reference", `${d.invoice_id}, batch ${d.batch}, method ${d.arm}`],
+        ["Reference", `${d.invoice_id}, batch ${batchName(d.batch)}, method ${d.arm}`],
         ["Fingerprint", item.decision_hash],
       ])),
   );
@@ -186,24 +187,27 @@ function decide(item, message) {
   const box = el("div", { className: "decide" });
   if (message) box.append(el("p", { className: "message", textContent: message, attrs: { role: "alert" } }));
   if (item.state === "pending") {
+    if (!state.canDecide) {
+      box.append(el("p", { className: "people", textContent: "Waiting for someone who can approve. You can only look." }));
+      return box;
+    }
     if (item.needs_second) box.append(el("p", { className: "people", textContent: item.first_approver
       ? `${item.first_approver} approved this. It needs one more person.` : "This is a large payment, so two different people must approve it." }));
     const approve = el("button", { type: "button", className: "primary", textContent: `Approve ${money(d.release_paise)}` });
     const reject = el("button", { type: "button", textContent: "Reject" });
     approve.disabled = Boolean(state.queue.kill_switch);
     approve.onclick = () => act(item, [approve, reject], item.needs_second && !item.first_approver ? "First approval recorded" : "Approved", () =>
-      api(`/decisions/${item.id}/approve`, { approver: $("approver").value, decision_hash: item.decision_hash, release_paise: d.release_paise }));
+      api(`/decisions/${item.id}/approve`, { decision_hash: item.decision_hash, release_paise: d.release_paise }));
     reject.onclick = async () => {
-      if (!named(item)) return;
       const reason = await ask("Reject this payment?", "Nothing will be paid for this invoice in this batch.", "Reject");
       if (reason) act(item, [approve, reject], "Rejected", () =>
-        api(`/decisions/${item.id}/reject`, { approver: $("approver").value, decision_hash: item.decision_hash, reason }));
+        api(`/decisions/${item.id}/reject`, { decision_hash: item.decision_hash, reason }));
     };
     box.append(el("div", { className: "buttons" }, approve, reject, item.first_approver && nextButton(item)));
     return box;
   }
   if (item.state === "no_payout") {
-    box.append(el("p", { className: "note", textContent: "There is nothing to approve. Fix the cause, then run the batch again." }));
+    box.append(el("p", { className: "note", textContent: d.hold_paise ? "The GST stays held. The next follow-up checks it again." : "There is nothing to approve. Fix the cause, then run the batch again." }));
     return box;
   }
   const payout = state.payouts.get(d.invoice_id);
@@ -225,15 +229,7 @@ function nextButton(item) {
   } });
 }
 
-function named(item) {
-  if ($("approver").value.trim()) return true;
-  if (view.id === item.id) renderVoucher("Type your name in “Reviewing as” first. It is recorded with your decision.");
-  $("approver").focus();
-  return false;
-}
-
 async function act(item, buttons, word, send) {
-  if (!named(item)) return;
   for (const b of buttons) b.disabled = true;
   let problem = "";
   try {

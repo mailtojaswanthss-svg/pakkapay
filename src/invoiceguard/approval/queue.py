@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from invoiceguard.auth import name_key
 from invoiceguard.db.events import EventType, record
 from invoiceguard.db.models import ApprovedInstruction, KillSwitch, QueueItem
 from invoiceguard.domain import PurchaseInvoice
@@ -47,8 +48,8 @@ def _now() -> str:
 
 
 def same_person(a: str, b: str) -> bool:
-    """Names are typed, not proven (no login), so ignore case and spacing at least."""
-    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+    """Account names are unique in this same sense (auth.py), so same name, same person."""
+    return name_key(a) == name_key(b)
 
 
 def review_document(batch: int, arm: str, d: Decision, inv: PurchaseInvoice) -> dict[str, Any]:

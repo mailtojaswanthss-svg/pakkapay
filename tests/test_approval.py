@@ -18,7 +18,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from invoiceguard.api import create_app
+from invoiceguard import auth
+from invoiceguard.api import SESSION_COOKIE, create_app
 from invoiceguard.approval import queue
 from invoiceguard.config import PROJECT_ROOT, load_rate_table, load_settings
 from invoiceguard.data_gen.files import load_batch
@@ -30,6 +31,7 @@ from invoiceguard.pipeline import BatchRecord, run_batch
 
 CFG = load_settings()
 WEBHOOK_SECRET = "whsec-for-tests-only"
+PEOPLE = ("Owner", "Asha", "Vikram")
 
 
 @pytest.fixture(scope="module")
@@ -48,7 +50,19 @@ def client(dataset: Path, tmp_path: Path) -> Iterator[TestClient]:
         c.app.state.done = run_batch(  # type: ignore[attr-defined]
             factory(c), load_batch(dataset, 1), CFG, ARM_RULES_ONLY, rules_only
         )
+        c.app.state.tokens = write_atomically(factory(c), sign_everyone_in)  # type: ignore[attr-defined]
+        be(c, "Owner")
         yield c
+
+
+def sign_everyone_in(s: Session) -> dict[str, str]:
+    approver = auth.Role.APPROVER
+    return {n: auth.start_session(s, auth.add_user(s, n, approver, None)) for n in PEOPLE}
+
+
+def be(c: TestClient, name: str) -> None:
+    """From now on this client is `name`'s browser."""
+    c.cookies.set(SESSION_COOKIE, c.app.state.tokens[name])  # type: ignore[attr-defined]
 
 
 def factory(c: TestClient) -> sessionmaker[Session]:
@@ -77,8 +91,8 @@ def items(c: TestClient, state: str | None = None) -> list[dict[str, Any]]:
 
 
 def approve(c: TestClient, item: dict[str, Any], **over: object) -> Any:
+    be(c, str(over.pop("approver", "Owner")))
     body = {
-        "approver": "Owner",
         "decision_hash": item["decision_hash"],
         "release_paise": item["document"]["release_paise"],
     } | over
@@ -86,7 +100,8 @@ def approve(c: TestClient, item: dict[str, Any], **over: object) -> Any:
 
 
 def reject(c: TestClient, item: dict[str, Any], **over: object) -> Any:
-    body = {"approver": "Owner", "decision_hash": item["decision_hash"], "reason": "no"} | over
+    be(c, str(over.pop("approver", "Owner")))
+    body = {"decision_hash": item["decision_hash"], "reason": "no"} | over
     return c.post(f"/decisions/{item['id']}/reject", json=body)
 
 
@@ -136,7 +151,7 @@ def test_an_approval_covers_exactly_what_was_shown(client: TestClient) -> None:
     [
         ({"decision_hash": "0" * 64}, 409),  # not the decision that was shown
         ({"release_paise": 1}, 409),  # not the amount that was shown
-        ({"approver": "   "}, 422),  # a person must be named
+        ({"set_by": "Asha"}, 422),  # a name in the request is refused, not ignored
         ({"decision_hash": "short"}, 422),
         ({"release_paise": 0}, 422),
     ],
@@ -213,9 +228,10 @@ def test_a_rejection_is_recorded_with_its_reason(client: TestClient) -> None:
 
 def test_the_kill_switch_stops_every_approval_in_its_batch(client: TestClient) -> None:
     pending = items(client, "pending")
-    r = client.post("/batches/1/kill", json={"set_by": "Owner", "reason": "bank file wrong"})
+    r = client.post("/batches/1/kill", json={"reason": "bank file wrong"})
     assert r.status_code == 200
-    again = client.post("/batches/1/kill", json={"set_by": "Someone", "reason": "again"})
+    be(client, "Asha")
+    again = client.post("/batches/1/kill", json={"reason": "again"})
     assert again.json() == r.json()  # setting it twice changes nothing
     assert len(events(client, "kill_switch")) == 1
     assert events(client, "kill_switch")[0].actor == "human"
@@ -246,6 +262,11 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     first, second = items(client, "pending")[:2]
     called = {
         ("GET", "/health"),
+        ("GET", "/auth/people"),
+        ("GET", "/auth/me"),
+        ("POST", "/auth/sign-in"),
+        ("POST", "/auth/demo"),
+        ("POST", "/auth/sign-out"),
         ("GET", "/batches"),
         ("GET", "/batches/{batch}/queue"),
         ("GET", "/batches/{batch}/context"),
@@ -271,15 +292,23 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     ):
         assert client.get(path).status_code == 200
     assert reject(client, second).status_code == 200
-    assert client.post("/batches/2/kill", json={"set_by": "O", "reason": "r"}).status_code == 200
+    assert client.post("/batches/2/kill", json={"reason": "r"}).status_code == 200
     assert client.get("/audit/verify").status_code == 200
+    assert client.get("/auth/people").json() == {"demo_people": []}
+    assert client.get("/auth/me").json() == {"name": "Owner", "role": "approver"}
+    assert client.post("/auth/demo", json={"name": "Asha Rao"}).status_code == 404
+    wrong = {"name": "Owner", "password": "not a real one"}
+    assert client.post("/auth/sign-in", json=wrong).status_code == 401
+    assert client.post("/auth/sign-out").status_code == 200
+    client.cookies.clear()
+    be(client, "Asha")
     assert signed_webhook(client, first["document"]["invoice_id"]).status_code == 200
     spec = client.get("/openapi.json").json()["paths"]
     routes = {(method.upper(), path) for path, ops in spec.items() for method in ops}
     assert routes - called == {("POST", "/decisions/{item_id}/approve")}, "new route: add it"
     assert instructions(client) == 0
 
-    assert approve(client, first).status_code == 200
+    assert approve(client, first, approver="Asha").status_code == 200
     assert instructions(client) == 1
 
 
@@ -321,6 +350,8 @@ def test_b8_only_one_place_in_the_code_approves() -> None:
 def test_the_app_migrates_a_new_database(tmp_path: Path) -> None:
     url = f"sqlite:///{(tmp_path / 'fresh.db').as_posix()}"
     with TestClient(create_app(url)) as c:
+        c.app.state.tokens = write_atomically(factory(c), sign_everyone_in)  # type: ignore[attr-defined]
+        be(c, "Owner")
         assert c.get("/batches/1/queue").json() == {
             "batch": 1,
             "kill_switch": None,
@@ -481,13 +512,12 @@ def large(c: TestClient) -> dict[str, Any]:
 
 def test_b11_one_person_cannot_approve_a_large_payment(client: TestClient) -> None:
     item = large(client)
-    first = approve(client, item, approver="Asha Rao").json()
+    first = approve(client, item, approver="Asha").json()
     assert first["instruction"] is None
-    assert (first["item"]["state"], first["item"]["first_approver"]) == ("pending", "Asha Rao")
+    assert (first["item"]["state"], first["item"]["first_approver"]) == ("pending", "Asha")
     assert instructions(client) == 0 and len(events(client, "first_approved")) == 1
-    for same in ("Asha Rao", "asha rao", "  ASHA   RAO "):
-        r = approve(client, item, approver=same)
-        assert r.status_code == 409 and "another person" in r.json()["detail"]
+    r = approve(client, item, approver="Asha")
+    assert r.status_code == 409 and "another person" in r.json()["detail"]
     assert instructions(client) == 0
 
 
@@ -528,7 +558,7 @@ def test_b11_the_second_person_can_still_say_no_and_the_stop_still_works(
 ) -> None:
     item = large(client)
     approve(client, item, approver="Asha")
-    client.post("/batches/1/kill", json={"set_by": "O", "reason": "r"})
+    client.post("/batches/1/kill", json={"reason": "r"})
     assert approve(client, item, approver="Vikram").status_code == 409
     assert reject(client, item, approver="Vikram").status_code == 200
     assert instructions(client) == 0
