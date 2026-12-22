@@ -1,0 +1,19 @@
+{
+ "api_calls": 1,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "tool_use",
+ "text": "",
+ "tool_requests": [
+  {
+   "arguments": {
+    "invoice_id": "b2-i0129"
+   },
+   "id": "fc_187c2f42-1b56-42f6-b12b-48b9ffb7d785",
+   "name": "get_candidate_rows"
+  }
+ ],
+ "usage": {
+  "input_tokens": 775,
+  "output_tokens": 94
+ }
+}

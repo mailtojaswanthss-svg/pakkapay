@@ -21,13 +21,13 @@ Two providers sit behind one interface (`agent/backend.py`): `groq` (default; fr
 
 | Limit | Groq | Claude | Why |
 |---|---|---|---|
-| Requests per run | 900 | 1,000 | Groq's free tier allows 1,000 a day; we stop below it |
+| Requests per run | 90 | 1,000 | Groq refused our 101st request in a day on 22 Dec 2026 ("Limit 100"); we stop below that |
 | Tokens per run | 180,000 | 3,000,000 | Groq's free tier allows 200,000 a day |
 | Spend per run | $0.00 | $1.00 | Groq is free; any priced call would be refused |
 | Requests a minute | 25 | 50 | Groq allows 30; we wait instead of getting a 429 |
 | Tokens a minute | 7,000 | not paced | Groq allows 8,000 |
 
-Groq's free limits (30 requests and 8,000 tokens a minute, 1,000 requests and 200,000 tokens a day for both gpt-oss models) are from console.groq.com/docs/rate-limits, checked 12 Dec 2026. Check them again before relying on them.
+Groq's free limits (30 requests and 8,000 tokens a minute, 1,000 requests and 200,000 tokens a day for both gpt-oss models) are from console.groq.com/docs/rate-limits, checked 12 Dec 2026. **On 22 Dec 2026 the API enforced 100 requests a day on our account, not 1,000.** Check them again before relying on them.
 
 **Restrictions:**
 - **Only listed models.** Each provider has `allowed_models`; any other model is refused before the run starts, and every allowed model must have a price.

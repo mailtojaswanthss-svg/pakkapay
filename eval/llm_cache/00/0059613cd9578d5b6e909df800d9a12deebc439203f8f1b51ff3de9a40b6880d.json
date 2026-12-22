@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b2-i0147\",\"proposed_status\":\"SPLIT_MATCH\",\"matched_row_ids\":[\"b2-r0066\",\"b2-r0067\"],\"evidence\":[{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b9111,042.46\",\"row_id\":\"b2-r0066\",\"row_value\":\"\u20b968,796.00\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b9111,042.46\",\"row_id\":\"b2-r0067\",\"row_value\":\"\u20b942,246.46\"},{\"field\":\"IGST\",\"invoice_value\":\"\u20b919,987.64\",\"row_id\":\"b2-r0066\",\"row_value\":\"\u20b912,383.28\"},{\"field\":\"IGST\",\"invoice_value\":\"\u20b919,987.64\",\"row_id\":\"b2-r0067\",\"row_value\":\"\u20b97,604.36\"}],\"reason_code\":\"PARTS_ADD_UP\",\"confidence\":0.9}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 1470,
+  "output_tokens": 710
+ }
+}

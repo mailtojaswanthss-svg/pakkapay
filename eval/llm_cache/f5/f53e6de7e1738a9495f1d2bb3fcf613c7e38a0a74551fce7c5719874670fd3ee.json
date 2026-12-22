@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b2-i0183\",\"proposed_status\":\"MATCHED\",\"matched_row_ids\":[\"b2-r0140\"],\"evidence\":[{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"PSP00189\",\"row_id\":\"b2-r0140\",\"row_value\":\"PSP00199\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-05-26\",\"row_id\":\"b2-r0140\",\"row_value\":\"2026-05-28\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b949,076.86\",\"row_id\":\"b2-r0140\",\"row_value\":\"\u20b949,076.86\"},{\"field\":\"CGST\",\"invoice_value\":\"\u20b94,416.92\",\"row_id\":\"b2-r0140\",\"row_value\":\"\u20b94,416.92\"},{\"field\":\"SGST\",\"invoice_value\":\"\u20b94,416.92\",\"row_id\":\"b2-r0140\",\"row_value\":\"\u20b94,416.92\"},{\"field\":\"IGST\",\"invoice_value\":\"\u20b90.00\",\"row_id\":\"b2-r0140\",\"row_value\":\"\u20b90.00\"},{\"field\":\"TOTAL\",\"invoice_value\":\"\u20b957,910.70\",\"row_id\":\"b2-r0140\",\"row_value\":\"\u20b957,910.70\"},{\"field\":\"SUPPLIER_GSTIN\",\"invoice_value\":\"33MGICP9585U1ZH\",\"row_id\":\"b2-r0140\",\"row_value\":\"33MGICP9585U1ZH\"}],\"reason_code\":\"NUMBER_TYPO\",\"confidence\":0.8}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 1716,
+  "output_tokens": 812
+ }
+}

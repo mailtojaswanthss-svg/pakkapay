@@ -1,0 +1,20 @@
+{
+ "api_calls": 1,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "tool_use",
+ "text": "",
+ "tool_requests": [
+  {
+   "arguments": {
+    "gstin": "33RUFFA6277S1Z8",
+    "period": "2026-05"
+   },
+   "id": "fc_081f10d1-08d7-4450-aa66-c57832843a3b",
+   "name": "get_filing_status"
+  }
+ ],
+ "usage": {
+  "input_tokens": 909,
+  "output_tokens": 230
+ }
+}

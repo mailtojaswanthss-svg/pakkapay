@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b2-i0185\",\"proposed_status\":\"MATCHED\",\"matched_row_ids\":[\"b2-r0025\"],\"evidence\":[{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"SEP/26-27/46\",\"row_id\":\"b2-r0025\",\"row_value\":\"SEP/26-27/246\"}],\"reason_code\":\"NUMBER_TYPO\",\"confidence\":0.9}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 2220,
+  "output_tokens": 1005
+ }
+}

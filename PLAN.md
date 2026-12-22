@@ -683,6 +683,8 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 
 **Arm 5** (registered in Part 6) sent 5 invoices to the model: 2 right, 3 to a person, no new API calls. It was designed on this batch, so 197 is not evidence that it works. Arms 3 and 4 score exactly the same as before the code was reworked to add it. `invoiceguard run` still defaults to arm 4 until batch 2 settles the choice.
 
+**Batch 2, live, 22 Dec 2026:** stopped by Groq's daily limit with 17 of its 18 model invoices answered. The API allows this account 100 requests a day, not the 1,000 in Groq's docs, so the per-run limit is now 90. The replies are saved. No batch-2 score has been read yet.
+
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.
 
