@@ -70,7 +70,12 @@ def test_every_event_type_has_a_schema_and_a_known_actor() -> None:
     assert {actor for actor, _ in SCHEMAS.values()} <= audit.ACTORS
     # Only a person approves, rejects or stops payouts; only the model proposes.
     humans = {e for e, (actor, _) in SCHEMAS.items() if actor == "human"}
-    assert humans == {EventType.APPROVED, EventType.REJECTED, EventType.KILL_SWITCH}
+    assert humans == {
+        EventType.FIRST_APPROVED,
+        EventType.APPROVED,
+        EventType.REJECTED,
+        EventType.KILL_SWITCH,
+    }
     assert SCHEMAS[EventType.RESOLVER_PROPOSED][0] == "agent"
 
 

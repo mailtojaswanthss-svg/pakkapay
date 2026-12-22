@@ -212,6 +212,8 @@ class QueueItem(Base):
     state: Mapped[str]  # pending | approved | rejected | no_payout
     document: Mapped[dict[str, Any]]
     decision_hash: Mapped[str] = mapped_column(String(64))
+    first_approver: Mapped[str | None]  # large payments only: one of two people (bound B11)
+    first_approved_at: Mapped[str | None]  # ISO 8601 UTC
     decided_by: Mapped[str | None]
     decided_at: Mapped[str | None]  # ISO 8601 UTC
 

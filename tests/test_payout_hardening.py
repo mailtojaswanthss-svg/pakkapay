@@ -22,7 +22,7 @@ from test_payouts import (
 )
 
 from invoiceguard.data_gen.files import BatchData
-from invoiceguard.db.models import LedgerPayout, Payout
+from invoiceguard.db.models import LedgerPayout, Payout, QueueItem
 from invoiceguard.payouts.executor import execute_batch
 from invoiceguard.payouts.gateway import (
     GatewayMisconfigured,
@@ -157,3 +157,26 @@ def test_a_second_executor_never_reopens_a_finished_payout(
     assert states(factory) == ["CONFIRMED"]
     assert len(actions(factory, "payout_sent")) == 1
     no_double_payment(factory)
+
+
+@pytest.mark.parametrize("first", [None, "Second", " second "])
+def test_b11_the_executor_refuses_a_large_payment_one_person_approved(
+    factory: Factory,  # noqa: F811
+    data: BatchData,  # noqa: F811
+    first: str | None,
+) -> None:
+    """Even if the approval step let one through: the last check stands on its own."""
+    limit = RULES.second_approval_above
+    approve(factory, above=limit)
+    with factory() as s:
+        big = list(s.scalars(select(QueueItem).where(QueueItem.release_paise > limit)))
+        assert len(big) > 1
+        broken = big[0].invoice_id
+        big[0].first_approver = first
+        s.commit()
+    run = execute_batch(factory, SimulatedLedger(factory), data, RULES)
+    assert run.states["REFUSED"] == 1
+    with factory() as s:
+        refused = s.scalars(select(Payout).filter_by(state="REFUSED")).one()
+        assert refused.invoice_id == broken and (refused.last_error or "").startswith("B11")
+        assert s.scalar(select(LedgerPayout).filter_by(invoice_id=broken)) is None

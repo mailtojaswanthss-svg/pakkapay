@@ -18,8 +18,8 @@ Two jobs, kept apart on purpose:
 | B9  | BLOCK releases and holds nothing                                 | `decide`, checked |
 | B10 | A hold whose review-by date has passed escalates                 | `apply_bounds`    |
 
-B6 to B8 (kill switch, idempotency, only a person approves) belong to the
-approval queue and the executor (Phases 8 and 9).
+B6 to B8 (kill switch, idempotency, only a person approves) and B11 (a large
+release needs two people) belong to the approval queue and the executor.
 """
 
 from collections import defaultdict
@@ -32,6 +32,7 @@ from invoiceguard.policy.actions import Decision
 from invoiceguard.settings import AppSettings
 
 B1, B2, B3, B4, B5, B9, B10 = "B1", "B2", "B3", "B4", "B5", "B9", "B10"
+B11 = "B11"
 RELEASES = frozenset({Action.RELEASE_FULL, Action.RELEASE_WITH_GST_HOLD})
 
 
@@ -41,6 +42,7 @@ class Rules:
     batch_cap: Paise
     hold_review_days: int
     min_confidence: float
+    second_approval_above: Paise
 
     @classmethod
     def from_settings(cls, cfg: AppSettings) -> "Rules":
@@ -49,6 +51,7 @@ class Rules:
             batch_cap=rupees(cfg.policy.per_batch_release_cap),
             hold_review_days=cfg.policy.hold_review_days,
             min_confidence=cfg.verifier.min_confidence,
+            second_approval_above=rupees(cfg.policy.second_approval_above),
         )
 
 

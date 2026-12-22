@@ -170,6 +170,7 @@ class PolicySettings(_Strict):
 
     per_vendor_release_cap: int = Field(ge=0)  # B3: most released to one vendor in a batch
     per_batch_release_cap: int = Field(ge=0)  # B4: most released in one batch
+    second_approval_above: int = Field(ge=0)  # B11: a larger release needs two people
     hold_review_days: int = Field(ge=1, le=180)  # B10: a hold is reviewed by invoice date + this
 
 

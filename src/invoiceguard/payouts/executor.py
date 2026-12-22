@@ -4,7 +4,7 @@ For every approved instruction of a batch, in order:
 
 1. **Re-check right before paying.** The batch's kill switch (B6), the review
    document still matching what the person approved, and every money bound
-   (B1-B4, B9, B10) re-derived from the invoices, prior payouts and what this
+   (B1-B4, B9-B11) re-derived from the invoices, prior payouts and what this
    executor already sent. A failed bound refuses that payout (REFUSED).
 2. **Write ahead.** The SUBMITTING state and a `payout_intent` event are
    committed *before* the gateway is called, so after a crash the executor
@@ -29,7 +29,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from invoiceguard.approval.queue import document_hash, kill_switch
+from invoiceguard.approval.queue import document_hash, kill_switch, same_person
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.db.audit import ChainCheck, verify_chain, write_atomically
 from invoiceguard.db.events import EventType, record
@@ -58,6 +58,7 @@ from invoiceguard.payouts.states import (
     set_state,
 )
 from invoiceguard.policy import Decision, Rules, paid_so_far, violations
+from invoiceguard.policy.bounds import B11
 
 # A look-up that fails, for any reason, says nothing about the payout itself.
 LOOK_UP_ERRORS = (GatewayUnavailable, GatewayMisconfigured, GatewayRejected)
@@ -134,6 +135,10 @@ def recheck(session: Session, p: Payout, data: BatchData, rules: Rules, as_of: d
         return [f"{p.invoice_id}: the decision is not the one a person approved"]
     if ins.amount_paise != p.amount_paise or item.release_paise != p.amount_paise:
         return [f"{p.invoice_id}: the amount is not the approved amount"]
+    if p.amount_paise > rules.second_approval_above and (
+        item.first_approver is None or same_person(item.first_approver, ins.approver)
+    ):
+        return [f"{B11} {p.invoice_id}: a payment this large needs two people's approval"]
 
     # The whole batch's approved decisions, so the caps (B3, B4) see every payout.
     approved = [

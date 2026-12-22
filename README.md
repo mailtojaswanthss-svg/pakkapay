@@ -1,8 +1,10 @@
-# InvoiceGuard
+# PakkaPay
 
 **A payables agent that won't release a vendor's GST money until the input tax credit is safe, and measures how often it's right.**
 
 AI proposes, code verifies, a human approves every payout.
+
+In India a *pakka bill* is a proper tax invoice, and *pakka* means certain. The code, commands and older documents still use the project's first name, `invoiceguard`.
 
 > **Demo, not tax advice.** Synthetic data and public information only. Not affiliated with Razorpay, GSTN or any government body. Part of the GST configuration is **not yet verified** against official sources ([checklist](docs/gst_verification_checklist.md)).
 
@@ -10,7 +12,7 @@ AI proposes, code verifies, a human approves every payout.
 
 A business pays its supplier ₹1,18,000: ₹1,00,000 for goods and ₹18,000 GST. It expects to claim that ₹18,000 back as input tax credit. If the supplier never reports the invoice or never pays the tax, the credit is lost, and the money has already gone. Finance teams check this by hand, matching their purchase register against GSTR-2B.
 
-InvoiceGuard does that check before the payout. It decides whether to pay in full, pay but hold the GST, block a duplicate, or ask a person.
+PakkaPay does that check before the payout. It decides whether to pay in full, pay but hold the GST, block a duplicate, or ask a person.
 
 ```mermaid
 flowchart LR
@@ -27,9 +29,11 @@ flowchart LR
 
 Every step is written to a hash-chained audit log.
 
-![The review screen: an invoice to pay ₹40,050.07 with ₹3,080.75 GST held, shown as a bar, with Approve and Reject buttons](docs/img/review-screen.jpg)
+![Overview: ₹2,65,002.97 of GST held on 31 invoices, and where ₹1.36 crore of invoices goes](docs/img/overview.jpg)
 
-*The review screen, on synthetic data. The bar shows where the invoice's money goes.*
+![One payment: pay ₹40,050.07, hold ₹3,080.75, with the books next to GSTR-2B](docs/img/payment.jpg)
+
+*Synthetic data. How it compares with RazorpayX, ClearTax, Ramp and BILL: [docs/comparison.md](docs/comparison.md).*
 
 ## Results so far
 
@@ -100,7 +104,7 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fi
 | `policy/bounds.py` | The hard bounds on money (B1–B5, B9, B10): `apply_bounds` escalates what would break one; `violations` re-checks independently. [docs/policy.md](docs/policy.md) |
 | `pipeline.py` | One batch end to end: match, decide, bound, write the whole audit trail in one transaction, verify the chain |
 | `approval/queue.py`, `api.py` | The approval queue: review documents with their hash, approve/reject (named person, exact amount), kill switch; FastAPI routes ([docs/approval.md](docs/approval.md)) |
-| `ui/` | The review screen: plain HTML, CSS and JavaScript over the API, no build step |
+| `ui/`, `review_data.py` | The web app (overview, payments, suppliers, activity): plain HTML, CSS and JavaScript over the API, no build step; and the read-only records it shows |
 | `payouts/` | The executor (write-ahead, re-checks, resume, confirm), `states.py` (what each gateway answer means), signed RazorpayX webhooks, the gateway interface, the simulated ledger and the RazorpayX test-mode gateway ([docs/payouts.md](docs/payouts.md)) |
 | `config.py`, `settings.py`, `doctor.py`, `cli.py` | Validated config, date-aware GST rate table, environment checks, command line |
 
@@ -117,6 +121,7 @@ Version 1 was a GST invoice checker with OCR and a risk model. It is kept at the
 - [docs/evaluation.md](docs/evaluation.md): the evaluation harness: arms, the rules-only baseline, metrics, development results and their limits
 - [docs/resolver.md](docs/resolver.md): the LLM resolver: read-only tools, the proposal schema, the reply cache, and cost before spending
 - [docs/verifier.md](docs/verifier.md): the verifier: every check, what testing found, and its measured results
+- [docs/comparison.md](docs/comparison.md): what RazorpayX, ClearTax, Ramp and BILL offer, and what is different here
 - [docs/approval.md](docs/approval.md): the approval queue: routes, why an approval covers only what was shown, the kill switch, the B8 tests, limits
 - [eval/failure_demo.md](eval/failure_demo.md): the handled-failure demo's results, written by `invoiceguard demo-failure`
 - [docs/payouts.md](docs/payouts.md): payouts: the gateway interface, the idempotency key, states, write-ahead, resume, what was measured, limits

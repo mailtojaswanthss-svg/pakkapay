@@ -24,7 +24,11 @@ from invoiceguard.policy import (
 
 S = InvoiceStatus
 RULES = Rules(
-    vendor_cap=rupees(25_000), batch_cap=rupees(40_000), hold_review_days=150, min_confidence=0.7
+    vendor_cap=rupees(25_000),
+    batch_cap=rupees(40_000),
+    hold_review_days=150,
+    min_confidence=0.7,
+    second_approval_above=rupees(500_000),
 )
 INV = invoice("I1", "INV-1")  # ₹10,000 + ₹1,800 GST
 TAX, TOTAL = INV.tax_paise, INV.total_paise

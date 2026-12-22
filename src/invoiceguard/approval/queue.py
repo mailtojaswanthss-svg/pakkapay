@@ -10,7 +10,8 @@ person actually looked at.
 Only `approve` creates an `ApprovedInstruction`, the thing Phase 9 pays out,
 and only the approval route calls it (bound B8, tested). After a batch's kill
 switch is set, nothing in it can be approved (bound B6; the executor checks
-it again before each payout).
+it again before each payout). A large release needs two different people
+(bound B11); the first approval pays nothing.
 
 Every function here runs inside the caller's transaction; the caller commits.
 """
@@ -43,6 +44,11 @@ class Refused(RuntimeError):
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def same_person(a: str, b: str) -> bool:
+    """Names are typed, not proven (no login), so ignore case and spacing at least."""
+    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
 
 
 def review_document(batch: int, arm: str, d: Decision, inv: PurchaseInvoice) -> dict[str, Any]:
@@ -106,7 +112,10 @@ def enqueue(
         item.release_paise = d.release_paise
         item.state = state
         item.document = doc
-        item.decision_hash = document_hash(doc)
+        new_hash = document_hash(doc)
+        if item.decision_hash != new_hash:  # a first approval covered the old decision only
+            item.first_approver = item.first_approved_at = None
+        item.decision_hash = new_hash
         pending += state == PENDING
     session.flush()
     return pending
@@ -146,9 +155,19 @@ def _open_item(session: Session, item_id: int, decision_hash: str) -> QueueItem:
 
 
 def approve(
-    session: Session, item_id: int, *, approver: str, decision_hash: str, release_paise: int
-) -> ApprovedInstruction:
-    """A person approves the exact decision and amount they were shown."""
+    session: Session,
+    item_id: int,
+    *,
+    approver: str,
+    decision_hash: str,
+    release_paise: int,
+    second_approval_above: int,
+) -> ApprovedInstruction | None:
+    """A person approves the exact decision and amount they were shown.
+
+    Above `second_approval_above` paise the first approval is only recorded and
+    None is returned: a different person must approve too (bound B11).
+    """
     item = _open_item(session, item_id, decision_hash)
     if kill_switch(session, item.batch) is not None:
         raise Refused(f"batch {item.batch} is stopped by its kill switch")
@@ -158,6 +177,25 @@ def approve(
             f"amount shown ({item.release_paise})"
         )
     now = _now()
+    if release_paise > second_approval_above:
+        if item.first_approver is None:
+            item.first_approver, item.first_approved_at = approver, now
+            record(
+                session,
+                EventType.FIRST_APPROVED,
+                batch=item.batch,
+                invoice_id=item.invoice_id,
+                approver=approver,
+                release_paise=item.release_paise,
+                decision_hash=item.decision_hash,
+                document=item.document,
+            )
+            session.flush()
+            return None
+        if same_person(item.first_approver, approver):
+            raise Refused(
+                f"{approver} already approved this; a payment this large needs another person"
+            )
     item.state, item.decided_by, item.decided_at = APPROVED, approver, now
     instruction = ApprovedInstruction(
         queue_item_id=item.id,

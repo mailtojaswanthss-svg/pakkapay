@@ -43,6 +43,7 @@ from invoiceguard.policy import Rules
 from invoiceguard.settings import AppSettings
 
 DEMO_APPROVER = "demo operator"
+DEMO_SECOND_APPROVER = "Demo second reviewer"  # large payments need two (B11)
 MAX_ATTEMPTS = 12  # runs per chaos seed before it counts as stuck
 FAULT_KINDS = ("down", "lost_reply", "crash_before_call", "crash_after_pay", "kill")
 LOOKUP_KINDS = frozenset({"down", "lost_reply"})
@@ -99,13 +100,15 @@ def prepare(db: Path, data: BatchData, cfg: AppSettings, approve: int | None) ->
         items = client.get(f"/batches/{data.info.batch}/queue").json()["items"]
         pending = [i for i in items if i["state"] == "pending"][:approve]
         for item in pending:
-            body = {
-                "approver": DEMO_APPROVER,
-                "decision_hash": item["decision_hash"],
-                "release_paise": item["document"]["release_paise"],
-            }
-            response = client.post(f"/decisions/{item['id']}/approve", json=body)
-            response.raise_for_status()
+            people = [DEMO_APPROVER] + [DEMO_SECOND_APPROVER] * item["needs_second"]
+            for person in people:
+                body = {
+                    "approver": person,
+                    "decision_hash": item["decision_hash"],
+                    "release_paise": item["document"]["release_paise"],
+                }
+                response = client.post(f"/decisions/{item['id']}/approve", json=body)
+                response.raise_for_status()
 
 
 def open_db(db: Path) -> sessionmaker[Session]:

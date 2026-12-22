@@ -29,6 +29,7 @@ class EventType(StrEnum):
     VERIFIED = "verified"
     DECIDED = "decided"
     BATCH_FINISHED = "batch_finished"
+    FIRST_APPROVED = "first_approved"
     APPROVED = "approved"
     REJECTED = "rejected"
     PAYOUT_INTENT = "payout_intent"
@@ -172,6 +173,7 @@ SCHEMAS: dict[EventType, tuple[str, type[_Payload]]] = {
     EventType.VERIFIED: ("system", Verified),
     EventType.DECIDED: ("system", Decided),
     EventType.BATCH_FINISHED: ("system", BatchFinished),
+    EventType.FIRST_APPROVED: ("human", Approved),  # the first of two people (B11)
     EventType.APPROVED: ("human", Approved),
     EventType.REJECTED: ("human", Rejected),
     EventType.PAYOUT_INTENT: ("system", PayoutIntent),

@@ -65,18 +65,29 @@ def factory(tmp_path: Path, data: BatchData) -> Iterator[sessionmaker[Session]]:
     engine.dispose()
 
 
-def approve(factory: sessionmaker[Session], n: int | None = None) -> int:
-    """Approve the first n pending items (all if None), as a person would. Returns how many."""
+def approve(factory: sessionmaker[Session], n: int | None = None, *, above: int = 0) -> int:
+    """Approve the first n pending items (all if None) over `above` paise. Returns how many."""
     with factory() as s:
-        pending = [q for q in queue.batch_queue(s, 1) if q.state == queue.PENDING][:n]
+        pending = [
+            q
+            for q in queue.batch_queue(s, 1)
+            if q.state == queue.PENDING and q.release_paise > above
+        ][:n]
         picks = [(q.id, q.decision_hash, q.release_paise) for q in pending]
+    limit = Rules.from_settings(CFG).second_approval_above
     for item_id, h, amount in picks:
-        write_atomically(
-            factory,
-            lambda s, i=item_id, h=h, a=amount: queue.approve(
-                s, i, approver="Owner", decision_hash=h, release_paise=a
-            ),
-        )
+        for person in ("Owner", "Second") if amount > limit else ("Owner",):  # B11
+            write_atomically(
+                factory,
+                lambda s, i=item_id, h=h, a=amount, who=person: queue.approve(
+                    s,
+                    i,
+                    approver=who,
+                    decision_hash=h,
+                    release_paise=a,
+                    second_approval_above=limit,
+                ),
+            )
     return len(picks)
 
 

@@ -24,11 +24,16 @@ legal basis, the bounds that changed it).
 Batch 1, rules only: 200 decisions queued, **175 pending** (146 release in
 full, 29 release with GST held), 25 with no payout (8 block, 17 escalate).
 
-## The review screen (added 22 Dec 2026)
+## The web app (22 Dec 2026)
 
 `uv run fastapi dev`, then open http://127.0.0.1:8000.
 
-![Review screen](img/review-screen.jpg)
+![Overview](img/overview.jpg)
+
+- **Overview:** GST held and why, what was stopped, who decided, holds that need a look.
+- **Payments:** the queue, and one payment with the books next to GSTR-2B, the AI's answer and its code checks. J and K move through the list.
+- **Suppliers:** who has not filed, how much GST is held, and a drafted message to copy.
+- **Activity:** the audit log and whether its chain is intact.
 
 Plain HTML, CSS and JavaScript in [`ui/`](../src/invoiceguard/ui/), served by the
 same app. It holds no rules: it calls the routes below, so B8 still has one
@@ -46,6 +51,24 @@ approval route.
   HTML (tested). The page runs only its own scripts and can't be framed by another site.
 - It can't pay. Paying stays a separate command.
 
+## Large payments need two people (bound B11)
+
+Above ₹5 lakh (`second_approval_above` in `settings.yaml`), the first approval is
+recorded and pays nothing. A different person must approve the same decision.
+
+- The same name is refused, whatever its case or spacing.
+- If the decision changes in between, the first approval is forgotten.
+- The executor checks it again right before paying, on its own.
+- **Limit:** there is no login, so one person could type two names. This becomes a
+  real control only with logins.
+
+## Records shown beside a decision
+
+The books and GSTR-2B rows come from the batch's own files, not from the approved
+document, so the hash does not cover them. If the files changed since the decision,
+the app says so and shows nothing. A batch that was never queued is not read, which
+keeps the held-out batch closed.
+
 ## Routes
 
 The API's own page is http://127.0.0.1:8000/docs.
@@ -53,6 +76,9 @@ The API's own page is http://127.0.0.1:8000/docs.
 | Route | What it does |
 |---|---|
 | `GET /batches/{batch}/queue` | Every item with its document, its hash and its state; the kill switch if set |
+| `GET /batches/{batch}/context` | Buyer, period, suppliers and what each has filed |
+| `GET /batches/{batch}/invoices/{invoice_id}/evidence` | The books and the GSTR-2B rows for one invoice |
+| `GET /audit/events` | A batch's audit events, newest first, in pages |
 | `GET /batches` | The batches decided so far |
 | `GET /batches/{batch}/payouts` | What happened to each approved payout |
 | `GET /batches/{batch}/invoices/{invoice_id}/history` | One invoice's audit events, oldest first |

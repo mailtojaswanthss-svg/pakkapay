@@ -261,6 +261,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | B8 | Only the human approval route can approve | Every route and function is called (v1's H5 test, reused) |
 | B9 | BLOCK means ₹0 for that invoice in that batch | Duplicate case |
 | B10 | A hold past its review-by date escalates | Clock-injected test |
+| B11 | A release above ₹5 lakh needs two different people (added 22 Dec 2026) | One person can't finish it; the executor refuses it alone |
 
 ---
 
@@ -694,6 +695,17 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 - **Not Streamlit (D1).** Approvals must go through the API route (B8), so Streamlit would have meant a second server and a new dependency.
 - The report page is not built; `eval/report.md` stays the report.
 - No automated browser test ("done when" asked for one). The browser checks were done by hand.
+
+### Phase 12b: the web app rebuilt, two-person approval, new name (done, 22 Dec 2026)
+The Owner found the first screen unimpressive and asked for a comparison with Razorpay and others, any worthwhile additions, and a better name.
+
+**Built:** four pages (overview, payments, suppliers, activity), three read-only routes, bound B11, and [docs/comparison.md](docs/comparison.md).
+
+**Corrected by the research:** holding only the GST is not new. ClearTax does it, and RazorpayX checks supplier filings. What the pages I read don't show is proof beside each payment.
+
+**Name:** PakkaPay, on the app and README. The package and commands stay `invoiceguard`: the batch-2 run is using them, and renaming code before the final run adds risk for no gain. A web search found no payments company with this name; that is not a trademark check.
+
+**Checked in a browser** on batch 1, arm 5, in a throwaway database: all 200 payments open without an error; one-person and two-person approval, reject, search and filters; no sideways scrolling at 390 px. This found and fixed a crash on the invoice where the AI was unsure. Still no automated browser test.
 
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.

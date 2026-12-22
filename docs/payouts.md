@@ -77,6 +77,7 @@ For each payout, in order:
    - the batch's kill switch (B6);
    - that the review document still matches the hash the person approved, and
      the amount is the approved amount;
+   - that a release above ₹5 lakh has two different approvers (B11);
    - every money bound (B1–B4, B9, B10), re-derived from the invoices, the
      prior payouts and what this executor already sent.
 

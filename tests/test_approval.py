@@ -9,6 +9,7 @@ import hmac
 import json
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -42,7 +43,7 @@ def dataset(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def client(dataset: Path, tmp_path: Path) -> Iterator[TestClient]:
     url = f"sqlite:///{(tmp_path / 'queue.db').as_posix()}"
     with TestClient(
-        create_app(url, webhook_secret=WEBHOOK_SECRET)
+        create_app(url, webhook_secret=WEBHOOK_SECRET, data_dir=dataset)
     ) as c:  # startup runs the migrations
         c.app.state.done = run_batch(  # type: ignore[attr-defined]
             factory(c), load_batch(dataset, 1), CFG, ARM_RULES_ONLY, rules_only
@@ -118,7 +119,7 @@ def test_an_approval_covers_exactly_what_was_shown(client: TestClient) -> None:
     item = items(client, "pending")[0]
     r = approve(client, item)
     assert r.status_code == 200, r.text
-    out = r.json()
+    out = r.json()["instruction"]
     assert out["amount_paise"] == item["document"]["release_paise"]
     assert out["approver"] == "Owner" and out["invoice_id"] == item["document"]["invoice_id"]
     after = next(i for i in items(client) if i["id"] == item["id"])
@@ -247,6 +248,9 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
         ("GET", "/health"),
         ("GET", "/batches"),
         ("GET", "/batches/{batch}/queue"),
+        ("GET", "/batches/{batch}/context"),
+        ("GET", "/batches/{batch}/invoices/{invoice_id}/evidence"),
+        ("GET", "/audit/events"),
         ("GET", "/batches/{batch}/payouts"),
         ("GET", "/batches/{batch}/invoices/{invoice_id}/history"),
         ("POST", "/decisions/{item_id}/reject"),
@@ -256,7 +260,15 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     }
     assert client.get("/health").status_code == 200
     assert client.get("/batches/1/queue").status_code == 200
-    for path in ("/", "/batches", "/batches/1/payouts", "/batches/1/invoices/b1-i0001/history"):
+    for path in (
+        "/",
+        "/batches",
+        "/batches/1/payouts",
+        "/batches/1/context",
+        "/batches/1/invoices/b1-i0001/history",
+        "/batches/1/invoices/b1-i0001/evidence",
+        "/audit/events?batch=1",
+    ):
         assert client.get(path).status_code == 200
     assert reject(client, second).status_code == 200
     assert client.post("/batches/2/kill", json={"set_by": "O", "reason": "r"}).status_code == 200
@@ -333,33 +345,44 @@ def test_a_document_edited_in_the_database_cannot_be_approved(client: TestClient
     assert instructions(client) == 0
 
 
-# --- the review screen --------------------------------------------------------------------
+# --- the web app --------------------------------------------------------------------------
+
+UI = PROJECT_ROOT / "src/invoiceguard/ui"
 
 
-def test_the_screen_is_served_and_cannot_be_framed_or_run_foreign_scripts(
-    client: TestClient,
-) -> None:
+def test_the_app_is_served_and_cannot_be_framed_or_run_foreign_scripts(client: TestClient) -> None:
     page = client.get("/")
-    assert page.status_code == 200 and "Demo on synthetic data" in page.text
+    assert page.status_code == 200 and "Student demo on made-up data" in page.text
     policy = page.headers["content-security-policy"]
     assert "default-src 'self'" in policy and "frame-ancestors 'none'" in policy
-    assert client.get("/app.js").status_code == 200
+    assert page.headers["cache-control"] == "no-cache"
+    for script in UI.glob("*.js"):
+        assert client.get(f"/{script.name}").status_code == 200
     assert client.get("/no-such-route").status_code == 404
 
 
-def test_the_screen_shows_every_field_an_approval_covers(client: TestClient) -> None:
+def test_the_app_shows_every_field_an_approval_covers(client: TestClient) -> None:
     """The hash covers the whole document, so a field the screen hides would be approved unseen."""
-    script = (PROJECT_ROOT / "src/invoiceguard/ui/app.js").read_text(encoding="utf-8")
-    voucher = script[script.index("function headline(") : script.index("function decide(")]
+    script = (UI / "payments.js").read_text(encoding="utf-8")
+    voucher = script[script.index("function renderVoucher(") : script.index("function decide(")]
+    voucher += (UI / "lib.js").read_text(encoding="utf-8")  # statusText(d) and split(d)
+    voucher += script[script.index("function headline(") : script.index("const NEXT_STEP")]
     document = items(client)[0]["document"]
     assert [k for k in document if not re.search(rf"\bd\.{k}\b", voucher)] == []
 
 
-def test_the_screen_never_writes_html_from_data() -> None:
+def test_the_app_never_writes_html_from_data() -> None:
     """Invoice text and model output are untrusted; they may only be set as plain text."""
-    script = (PROJECT_ROOT / "src/invoiceguard/ui/app.js").read_text(encoding="utf-8")
-    for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
-        assert unsafe not in script
+    scripts = {p.name: p.read_text(encoding="utf-8") for p in UI.glob("*.js")}
+    assert len(scripts) >= 5
+    for name, script in scripts.items():
+        for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+            assert unsafe not in script, name
+
+
+def test_the_app_approves_from_one_place() -> None:
+    calls = [p.name for p in UI.glob("*.js") if "/approve`" in p.read_text(encoding="utf-8")]
+    assert calls == ["payments.js"]
 
 
 def test_the_read_routes_tell_an_invoices_story(client: TestClient) -> None:
@@ -372,3 +395,162 @@ def test_the_read_routes_tell_an_invoices_story(client: TestClient) -> None:
     assert [e["action"] for e in history] == ["matched", "decided", "approved"]
     assert history[-1]["outputs"]["approver"] == "Owner"
     assert client.get(f"/batches/2/invoices/{invoice_id}/history").json() == []
+
+
+def test_evidence_puts_the_books_next_to_the_matched_row(client: TestClient, dataset: Path) -> None:
+    data = load_batch(dataset, 1)
+    matched = next(i for i in items(client) if i["document"]["note"].startswith("matcher: EXACT"))
+    invoice_id = matched["document"]["invoice_id"]
+    proof = client.get(f"/batches/1/invoices/{invoice_id}/evidence").json()
+    booked = next(i for i in data.register if i.invoice_id == invoice_id)
+    assert proof["invoice"]["total_paise"] == booked.total_paise
+    assert [r["role"] for r in proof["rows"]] == ["matched"]
+    assert proof["rows"][0]["row"]["invoice_number"] == booked.invoice_number
+    assert client.get("/batches/1/invoices/nope/evidence").status_code == 404
+
+
+def test_supplier_records_say_only_what_was_known_on_the_run_date(client: TestClient) -> None:
+    context = client.get("/batches/1/context").json()
+    late = {
+        i["document"]["vendor_id"]
+        for i in items(client)
+        if i["document"]["status"] == "SUPPLIER_3B_NOT_FILED"
+    }
+    filed = {s["vendor_id"]: s["gstr3b_filed_on"] for s in context["suppliers"]}
+    assert late and all(filed[v] is None for v in late)
+    assert all(day is None or day <= context["as_of"] for day in filed.values())
+
+
+@pytest.mark.parametrize("path", ["context", "invoices/b3-i0001/evidence"])
+def test_the_held_out_batch_is_not_read_through_the_app(
+    client: TestClient, path: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def forbidden(*_: object) -> None:
+        raise AssertionError("read an unqueued batch")
+
+    monkeypatch.setattr("invoiceguard.review_data.load_batch", forbidden)
+    assert client.get(f"/batches/3/{path}").status_code == 404
+
+
+def test_changed_or_missing_source_files_are_reported_not_shown(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, dataset: Path
+) -> None:
+    data = load_batch(dataset, 1)
+    path = f"/batches/1/invoices/{data.register[0].invoice_id}/evidence"
+    changed = data.register[0].model_copy(update={"invoice_number": "OTHER"})
+    other = replace(data, register=[changed, *data.register[1:]])
+    monkeypatch.setattr("invoiceguard.review_data.load_batch", lambda *_: other)
+    assert client.get(path).status_code == 404
+
+    def missing(*_: object) -> None:
+        raise FileNotFoundError
+
+    monkeypatch.setattr("invoiceguard.review_data.load_batch", missing)
+    r = client.get("/batches/1/context")
+    assert r.status_code == 404 and "not here" in r.json()["detail"]
+
+
+def test_activity_pages_through_the_log_newest_first(client: TestClient) -> None:
+    seen: list[int] = []
+    before = ""
+    while True:
+        page = client.get(f"/audit/events?batch=1&limit=200{before}").json()
+        seen += [e["id"] for e in page["events"]]
+        if page["next_before"] is None:
+            break
+        before = f"&before={page['next_before']}"
+    assert seen == sorted(seen, reverse=True)
+    assert len(seen) == client.get("/audit/verify").json()["checked"]
+    approve(client, items(client, "pending")[0])
+    people = client.get("/audit/events?batch=1&action=approved").json()["events"]
+    assert [e["actor"] for e in people] == ["human"]
+    assert client.get("/audit/events?batch=2").json()["events"] == []
+    assert client.get("/audit/events?batch=1&action=nonsense").status_code == 422
+
+
+# --- B11: a large payment needs two different people -----------------------------------------
+
+LIMIT = CFG.policy.second_approval_above * 100
+
+
+def large(c: TestClient) -> dict[str, Any]:
+    item = next(i for i in items(c, "pending") if i["document"]["release_paise"] > LIMIT)
+    assert item["needs_second"] is True and item["first_approver"] is None
+    return item
+
+
+def test_b11_one_person_cannot_approve_a_large_payment(client: TestClient) -> None:
+    item = large(client)
+    first = approve(client, item, approver="Asha Rao").json()
+    assert first["instruction"] is None
+    assert (first["item"]["state"], first["item"]["first_approver"]) == ("pending", "Asha Rao")
+    assert instructions(client) == 0 and len(events(client, "first_approved")) == 1
+    for same in ("Asha Rao", "asha rao", "  ASHA   RAO "):
+        r = approve(client, item, approver=same)
+        assert r.status_code == 409 and "another person" in r.json()["detail"]
+    assert instructions(client) == 0
+
+
+def test_b11_a_second_person_completes_it(client: TestClient) -> None:
+    item = large(client)
+    approve(client, item, approver="Asha")
+    done_ = approve(client, item, approver="Vikram").json()
+    assert done_["instruction"]["approver"] == "Vikram"
+    assert (done_["item"]["state"], done_["item"]["first_approver"]) == ("approved", "Asha")
+    assert instructions(client) == 1
+    assert client.get("/audit/verify").json()["ok"] is True
+
+
+def test_b11_starts_only_above_the_limit(client: TestClient) -> None:
+    item = large(client)
+    amount = item["document"]["release_paise"]
+
+    def approve_with(limit: int) -> bool:
+        with factory(client)() as s:  # never committed
+            return (
+                queue.approve(
+                    s,
+                    item["id"],
+                    approver="Asha",
+                    decision_hash=item["decision_hash"],
+                    release_paise=amount,
+                    second_approval_above=limit,
+                )
+                is not None
+            )
+
+    assert approve_with(amount) is True  # exactly at the limit: one person is enough
+    assert approve_with(amount - 1) is False
+
+
+def test_b11_the_second_person_can_still_say_no_and_the_stop_still_works(
+    client: TestClient,
+) -> None:
+    item = large(client)
+    approve(client, item, approver="Asha")
+    client.post("/batches/1/kill", json={"set_by": "O", "reason": "r"})
+    assert approve(client, item, approver="Vikram").status_code == 409
+    assert reject(client, item, approver="Vikram").status_code == 200
+    assert instructions(client) == 0
+
+
+def test_b11_a_changed_decision_forgets_the_first_approval(
+    client: TestClient, dataset: Path
+) -> None:
+    item = large(client)
+    approve(client, item, approver="Asha")
+    data = load_batch(dataset, 1)
+    decisions = done(client).run.decisions
+
+    def requeue(change: dict[str, object]) -> dict[str, Any]:
+        new = [
+            d.model_copy(update=change) if d.invoice_id == item["document"]["invoice_id"] else d
+            for d in decisions
+        ]
+        write_atomically(
+            factory(client), lambda s: queue.enqueue(s, 1, ARM_RULES_ONLY, new, data.register)
+        )
+        return next(i for i in items(client) if i["id"] == item["id"])
+
+    assert requeue({})["first_approver"] == "Asha"  # the same decision again: still valid
+    assert requeue({"note": "changed"})["first_approver"] is None

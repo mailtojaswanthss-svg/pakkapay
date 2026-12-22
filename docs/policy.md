@@ -34,6 +34,7 @@ A hold never exceeds what is still owed: if earlier payments already cover more 
 | B5 | A model's status below confidence 0.7 never releases | `apply_bounds`: escalates as `UNRESOLVED` | Just below (0.6999) escalates; at 0.70 releases |
 | B9 | BLOCK moves no money | Built into `decide`; re-checked | A leaky block is caught |
 | B10 | A hold is reviewed by invoice date + 150 days; past that it escalates | `apply_bounds` sets `hold_review_by`; escalates once due | Clock-injected: the day before holds, the due day escalates |
+| B11 | A release above ₹5 lakh needs two different people | The approval queue waits for a second person; the executor re-checks before paying | One person refused under any spelling; exactly at the limit one is enough; the executor refuses a payment that skipped it |
 
 - **Two jobs, kept apart.** `apply_bounds` changes decisions so they respect the bounds (it only ever lowers a release). `violations` re-derives every bound from the invoices alone and lists what is broken. The policy runs `violations` on its own output, and the payout executor will run it again just before money moves (Phase 9), so one layer's bug can't pay out alone.
 - **Caps fill in invoice-id order,** so the result doesn't depend on the order decisions arrive in. A capped invoice keeps its status (the finding stands); only its money waits for a person.

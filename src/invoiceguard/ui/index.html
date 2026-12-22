@@ -3,33 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>InvoiceGuard payment review</title>
+  <title>PakkaPay</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" type="module"></script>
 </head>
 <body>
-  <header class="cover">
-    <h1>InvoiceGuard</h1>
-    <label>Batch <select id="batch"></select></label>
-    <label class="who">Your name <input id="approver" maxlength="80" autocomplete="name" placeholder="Recorded with each decision"></label>
-    <button id="refresh" class="on-cover" type="button">Refresh</button>
-    <button id="stop" class="on-cover" type="button">Stop this batch</button>
-  </header>
-  <p id="stopped" class="stopped" hidden></p>
-  <main>
-    <section class="queue" aria-label="Invoices">
-      <div class="filters" id="filters" role="group" aria-label="Show"></div>
-      <input id="search" type="search" aria-label="Search invoices" placeholder="Search invoice, supplier or GSTIN">
-      <ul id="list"></ul>
-    </section>
-    <article id="voucher" class="voucher" tabindex="-1" aria-live="polite"></article>
-  </main>
-  <footer>
-    <p id="chain"></p>
-    <p>Demo on synthetic data. Not tax or legal advice. Approving here pays nobody: <code>invoiceguard pay</code> does, after checking every limit again.</p>
-  </footer>
-  <dialog id="ask">
+  <a class="skip" href="#main">Skip to content</a>
+  <aside class="side">
+    <a class="brand" href="#/overview"><img src="icon.svg" alt="" width="32" height="32"><span>PakkaPay</span></a>
+    <nav id="nav" aria-label="Main">
+      <a href="#/overview">Overview</a>
+      <a href="#/payments">Payments <b id="nav-waiting"></b></a>
+      <a href="#/suppliers">Suppliers</a>
+      <a href="#/activity">Activity</a>
+    </nav>
+    <p class="demo">Student demo on made-up data. Not tax advice, and not linked to Razorpay.</p>
+  </aside>
+  <div class="page">
+    <header class="top">
+      <div class="where"><strong id="buyer"></strong><span id="period"></span></div>
+      <label>Batch <select id="batch"></select></label>
+      <label>Reviewing as <input id="approver" maxlength="80" autocomplete="name" placeholder="Your name"></label>
+      <button id="refresh" type="button">Refresh</button>
+      <button id="stop" type="button" class="quiet-danger">Stop payments</button>
+    </header>
+    <p id="stopped" class="stopped" role="status" hidden></p>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="ask" aria-labelledby="ask-title">
     <form method="dialog">
       <h2 id="ask-title"></h2>
       <p id="ask-text"></p>

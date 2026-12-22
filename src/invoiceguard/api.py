@@ -4,7 +4,8 @@ Run it with `uv run fastapi dev` (the entrypoint is set in pyproject.toml) and
 open http://127.0.0.1:8000 for the review screen (`ui/`, plain HTML and JavaScript
 that only calls the routes below) or /docs for the routes. Batches are queued by `invoiceguard run`.
 
-Only POST /decisions/{id}/approve, a named person's call, can approve a
+Only POST /decisions/{id}/approve, a named person's call (two people's for a
+large payout, bound B11), can approve a
 payout (bound B8). Nothing here pays: the executor does (Phase 9).
 POST /webhooks/razorpayx takes RazorpayX's signed status updates.
 
@@ -17,18 +18,22 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from invoiceguard import review_data
 from invoiceguard.approval import queue
+from invoiceguard.config import PROJECT_ROOT, load_settings
+from invoiceguard.data_gen.files import BatchData
 from invoiceguard.db.audit import verify_chain, write_atomically
-from invoiceguard.db.events import invoice_history
+from invoiceguard.db.events import EventType, invoice_history
 from invoiceguard.db.migrate import upgrade_to_head
 from invoiceguard.db.models import ApprovedInstruction, AuditEvent, KillSwitch, Payout, QueueItem
 from invoiceguard.db.session import make_engine, make_session_factory
+from invoiceguard.domain import rupees
 from invoiceguard.payouts import webhook
 from invoiceguard.settings import EnvSettings
 
@@ -36,6 +41,7 @@ DISCLAIMER = (
     "Demo on synthetic data only. Not tax or legal advice. Nothing here pays anyone: "
     "a person approves every payout, and the executor pays it later."
 )
+DATA_DIR = PROJECT_ROOT / "data" / "synthetic" / "v2"
 UI_DIR = Path(__file__).parent / "ui"
 # Only our own files may run on the review screen, and no other site may frame it
 # (a hidden frame could trick someone into clicking Approve).
@@ -44,6 +50,7 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
+SECOND_APPROVAL_ABOVE = rupees(load_settings().policy.second_approval_above)  # bound B11
 API_DOCS = ("/docs", "/redoc")  # these load their own scripts from a CDN
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
@@ -57,6 +64,8 @@ class ItemOut(BaseModel):
     state: str
     decision_hash: str
     document: dict[str, Any]
+    needs_second: bool  # above the two-person limit (bound B11)
+    first_approver: str | None
     decided_by: str | None
     decided_at: str | None
 
@@ -103,6 +112,11 @@ class InstructionOut(BaseModel):
     approved_at: str
 
 
+class ApproveOut(BaseModel):
+    item: ItemOut
+    instruction: InstructionOut | None  # null: recorded, waiting for a second person
+
+
 class PayoutOut(BaseModel):
     invoice_id: str
     amount_paise: int
@@ -118,7 +132,14 @@ class EventOut(BaseModel):
     timestamp: str
     actor: str
     action: str
+    batch: int | None
+    invoice_id: str | None
     outputs: dict[str, Any]
+
+
+class AuditPage(BaseModel):
+    events: list[EventOut]  # newest first
+    next_before: int | None  # pass as `before` for the next page; null at the end
 
 
 class ChainOut(BaseModel):
@@ -143,6 +164,8 @@ def _item(q: QueueItem) -> ItemOut:
         state=q.state,
         decision_hash=q.decision_hash,
         document=q.document,
+        needs_second=q.release_paise > SECOND_APPROVAL_ABOVE,
+        first_approver=q.first_approver,
         decided_by=q.decided_by,
         decided_at=q.decided_at,
     )
@@ -165,6 +188,12 @@ def _instruction(i: ApprovedInstruction) -> InstructionOut:
     )
 
 
+def _approved(session: Session, item_id: int, ins: ApprovedInstruction | None) -> ApproveOut:
+    item = session.get(QueueItem, item_id)
+    assert item is not None  # approve() just loaded it
+    return ApproveOut(item=_item(item), instruction=_instruction(ins) if ins else None)
+
+
 def _payout(p: Payout) -> PayoutOut:
     return PayoutOut(
         invoice_id=p.invoice_id,
@@ -179,7 +208,13 @@ def _payout(p: Payout) -> PayoutOut:
 
 def _event(e: AuditEvent) -> EventOut:
     return EventOut(
-        id=e.id, timestamp=e.timestamp, actor=e.actor, action=e.action, outputs=e.outputs
+        id=e.id,
+        timestamp=e.timestamp,
+        actor=e.actor,
+        action=e.action,
+        batch=e.inputs.get("batch"),
+        invoice_id=e.inputs.get("invoice_id"),
+        outputs=e.outputs,
     )
 
 
@@ -224,7 +259,9 @@ def _webhook_secret() -> str:
     return secret.get_secret_value() if secret else ""
 
 
-def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> FastAPI:
+def create_app(
+    db_url: str | None = None, webhook_secret: str | None = None, data_dir: Path = DATA_DIR
+) -> FastAPI:
     secret = _webhook_secret() if webhook_secret is None else webhook_secret
 
     @asynccontextmanager
@@ -234,7 +271,16 @@ def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> 
         yield
         engine.dispose()
 
-    app = FastAPI(title="InvoiceGuard approval queue", description=DISCLAIMER, lifespan=lifespan)
+    app = FastAPI(title="PakkaPay approval queue", description=DISCLAIMER, lifespan=lifespan)
+
+    def _records(session: Session, batch: int) -> BatchData:
+        """A queued batch's source files. Unqueued batches are refused, never read."""
+        if session.scalar(select(QueueItem.id).filter_by(batch=batch).limit(1)) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"batch {batch} is not queued")
+        try:
+            return review_data.load_records(data_dir, batch)
+        except review_data.RecordsUnavailable as err:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(err)) from err
 
     @app.middleware("http")
     async def security_headers(
@@ -243,6 +289,7 @@ def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> 
         response = await call_next(request)
         if not request.url.path.startswith(API_DOCS):
             response.headers.update(SECURITY_HEADERS)
+            response.headers["Cache-Control"] = "no-cache"  # money screens must not go stale
         return response
 
     @app.get("/health")
@@ -266,6 +313,48 @@ def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> 
         events = invoice_history(session, invoice_id)
         return [_event(e) for e in events if e.inputs.get("batch") == batch]
 
+    @app.get("/batches/{batch}/context")
+    def read_context(batch: BatchNo, session: SessionDep) -> review_data.ContextOut:
+        """The batch's buyer, period and suppliers, with what each supplier has filed."""
+        return review_data.context(_records(session, batch))
+
+    @app.get("/batches/{batch}/invoices/{invoice_id}/evidence")
+    def read_evidence(
+        batch: BatchNo, invoice_id: str, session: SessionDep
+    ) -> review_data.EvidenceOut:
+        """An invoice's purchase-register line and the GSTR-2B rows it was compared with."""
+        item = session.scalar(select(QueueItem).filter_by(batch=batch, invoice_id=invoice_id))
+        if item is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"no invoice {invoice_id} in this batch")
+        history = [
+            e for e in invoice_history(session, invoice_id) if e.inputs.get("batch") == batch
+        ]
+        try:
+            return review_data.evidence(_records(session, batch), item, history)
+        except review_data.RecordsUnavailable as err:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(err)) from err
+
+    @app.get("/audit/events")
+    def read_events(
+        session: SessionDep,
+        batch: Annotated[int, Query(ge=1)],
+        action: Annotated[list[EventType] | None, Query()] = None,
+        before: Annotated[int | None, Query(ge=1)] = None,
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    ) -> AuditPage:
+        """A batch's audit events, newest first, optionally only some kinds."""
+        query = select(AuditEvent).where(AuditEvent.inputs["batch"].as_integer() == batch)
+        if action:
+            query = query.where(AuditEvent.action.in_(action))
+        if before is not None:
+            query = query.where(AuditEvent.id < before)
+        rows = list(session.scalars(query.order_by(AuditEvent.id.desc()).limit(limit + 1)))
+        page = rows[:limit]
+        return AuditPage(
+            events=[_event(e) for e in page],
+            next_before=page[-1].id if len(rows) > limit else None,
+        )
+
     @app.get("/batches/{batch}/queue")
     def read_queue(batch: BatchNo, session: SessionDep) -> QueueOut:
         """Every decision of a batch with its review document; `pending` ones need a person."""
@@ -279,18 +368,24 @@ def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> 
         )
 
     @app.post("/decisions/{item_id}/approve")
-    def approve(item_id: ItemId, body: ApproveIn, factory: FactoryDep) -> InstructionOut:
-        """The only way to approve a payout: a named person, the hash and amount they saw."""
+    def approve(item_id: ItemId, body: ApproveIn, factory: FactoryDep) -> ApproveOut:
+        """The only way to approve a payout: a named person, the hash and amount they saw.
+
+        A large payout needs this call from two different people (bound B11).
+        """
         return _write(
             factory,
-            lambda s: _instruction(
+            lambda s: _approved(
+                s,
+                item_id,
                 queue.approve(
                     s,
                     item_id,
                     approver=body.approver,
                     decision_hash=body.decision_hash,
                     release_paise=body.release_paise,
-                )
+                    second_approval_above=SECOND_APPROVAL_ABOVE,
+                ),
             ),
         )
 
