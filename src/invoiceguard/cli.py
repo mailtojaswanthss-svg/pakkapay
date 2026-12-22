@@ -532,29 +532,32 @@ def demo_command(
     port: int = typer.Option(8000, help="Port to listen on"),
     data: Path = typer.Option(Path("data/synthetic/v2"), help="Dataset folder (made if missing)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies (replayed, never fetched)"),
+    prepared: Path | None = typer.Option(None, help="Folder made earlier with --prepare"),
+    prepare: Path | None = typer.Option(None, help="Only prepare the data into this new folder"),
 ) -> None:
     """Serve the public demo: made-up data and people, a private copy per visitor.
 
     Nothing is written to your own database, no API is called and nothing is paid.
+    Hosts with little CPU prepare once, when the image is built, and start faster.
     """
     import tempfile
 
     import uvicorn
 
     from invoiceguard.api import create_app
-    from invoiceguard.config import load_rate_table, load_settings
-    from invoiceguard.data_gen.generate import generate_dataset
-    from invoiceguard.demo_seed import build_seed
     from invoiceguard.demo_site import DemoSite
-    from invoiceguard.evaluation.model_arms import ARM_STRONG, model_arms
 
-    cfg = load_settings()
-    if not (data / "manifest.json").exists():
-        generate_dataset(cfg.data_gen, load_rate_table(), data)
-    arm = model_arms(_resolver(cfg, data, cache, False, None, None))[ARM_STRONG]
+    if prepare:
+        prepare.mkdir(parents=True)
+        _prepare_demo(prepare, data, cache)
+        typer.echo(f"Prepared the demo in {prepare}")
+        return
     with tempfile.TemporaryDirectory(prefix="pakkapay-", ignore_cleanup_errors=True) as folder:
-        typer.echo("Preparing the demo...")
-        records, seed = build_seed(Path(folder), data, cfg, ARM_STRONG, arm)
+        if prepared:
+            records, seed = prepared / "records", prepared / "seed.db"
+        else:
+            typer.echo("Preparing the demo...")
+            records, seed = _prepare_demo(Path(folder), data, cache)
         site = DemoSite(seed, Path(folder) / "copies")
         typer.echo(f"PakkaPay demo: http://{host}:{port}")
         uvicorn.run(
@@ -563,6 +566,23 @@ def demo_command(
             port=port,
             log_level="warning",
         )
+
+
+def _prepare_demo(folder: Path, data: Path, cache: Path) -> tuple[Path, Path]:
+    import logging
+
+    from invoiceguard.config import load_rate_table, load_settings
+    from invoiceguard.data_gen.generate import generate_dataset
+    from invoiceguard.demo_seed import build_seed
+    from invoiceguard.evaluation.model_arms import ARM_STRONG, model_arms
+
+    for name in ("httpx", "httpx2"):  # one line per set-up request otherwise
+        logging.getLogger(name).setLevel(logging.WARNING)
+    cfg = load_settings()
+    if not (data / "manifest.json").exists():
+        generate_dataset(cfg.data_gen, load_rate_table(), data)
+    arm = model_arms(_resolver(cfg, data, cache, False, None, None))[ARM_STRONG]
+    return build_seed(folder, data, cfg, ARM_STRONG, arm)
 
 
 @app.command("demo-failure")

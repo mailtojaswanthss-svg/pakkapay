@@ -170,3 +170,13 @@ def test_pay_pays_nothing_until_a_person_approves(
     assert no_keys.exit_code == 2 and "Nothing was paid" in no_keys.output
     unknown = runner.invoke(app, [*pay, "--gateway", "bank"])
     assert unknown.exit_code == 2 and "unknown gateway" in unknown.output
+
+
+def test_the_demo_can_be_prepared_once_and_reused(tmp_path: Path) -> None:
+    out = tmp_path / "demo"
+    args = ["demo", "--data", str(tmp_path / "data"), "--prepare", str(out)]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert (out / "seed.db").exists()
+    kept = {p.name for p in (out / "records").iterdir()}
+    assert kept == {"batch_1", "batch_101", "buyer.json", "vendors.csv"}  # no held-out batch

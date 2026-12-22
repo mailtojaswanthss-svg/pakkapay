@@ -1,0 +1,8 @@
+# One free web service on render.com, built from the Dockerfile. No secrets are needed.
+services:
+  - type: web
+    name: pakkapay
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health

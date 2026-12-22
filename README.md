@@ -63,6 +63,8 @@ Every step is written to a hash-chained audit log.
 
 **See it in one minute:** `uv sync`, then `uv run invoiceguard demo`, and open http://127.0.0.1:8000. Pick a made-up person; no password. (Or `docker build -t pakkapay . && docker run --rm -p 8000:8000 pakkapay`.)
 
+To host it free on Render: New, Blueprint, pick this repo. [render.yaml](render.yaml) does the rest and no secret is needed. A free service sleeps after 15 idle minutes, so the first visit takes about a minute.
+
 To run each step yourself (no API key or network needed after `uv sync`):
 
 ```bash

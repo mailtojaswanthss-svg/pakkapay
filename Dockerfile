@@ -12,16 +12,20 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY src src
 COPY config config
 COPY eval/llm_cache eval/llm_cache
-RUN uv sync --locked --no-dev && .venv/bin/invoiceguard generate --out data/synthetic/v2
+RUN uv sync --locked --no-dev && .venv/bin/invoiceguard demo --data /tmp/data --prepare /app/demo
 
 FROM python:3.12-slim-bookworm AS runtime
 RUN useradd --create-home --uid 10001 app
 WORKDIR /app
-COPY --from=build /app /app
+# The prepared demo only: no right answers and no held-out batch go into the image.
+COPY --from=build /app/.venv .venv
+COPY --from=build /app/src src
+COPY --from=build /app/config config
+COPY --from=build /app/demo demo
 USER app
 # https in front is expected; browsers also accept a secure cookie on localhost.
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 COOKIE_SECURE=true PORT=8000
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=30s \
   CMD ["python", "-c", "import os, urllib.request as u; u.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health', timeout=2)"]
-CMD ["sh", "-c", "exec invoiceguard demo --host 0.0.0.0 --port $PORT"]
+CMD ["sh", "-c", "exec invoiceguard demo --host 0.0.0.0 --port $PORT --prepared demo"]
