@@ -10,7 +10,12 @@ from dataclasses import dataclass
 from invoiceguard.data_gen.truth import CaseType, Variant
 from invoiceguard.domain import InvoiceStatus, format_rupees
 from invoiceguard.evaluation.arms import ARM_MATCHER_ONLY, ARM_RULES_ONLY
-from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM, ARM_VERIFIED
+from invoiceguard.evaluation.model_arms import (
+    ARM_LLM_ONLY,
+    ARM_RULES_LLM,
+    ARM_STRONG,
+    ARM_VERIFIED,
+)
 from invoiceguard.evaluation.score import CONFIDENCE_BANDS, ArmScore
 from invoiceguard.evaluation.stats import pct_with_ci
 
@@ -20,12 +25,14 @@ ARM_TITLES = {
     ARM_LLM_ONLY: "2. LLM only, no verifier",
     ARM_RULES_LLM: "3. Rules + LLM, no verifier",
     ARM_VERIFIED: "4. Rules + LLM + verifier (InvoiceGuard)",
+    ARM_STRONG: "5. Strong rules + LLM + verifier (added 22 Dec 2026)",
 }
 # Arms that may be missing from a run, and why.
 PENDING_ARMS = [
     (ARM_LLM_ONLY, "not run (no resolver given)"),
     (ARM_RULES_LLM, "not run (no resolver given)"),
     (ARM_VERIFIED, "not run (no resolver given)"),
+    (ARM_STRONG, "not run (no resolver given)"),
 ]
 STATUS_SHORT = {
     InvoiceStatus.MATCHED: "MATCHED",
@@ -166,7 +173,8 @@ def _verifier(scores: Sequence[ArmScore]) -> list[str]:
         lines.append("")
         rows = [[code, str(n)] for code, n in sorted(s.verifier_failures.items())]
         lines += _table(["Check failed", "Proposals"], rows) if rows else ["No check failed."]
-    return lines
+        lines.append("")
+    return lines[:-1]
 
 
 def _model_use(scores: Sequence[ArmScore]) -> list[str]:
@@ -371,7 +379,7 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "Any threshold is set on batch 2 only.",
         "",
     ]
-    for arm in (ARM_RULES_ONLY, ARM_VERIFIED, ARM_RULES_LLM, ARM_LLM_ONLY):
+    for arm in (ARM_RULES_ONLY, ARM_STRONG, ARM_VERIFIED, ARM_RULES_LLM, ARM_LLM_ONLY):
         if arm in by_arm and not by_arm[arm].not_run:
             name = ARM_TITLES[arm].split(". ", 1)[-1].split(" (")[0].lower()
             lines += [

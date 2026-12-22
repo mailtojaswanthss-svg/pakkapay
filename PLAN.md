@@ -677,8 +677,11 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 | Rules only | 195/200 | 17 | ₹0 |
 | Rules + LLM | 192/200 | 18 | ₹0 |
 | Rules + LLM + verifier | 188/200 | 24 | ₹0 |
+| Arm 5: strong rules + LLM + verifier | 197/200 | 15 | ₹0 |
 
 **The LLM arms did worse than the rules on this batch.** Arms 3 and 4 send the model all 19 invoices the matcher leaves open, including the 14 that the rules-only fallbacks already settle correctly. The verifier sent 11 of 19 proposals to a person. This is a development batch and one small model, so it is not the final result.
+
+**Arm 5** (registered in Part 6) sent 5 invoices to the model: 2 right, 3 to a person, no new API calls. It was designed on this batch, so 197 is not evidence that it works. Arms 3 and 4 score exactly the same as before the code was reworked to add it. `invoiceguard run` still defaults to arm 4 until batch 2 settles the choice.
 
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.

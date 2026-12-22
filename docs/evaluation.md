@@ -18,8 +18,9 @@ Without `--final`, the held-out batch is refused (exit code 2). The protocol is 
 | 2. LLM only, no verifier | Every invoice goes to the model, which sees all of the supplier's 2B rows. No matcher. |
 | 3. Rules + LLM, no verifier | The matcher settles what it can; only its `UNRESOLVED` invoices go to the model, with the matcher's candidate rows. InvoiceGuard minus the verifier. |
 | **4. Rules + LLM + verifier (InvoiceGuard)** | Arm 3 with the same saved replies, but every proposal goes through the [verifier](verifier.md) first; a proposal that fails any check is escalated with the failed codes. No extra model calls, so arm 3 vs arm 4 is exactly what the verifier adds. |
+| **5. Strong rules + LLM + verifier** (added 22 Dec 2026) | Arm 1 decides first, fallbacks included. Only what it leaves `UNRESOLVED` goes to the model, with the same prompts as arm 4 (so no extra calls), and every proposal is verified. Its rules and its decision rule were registered in PLAN.md, Part 6, before any batch-2 result was read. |
 
-Arms 2 to 4 replay saved model replies from `eval/llm_cache/`. With none saved they are reported as not run, with the reason. Arms 2 and 3 take a valid proposal as it is; a rejected reply is escalated. How the resolver works: [docs/resolver.md](resolver.md).
+Arms 2 to 5 replay saved model replies from `eval/llm_cache/`. With none saved they are reported as not run, with the reason. Arms 2 and 3 take a valid proposal as it is; a rejected reply is escalated. How the resolver works: [docs/resolver.md](resolver.md).
 
 The rules-only fallbacks only run on invoices the matcher left `UNRESOLVED`, and they never reuse a row already claimed:
 1. **Typo:** no row has the invoice's number, but exactly one open row from the supplier has the same amounts, **the same date**, and a number at least 0.6 similar. That row is accepted (or the status is 3B-not-filed, if the supplier hasn't filed). Only the number may differ: a clerk who mistypes the number still copies the date.

@@ -1,4 +1,4 @@
-"""The model arms (PLAN.md, Part 6, arms 2 to 4).
+"""The model arms (PLAN.md, Part 6, arms 2 to 5).
 
 - `llm_only`: every invoice goes to the model, which sees all of the supplier's
   2B rows. No matcher at all: how good is the model on its own?
@@ -8,6 +8,9 @@
 - `rules_llm_verified` (InvoiceGuard): arm 3 with the same replies, but every
   proposal goes through the verifier first. A proposal that fails any check is
   escalated with the failed codes. It makes no extra model calls.
+- `strong_rules_llm_verified`: the rules-only arm decides first, fallbacks
+  included, and only what it still can't settle goes to the model and the
+  verifier. Same prompts as arm 4, for fewer invoices (added 22 Dec 2026).
 
 Arms 2 and 3 take a valid proposal as it is. Code still does
 the arithmetic: the policy table turns a status into an action and amounts, and a
@@ -24,7 +27,14 @@ from invoiceguard.agent.tools import build_scope, supplier_rows
 from invoiceguard.config import load_rate_table, load_state_codes
 from invoiceguard.data_gen.files import BatchData
 from invoiceguard.domain import InvoiceStatus, PurchaseInvoice, normalise_invoice_number
-from invoiceguard.evaluation.arms import ArmFn, ArmRun, LlmStats, ModelStep
+from invoiceguard.evaluation.arms import (
+    ArmFn,
+    ArmRun,
+    LlmStats,
+    ModelStep,
+    matcher_only,
+    rules_only,
+)
 from invoiceguard.matcher import BatchMatch, MatchResult
 from invoiceguard.policy import Decision, decide, paid_so_far
 from invoiceguard.settings import AppSettings
@@ -33,6 +43,7 @@ from invoiceguard.verifier import Context, Verification, context_for, verify
 ARM_LLM_ONLY = "llm_only"
 ARM_RULES_LLM = "rules_llm"
 ARM_VERIFIED = "rules_llm_verified"
+ARM_STRONG = "strong_rules_llm_verified"
 
 
 @dataclass
@@ -116,39 +127,32 @@ def _rows_for(result: MatchResult) -> list[str]:
 
 
 def _rules_llm(
-    resolver: Resolver, data: BatchData, match: BatchMatch, ctx: Context | None = None
+    arm: str,
+    resolver: Resolver,
+    data: BatchData,
+    match: BatchMatch,
+    base: ArmRun,
+    ctx: Context | None = None,
 ) -> ArmRun:
-    """Arm 3, or arm 4 when a verifier context is given."""
+    """Arms 3 to 5: `base` decides first; the model gets only what it left UNRESOLVED.
+
+    With a verifier context, every proposal is checked before it counts.
+    """
+    settled = {d.invoice_id: d for d in base.decisions if d.status is not InvoiceStatus.UNRESOLVED}
     invoices = {i.invoice_id: i for i in data.register}
     paid = paid_so_far(data.prior_payouts)
     tally = _Tally()
     decisions: list[Decision] = []
     accepted: set[str] = set()
-    # Rows already matched in this batch: the matcher's settled results, then each
+    # Rows already matched in this batch: the base arm's settled decisions, then each
     # proposal the verifier accepts (in invoice-id order).
-    taken = {
-        r
-        for res in match.results
-        if res.status is not InvoiceStatus.UNRESOLVED
-        for r in res.row_ids
-    }
+    taken = {r for d in settled.values() for r in d.row_ids}
     failures: Counter[str] = Counter()
     steps: list[ModelStep] = []
     for result in match.results:
         inv = invoices[result.invoice_id]
-        if result.status is not InvoiceStatus.UNRESOLVED:
-            already = paid.get((inv.vendor_id, normalise_invoice_number(inv.invoice_number)), 0)
-            note = "matcher: " + ", ".join(result.reasons)
-            decisions.append(
-                decide(
-                    inv,
-                    result.status,
-                    paid=already,
-                    tax_short_paise=-result.tax_gap_paise,
-                    row_ids=result.row_ids,
-                    note=note,
-                )
-            )
+        if result.invoice_id in settled:
+            decisions.append(settled[result.invoice_id])
             continue
         why = ", ".join(result.reasons)
         offered = _rows_for(result)
@@ -169,10 +173,10 @@ def _rules_llm(
         accepted.update(rows)
         taken.update(rows)
     return ArmRun(
-        arm=ARM_RULES_LLM if ctx is None else ARM_VERIFIED,
+        arm=arm,
         batch=data.info.batch,
         decisions=tuple(decisions),
-        unclaimed_row_ids=tuple(r for r in match.unclaimed_row_ids if r not in accepted),
+        unclaimed_row_ids=tuple(r for r in base.unclaimed_row_ids if r not in accepted),
         llm=tally.stats(),
         verified=len(tally.outcomes) if ctx is not None else 0,
         verifier_failures=tuple(sorted(failures.items())),
@@ -181,16 +185,28 @@ def _rules_llm(
 
 
 def model_arms(resolver: Resolver) -> dict[str, ArmFn]:
-    """Arms 2 to 4, bound to one resolver (its model, cache and live setting)."""
+    """Arms 2 to 5, bound to one resolver (its model, cache and live setting)."""
     rates, state_codes = load_rate_table(), load_state_codes()
 
     def llm_only(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
         return _llm_only(resolver, data, match)
 
     def rules_llm(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
-        return _rules_llm(resolver, data, match)
+        return _rules_llm(ARM_RULES_LLM, resolver, data, match, matcher_only(data, match, cfg))
 
     def verified(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
-        return _rules_llm(resolver, data, match, context_for(data, cfg, rates, state_codes))
+        ctx = context_for(data, cfg, rates, state_codes)
+        base = matcher_only(data, match, cfg)
+        return _rules_llm(ARM_VERIFIED, resolver, data, match, base, ctx)
 
-    return {ARM_LLM_ONLY: llm_only, ARM_RULES_LLM: rules_llm, ARM_VERIFIED: verified}
+    def strong(data: BatchData, match: BatchMatch, cfg: AppSettings) -> ArmRun:
+        ctx = context_for(data, cfg, rates, state_codes)
+        base = rules_only(data, match, cfg)
+        return _rules_llm(ARM_STRONG, resolver, data, match, base, ctx)
+
+    return {
+        ARM_LLM_ONLY: llm_only,
+        ARM_RULES_LLM: rules_llm,
+        ARM_VERIFIED: verified,
+        ARM_STRONG: strong,
+    }

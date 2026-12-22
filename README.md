@@ -39,7 +39,7 @@ Every step is written to a hash-chained audit log.
 **Read these with care.** The 400 invoices are the development batches the rules were tuned on, so high scores are expected. The honest numbers will come from batch 3, which is held out and will be scored once.
 
 **Not done yet:**
-- **So far the LLM does not beat the rules.** On batch 1 (200 invoices, live on Groq's free tier): rules alone got 195 right, rules + LLM 192, and rules + LLM + verifier 188. All three released ₹0 too much. Batches 2 and 3 are still to run, and the answer will be reported either way.
+- **So far the LLM does not beat the rules.** On batch 1 (200 invoices, live on Groq's free tier): rules alone got 195 right, rules + LLM 192, and rules + LLM + verifier 188. A redesigned arm, where the LLM sees only the 5 invoices the full rules can't settle, got 197, but it was designed on this same batch, so that is not evidence yet. All four released ₹0 too much. Batches 2 and 3 are still to run, and the answer will be reported either way.
 - RazorpayX has not been called for real: there are no test keys yet. It is tested against a mock built from Razorpay's docs.
 - There is no review screen, only an API.
 

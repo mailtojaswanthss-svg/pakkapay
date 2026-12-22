@@ -14,7 +14,7 @@ from invoiceguard.agent.backend import Request, Turn, Usage
 from invoiceguard.agent.cache import ReplyCache
 from invoiceguard.agent.resolver import Resolver
 from invoiceguard.config import load_rate_table, load_settings, load_state_codes
-from invoiceguard.data_gen.files import BatchData
+from invoiceguard.data_gen.files import BatchData, load_batch
 from invoiceguard.data_gen.generate import generate_dataset
 from invoiceguard.data_gen.truth import CaseType, GroundTruth, Gstr2bOnlyTruth, Variant
 from invoiceguard.domain import Action, InvoiceStatus, rupees
@@ -25,7 +25,13 @@ from invoiceguard.evaluation.arms import (
     matcher_only,
     rules_only,
 )
-from invoiceguard.evaluation.model_arms import ARM_LLM_ONLY, ARM_RULES_LLM, ARM_VERIFIED
+from invoiceguard.evaluation.model_arms import (
+    ARM_LLM_ONLY,
+    ARM_RULES_LLM,
+    ARM_STRONG,
+    ARM_VERIFIED,
+    model_arms,
+)
 from invoiceguard.evaluation.report import RunInfo, render
 from invoiceguard.evaluation.run import HeldOutRefused, evaluate
 from invoiceguard.evaluation.score import score_runs
@@ -380,3 +386,38 @@ def test_only_the_chosen_model_arms_run(dataset: Path, tmp_path: Path) -> None:
     assert by_arm[ARM_RULES_LLM].not_run == "" and by_arm[ARM_RULES_LLM].n == 200
     assert by_arm[ARM_RULES_ONLY].n == 200
     assert backend.calls == by_arm[ARM_RULES_LLM].llm_invoices  # arm 2 made no call
+
+
+def test_the_strong_arm_asks_the_model_only_what_the_rules_cannot_settle(
+    dataset: Path, tmp_path: Path
+) -> None:
+    """Arm 5: arm 1's settled answers stand, whatever the model says about the rest."""
+    backend = _Reckless()
+    resolver = Resolver(
+        CFG,
+        ReplyCache(tmp_path),
+        backend=backend,
+        live=True,
+        provider="claude",
+        guard=fast_guard(CFG.resolver.providers["claude"].limits),
+    )
+    data = load_batch(dataset, 1)
+    match = match_batch(data, CFG.matcher, load_state_codes())
+    arms = model_arms(resolver)
+    base = {d.invoice_id: d for d in rules_only(data, match, CFG).decisions}
+    left = {i for i, d in base.items() if d.status is InvoiceStatus.UNRESOLVED}
+    assert left  # otherwise this test shows nothing
+
+    arms[ARM_VERIFIED](data, match, CFG)
+    calls = backend.calls
+    run = arms[ARM_STRONG](data, match, CFG)
+    assert backend.calls == calls  # the same prompts as arm 4, so its saved replies are reused
+    assert run.arm == ARM_STRONG
+    assert {s.invoice_id for s in run.steps} == left and run.verified == len(left)
+    got = {d.invoice_id: d for d in run.decisions}
+    assert got.keys() == base.keys()
+    assert all(got[i] == base[i] for i in base if i not in left)
+
+    # No GSTR-2B row is used for two invoices.
+    used = [r for d in run.decisions if d.status is InvoiceStatus.MATCHED for r in d.row_ids]
+    assert len(used) == len(set(used))
