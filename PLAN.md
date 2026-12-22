@@ -271,6 +271,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 2. LLM only, no verifier (the model sees the invoice, the vendor's 2B rows, the filing status and the policy table, and outputs status + action)
 3. **Rules + LLM, no verifier** (added: this isolates the verifier)
 4. Rules + LLM + verifier (InvoiceGuard)
+5. **Strong rules + LLM + verifier** (added 22 Dec 2026, Owner's call; rules below)
 
 **Headline metrics (changed 12 Dec 2026, Owner's call).** Rules alone get 97.5% of statuses right on batches 1–2, so overall accuracy can't show what the model adds. The report leads with: (1) **human escalations saved** vs arm 1, and (2) **wrong payouts** (invoices proposed for release above the right amount; target zero). Accuracy follows.
 
@@ -296,6 +297,14 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 - **E2.** Arm 4's match precision is higher than arm 2's.
 - **E3.** Arm 4's GST wrongly released is lower than arm 3's (this shows what the verifier adds).
 - **E4.** Zero bound violations and zero double payments across every run and the 100-run failure test.
+
+**Arm 5, registered 22 Dec 2026.** Written after seeing batch 1's results and before looking at any batch-2 result (the batch-2 run was in progress, its output unread).
+- **Why:** on batch 1, arms 3 and 4 did worse than arm 1. They send the model every invoice the matcher leaves open (19), including 14 that arm 1's fallback rules already get right.
+- **What it is:** arm 1 decides first. Only the invoices arm 1 still leaves UNRESOLVED go to the model, with the same prompt as arms 3 and 4, and every proposal goes through the verifier. It adds no model calls beyond arm 4's.
+- **E5.** On batch 3, arm 5 sends fewer invoices to a person than arm 1 and releases no more money wrongly than arm 1.
+- **Which arm is InvoiceGuard's default:** arm 5 if, on batch 2, it sends no more invoices to a person than arm 1 and over-releases ₹0. Otherwise arm 1 stays the better choice, and the write-up says so. This is settled before batch 3 is read.
+- **Arms 1 to 4 and E1 to E4 stay as they are** and are reported whatever arm 5 does.
+- **Known limit:** arm 5 was designed on batch 1, so its batch-1 score is not evidence. It also differs from arm 1 on only a handful of invoices per batch, so a small win proves little.
 
 **One command:** `uv run invoiceguard reproduce`. It generates the data from the seed, runs all four arms from the LLM cache, writes `eval/report.md`, runs the failure demo and verifies the audit chain. No API key is needed.
 
