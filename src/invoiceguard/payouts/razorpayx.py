@@ -6,7 +6,9 @@ API facts used (razorpay.com/docs/api/x, read 19 Dec 2026):
   with the same key returns the saved payout; a different body is refused.
 - There is no look-up by idempotency key, so `reference_id` (up to 40
   characters) is set to the key, and GET /v1/payouts?reference_id=... finds it.
-- Final statuses: processed; failed, reversed, cancelled, rejected.
+- Final statuses: processed; failed, cancelled, rejected; reversed (which can
+  also follow processed).
+- 401 is an authentication error (razorpay.com/docs/errors/x, read 22 Dec 2026).
 
 Refuses live keys: only a key id starting `rzp_test_` is accepted. Not yet
 tried against the real API (no test keys yet); tested with a mock transport.
@@ -18,6 +20,7 @@ from typing import Any
 import httpx
 
 from invoiceguard.payouts.gateway import (
+    GatewayMisconfigured,
     GatewayRejected,
     GatewayUnavailable,
     PayoutRequest,
@@ -28,6 +31,8 @@ from invoiceguard.settings import EnvSettings, PayoutSettings
 BASE_URL = "https://api.razorpay.com"
 TEST_KEY_PREFIX = "rzp_test_"
 TIMEOUT_SECONDS = 20.0
+NO_USABLE_ANSWER = frozenset({408, 409, 429})  # timeout, conflict, rate limit: try again later
+OUR_FAULT = frozenset({401, 403})  # keys or permissions, not this payout
 
 
 class NotConfigured(RuntimeError):
@@ -88,13 +93,22 @@ class RazorpayXGateway:
             response = self._client.request(method, url, **kwargs)
         except httpx.TransportError as err:  # timeouts, refused connections, lost replies
             raise GatewayUnavailable(f"{type(err).__name__}: {err}") from err
-        if response.status_code >= 500 or response.status_code == 429:
+        if response.status_code >= 500 or response.status_code in NO_USABLE_ANSWER:
             raise GatewayUnavailable(f"RazorpayX answered {response.status_code}")
+        if response.status_code in OUR_FAULT:
+            raise GatewayMisconfigured(
+                f"RazorpayX refused our keys ({response.status_code}): {_reason(response)}"
+            )
         if response.status_code >= 400:
             raise GatewayRejected(
                 f"RazorpayX refused ({response.status_code}): {_reason(response)}"
             )
-        body: Mapping[str, Any] = response.json()
+        try:
+            body = response.json()
+        except ValueError as err:
+            raise GatewayUnavailable("RazorpayX answered 200 with unreadable JSON") from err
+        if not isinstance(body, dict):
+            raise GatewayUnavailable("RazorpayX answered 200 with an unexpected body")
         return body
 
     def create(self, request: PayoutRequest) -> Result:
@@ -113,16 +127,23 @@ class RazorpayXGateway:
             "/v1/payouts",
             params={"account_number": self._account, "reference_id": idempotency_key},
         )
+        # Check the reference ourselves: if the filter were ever ignored, the first
+        # item would be somebody else's payout.
         items = found.get("items") or []
-        return _result(items[0]) if items else None
+        mine = [i for i in items if i.get("reference_id") == idempotency_key]
+        return _result(mine[0]) if mine else None
 
 
 def _result(payout: Mapping[str, Any]) -> Result:
-    return Result(
-        gateway_ref=str(payout["id"]),
-        status=str(payout["status"]),
-        amount_paise=int(payout["amount"]),
-    )
+    """The payout, or GatewayUnavailable: a 200 we can't read may still have paid."""
+    try:
+        return Result(
+            gateway_ref=str(payout["id"]),
+            status=str(payout["status"]),
+            amount_paise=int(payout["amount"]),
+        )
+    except (KeyError, TypeError, ValueError) as err:
+        raise GatewayUnavailable("RazorpayX's answer has no id, status or amount") from err
 
 
 def _reason(response: httpx.Response) -> str:

@@ -53,12 +53,15 @@ def evaluate(
     cfg: AppSettings,
     final: bool = False,
     resolver: Resolver | None = None,
+    model_arm_names: Sequence[str] | None = None,
 ) -> list[ArmScore]:
     """Score every arm. With a resolver, arms 2 and 3 run too.
 
     A model arm with a reply missing from the cache (in replay mode), or one
     stopped by a usage limit, is reported as not run, with the reason, instead
     of being scored on part of the data. Replies fetched before the stop stay saved.
+    `model_arm_names` limits which model arms run (a free tier can't afford them all);
+    the others are reported as not run.
     """
     loaded = [load_batch(data_root, b) for b in batches]
     heldout = [d.info.batch for d in loaded if d.info.heldout]
@@ -68,10 +71,13 @@ def evaluate(
     tolerance = rupees(cfg.evaluation.decision_tolerance)
     rules = Rules.from_settings(cfg)
     arms: dict[str, ArmFn] = dict(ARMS)
-    if resolver is not None:
-        arms |= model_arms(resolver)
-    per_arm: dict[str, list[Scored]] = {arm: [] for arm in arms}
     not_run: dict[str, str] = {}
+    if resolver is not None:
+        for name, fn in model_arms(resolver).items():
+            arms[name] = fn
+            if model_arm_names is not None and name not in model_arm_names:
+                not_run[name] = "not selected for this run"
+    per_arm: dict[str, list[Scored]] = {arm: [] for arm in arms}
     for data in loaded:
         match = match_batch(data, cfg.matcher, state_codes)
         labels = load_labels(data_root, data.info.batch)

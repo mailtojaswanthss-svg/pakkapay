@@ -5,6 +5,7 @@ open http://127.0.0.1:8000/docs. Batches are queued by `invoiceguard run`.
 
 Only POST /decisions/{id}/approve, a named person's call, can approve a
 payout (bound B8). Nothing here pays: the executor does (Phase 9).
+POST /webhooks/razorpayx takes RazorpayX's signed status updates.
 
 Built for one reviewer on localhost: there is no login. The approver's name is
 whatever the reviewer types; it is recorded, not checked.
@@ -14,7 +15,7 @@ from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.orm import Session, sessionmaker
@@ -24,6 +25,8 @@ from invoiceguard.db.audit import verify_chain, write_atomically
 from invoiceguard.db.migrate import upgrade_to_head
 from invoiceguard.db.models import ApprovedInstruction, KillSwitch, QueueItem
 from invoiceguard.db.session import make_engine, make_session_factory
+from invoiceguard.payouts import webhook
+from invoiceguard.settings import EnvSettings
 
 DISCLAIMER = (
     "Demo on synthetic data only. Not tax or legal advice. Nothing here pays anyone: "
@@ -94,6 +97,10 @@ class ChainOut(BaseModel):
     reason: str | None = None
 
 
+class WebhookOut(BaseModel):
+    outcome: str
+
+
 class Health(BaseModel):
     status: str
     disclaimer: str
@@ -143,6 +150,16 @@ FactoryDep = Annotated[sessionmaker[Session], Depends(get_factory)]
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
+async def raw_body(request: Request) -> bytes:
+    """The body exactly as sent (the signature covers these bytes), up to a size limit."""
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > webhook.MAX_BODY_BYTES:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "body too large")
+    return body
+
+
 def _write[T](factory: sessionmaker[Session], write: Callable[[Session], T]) -> T:
     """One transaction; a refused request becomes 404 or 409 and writes nothing."""
     try:
@@ -153,7 +170,14 @@ def _write[T](factory: sessionmaker[Session], write: Callable[[Session], T]) -> 
         raise HTTPException(status.HTTP_409_CONFLICT, str(err)) from err
 
 
-def create_app(db_url: str | None = None) -> FastAPI:
+def _webhook_secret() -> str:
+    secret = EnvSettings().razorpayx_webhook_secret
+    return secret.get_secret_value() if secret else ""
+
+
+def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> FastAPI:
+    secret = _webhook_secret() if webhook_secret is None else webhook_secret
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = make_engine(upgrade_to_head(db_url))
@@ -220,6 +244,25 @@ def create_app(db_url: str | None = None) -> FastAPI:
                 queue.set_kill_switch(s, batch, set_by=body.set_by, reason=body.reason)
             ),
         )
+
+    @app.post("/webhooks/razorpayx")
+    def razorpayx_webhook(
+        body: Annotated[bytes, Depends(raw_body)],
+        factory: FactoryDep,
+        signature: Annotated[str, Header(alias="X-Razorpay-Signature")],
+        event_id: Annotated[str, Header(alias="x-razorpay-event-id", min_length=1, max_length=100)],
+    ) -> WebhookOut:
+        """A signed payout status update from RazorpayX. It can't approve or send a payout."""
+        if not secret:  # not 2xx, so Razorpay keeps the event and tries again
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "webhook secret not set")
+        try:
+            webhook.check_signature(body, signature, secret)
+            event = webhook.parse(body, event_id)
+        except webhook.BadSignature as err:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "bad signature") from err
+        except webhook.BadPayload as err:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(err)) from err
+        return WebhookOut(outcome=_write(factory, lambda s: webhook.receive(s, event)))
 
     @app.get("/audit/verify")
     def audit_verify(session: SessionDep) -> ChainOut:

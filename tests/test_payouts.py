@@ -358,8 +358,8 @@ def test_a_wrong_amount_from_the_gateway_is_never_recorded_as_paid(
             return dataclasses.replace(r, amount_paise=r.amount_paise + 1)
 
     run = execute_batch(factory, Overpays(factory), data, RULES)
-    assert run.states == {"FAILED": 1}
-    assert "expected" in actions(factory, "payout_failed")[0].outputs["error"]
+    assert run.states == {"NEEDS_REVIEW": 1}  # money moved, so never "FAILED"
+    assert "expected" in actions(factory, "payout_needs_review")[0].outputs["reason"]
 
 
 def test_a_rejected_request_fails_without_stopping_the_batch(
@@ -388,15 +388,16 @@ def test_unfinished_payouts_are_confirmed_later(
     assert execute_batch(factory, ledger, data, RULES).states == {"CONFIRMED": 2}
 
 
-def test_a_payout_that_ends_failed_is_marked_failed(
-    factory: sessionmaker[Session], data: BatchData
+@pytest.mark.parametrize(("ended", "state"), [("failed", "FAILED"), ("reversed", "REVERSED")])
+def test_a_payout_that_ends_unpaid_is_recorded_and_not_resent(
+    factory: sessionmaker[Session], data: BatchData, ended: str, state: str
 ) -> None:
     approve(factory, 1)
     ledger = SimulatedLedger(factory, status="processing")
     execute_batch(factory, ledger, data, RULES)
-    ledger.settle("reversed")
+    ledger.settle(ended)
     run = execute_batch(factory, ledger, data, RULES)
-    assert run.states == {"FAILED": 1}
+    assert run.states == {state: 1}
     assert count(factory, LedgerPayout) == 1  # not paid again: a person decides what next
 
 
@@ -440,7 +441,11 @@ def test_razorpayx_get_looks_the_key_up_by_reference_id() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.params["reference_id"] == REQ.idempotency_key
         assert request.url.params["account_number"] == "2323230000000000"
-        items = [{"id": "pout_1", "status": "processed", "amount": 118_000}]
+        ours = {"id": "pout_1", "status": "processed", "amount": 118_000}
+        items = [
+            {**ours, "id": "pout_0", "reference_id": "someone-else"},
+            {**ours, "reference_id": REQ.idempotency_key},
+        ]
         return httpx.Response(200, json={"entity": "collection", "count": 1, "items": items})
 
     assert gateway(handler).get(REQ.idempotency_key) == Result("pout_1", "processed", 118_000)

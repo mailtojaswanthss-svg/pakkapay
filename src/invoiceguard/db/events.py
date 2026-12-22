@@ -36,6 +36,8 @@ class EventType(StrEnum):
     PAYOUT_FAILED = "payout_failed"
     PAYOUT_CONFIRMED = "payout_confirmed"
     PAYOUT_REFUSED = "payout_refused"
+    PAYOUT_REVERSED = "payout_reversed"
+    PAYOUT_NEEDS_REVIEW = "payout_needs_review"
     KILL_SWITCH = "kill_switch"
 
 
@@ -142,6 +144,22 @@ class PayoutConfirmed(_Payload):
     gateway_ref: str
 
 
+class PayoutReversed(_Payload):
+    idempotency_key: str
+    gateway_ref: str
+    amount_paise: int = Field(gt=0)  # what came back
+    previous_state: str  # CONFIRMED when the bank returned it after success
+
+
+class PayoutNeedsReview(_Payload):
+    idempotency_key: str
+    gateway_ref: str
+    status: str
+    expected_paise: int = Field(gt=0)
+    gateway_paise: int
+    reason: str = Field(min_length=1)
+
+
 class KillSwitch(_Payload):
     set_by: str = Field(min_length=1)
     reason: str
@@ -161,6 +179,8 @@ SCHEMAS: dict[EventType, tuple[str, type[_Payload]]] = {
     EventType.PAYOUT_FAILED: ("system", PayoutFailed),
     EventType.PAYOUT_CONFIRMED: ("system", PayoutConfirmed),
     EventType.PAYOUT_REFUSED: ("system", PayoutRefused),
+    EventType.PAYOUT_REVERSED: ("system", PayoutReversed),
+    EventType.PAYOUT_NEEDS_REVIEW: ("system", PayoutNeedsReview),
     EventType.KILL_SWITCH: ("human", KillSwitch),
 }
 

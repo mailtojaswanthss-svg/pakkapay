@@ -112,6 +112,7 @@ def evaluate(
     provider: str | None = typer.Option(None, help="groq or claude (default: settings.yaml)"),
     model: str | None = typer.Option(None, help="Model for arms 2 and 3 (default: the provider's)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies"),
+    arms: str = typer.Option("", help="Model arms to run, comma-separated (default: all)"),
 ) -> None:
     """Score every arm built so far against the right answers and write eval/report.md.
 
@@ -135,7 +136,10 @@ def evaluate(
     )
     resolver = _resolver(cfg, data, cache, live, model, provider)
     try:
-        scores = run_evaluation(data, chosen, cfg, final=final, resolver=resolver)
+        picked = [a.strip() for a in arms.split(",") if a.strip()] or None
+        scores = run_evaluation(
+            data, chosen, cfg, final=final, resolver=resolver, model_arm_names=picked
+        )
     except API_ERRORS as err:
         _api_failed(err)
     except HeldOutRefused as err:

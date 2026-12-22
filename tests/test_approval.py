@@ -4,6 +4,9 @@ Every test queues dev batch 1 (rules only) through the real pipeline, then
 talks to the API. The held-out batch is never read.
 """
 
+import hashlib
+import hmac
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -25,6 +28,7 @@ from invoiceguard.evaluation.arms import ARM_RULES_ONLY, rules_only
 from invoiceguard.pipeline import BatchRecord, run_batch
 
 CFG = load_settings()
+WEBHOOK_SECRET = "whsec-for-tests-only"
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +41,9 @@ def dataset(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.fixture
 def client(dataset: Path, tmp_path: Path) -> Iterator[TestClient]:
     url = f"sqlite:///{(tmp_path / 'queue.db').as_posix()}"
-    with TestClient(create_app(url)) as c:  # startup runs the migrations
+    with TestClient(
+        create_app(url, webhook_secret=WEBHOOK_SECRET)
+    ) as c:  # startup runs the migrations
         c.app.state.done = run_batch(  # type: ignore[attr-defined]
             factory(c), load_batch(dataset, 1), CFG, ARM_RULES_ONLY, rules_only
         )
@@ -224,6 +230,16 @@ def test_the_kill_switch_stops_every_approval_in_its_batch(client: TestClient) -
 # --- bound B8: only a person, through the approval route, approves ----------------------
 
 
+def signed_webhook(c: TestClient, reference_id: str) -> Any:
+    """A correctly signed "it was paid" message: even that must not approve anything."""
+    entity = {"id": "pout_1", "amount": 1, "status": "processed", "reference_id": reference_id}
+    doc = {"event": "payout.processed", "payload": {"payout": {"entity": entity}}}
+    raw = json.dumps(doc).encode()
+    signature = hmac.new(WEBHOOK_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+    headers = {"X-Razorpay-Signature": signature, "x-razorpay-event-id": "evt-b8"}
+    return c.post("/webhooks/razorpayx", content=raw, headers=headers)
+
+
 def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     """v1's H5 test: call every other route; nothing is approved. Then the approval route is."""
     first, second = items(client, "pending")[:2]
@@ -233,12 +249,14 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
         ("POST", "/decisions/{item_id}/reject"),
         ("POST", "/batches/{batch}/kill"),
         ("GET", "/audit/verify"),
+        ("POST", "/webhooks/razorpayx"),
     }
     assert client.get("/health").status_code == 200
     assert client.get("/batches/1/queue").status_code == 200
     assert reject(client, second).status_code == 200
     assert client.post("/batches/2/kill", json={"set_by": "O", "reason": "r"}).status_code == 200
     assert client.get("/audit/verify").status_code == 200
+    assert signed_webhook(client, first["document"]["invoice_id"]).status_code == 200
     spec = client.get("/openapi.json").json()["paths"]
     routes = {(method.upper(), path) for path, ops in spec.items() for method in ops}
     assert routes - called == {("POST", "/decisions/{item_id}/approve")}, "new route: add it"

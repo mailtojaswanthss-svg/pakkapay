@@ -205,6 +205,7 @@ class EnvSettings(BaseSettings):
     razorpayx_key_id: SecretStr | None = None  # test-mode keys only (rzp_test_...)
     razorpayx_key_secret: SecretStr | None = None
     razorpayx_account_number: str | None = None  # the test-mode debit account
+    razorpayx_webhook_secret: SecretStr | None = None  # set when creating the webhook
     database_url: str = "sqlite:///invoiceguard.db"
     ollama_host: str = "http://127.0.0.1:11434"
 

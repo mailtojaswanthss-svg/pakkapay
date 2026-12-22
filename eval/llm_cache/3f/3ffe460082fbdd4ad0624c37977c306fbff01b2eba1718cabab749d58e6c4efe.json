@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b1-i0181\",\"proposed_status\":\"NOT_IN_2B\",\"matched_row_ids\":[],\"evidence\":[{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"INV-0379\",\"row_id\":\"b1-r0031\",\"row_value\":\"INV-0388\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-04-25\",\"row_id\":\"b1-r0031\",\"row_value\":\"2026-04-09\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b961,615.07\",\"row_id\":\"b1-r0031\",\"row_value\":\"\u20b961,615.07\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b93,080.75\",\"row_id\":\"b1-r0031\",\"row_value\":\"\u20b93,080.75\"},{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"INV-0379\",\"row_id\":\"b1-r0037\",\"row_value\":\"INV-0379\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-04-25\",\"row_id\":\"b1-r0037\",\"row_value\":\"2026-04-25\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b961,615.07\",\"row_id\":\"b1-r0037\",\"row_value\":\"\u20b934,389.00\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b93,080.75\",\"row_id\":\"b1-r0037\",\"row_value\":\"\u20b91,719.45\"}],\"reason_code\":\"NO_ROW_FOUND\",\"confidence\":0.95}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 2702,
+  "output_tokens": 2275
+ }
+}

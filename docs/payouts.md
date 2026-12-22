@@ -30,11 +30,12 @@ Run: `uv run invoiceguard pay --batch 1` (simulated) or
   **Not yet tried against the real API:** there are no test keys yet. It is
   tested against a mock transport built from Razorpay's docs (read 19 Dec 2026).
 
-Errors come in two kinds, and the difference matters:
+Errors come in three kinds, and the difference matters:
 
 | Kind | Meaning | Executor does |
 |---|---|---|
-| `GatewayUnavailable` | No usable answer: timeout, connection lost, 5xx, 429. **The payout may have been made.** | Marks it FAILED_RETRYABLE, parks the rest as PENDING, stops |
+| `GatewayUnavailable` | No usable answer: timeout, connection lost, 5xx, 408, 409, 429, or a 200 we can't read. **The payout may have been made.** | Marks it FAILED_RETRYABLE, parks the rest as PENDING, stops |
+| `GatewayMisconfigured` | The gateway refused *us* (401, 403), not this payout. | Marks it FAILED_RETRYABLE, stops the run. Fix the keys and run again |
 | `GatewayRejected` | The gateway refused it (4xx, no fund account). Nothing was paid. | Marks it FAILED, carries on with the next |
 
 ## The idempotency key (bound B7)
@@ -52,17 +53,22 @@ after a crash reuses it and can never create a second payout.
 
 Razorpay warns never to retry with a *new* key while the first payout may still
 be processing: both would be paid. The executor never changes a key. A payout
-that ends `failed` or `reversed` is marked FAILED and left for a person.
+that ends `failed` is marked FAILED, one that ends `reversed` is marked REVERSED,
+and both are left for a person.
 
 ## What happens to each approved payout
 
 ```
-APPROVED ──► SUBMITTING ──► SENT ──► CONFIRMED
-   │             │            └────► FAILED            (ended failed / reversed)
+APPROVED ──► SUBMITTING ──► SENT ──► CONFIRMED ──► REVERSED
+   │             │            ├────► REVERSED      (the bank returned the money)
+   │             │            └────► FAILED        (ended failed / cancelled / rejected)
    │             ├─► FAILED_RETRYABLE  (no answer: may have gone out)
    │             └─► FAILED            (gateway refused it)
    ├─► REFUSED                         (a bound failed right before paying)
    └─► PENDING                         (the run stopped before reaching it)
+
+NEEDS_REVIEW: money may have moved in a way nobody expected (a different amount,
+or a payment for something we thought was refused). Counts as money out (B1).
 ```
 
 For each payout, in order:
@@ -79,13 +85,52 @@ For each payout, in order:
    *before* the gateway is called. After a crash, the executor knows exactly
    which calls may have gone out.
 3. **Call the gateway.** On success: SENT and `payout_sent`. If the gateway's
-   answer has a different amount, it is never recorded as paid (FAILED).
+   answer has a different amount, it goes to a person (NEEDS_REVIEW).
 4. **Resume.** On the next run, anything SUBMITTING or FAILED_RETRYABLE is first
    looked up by its key. If the gateway has it, it is recorded as SENT
    (`found_on_retry: true`) and **not sent again**. If it doesn't, it is sent
    with the same key. If the look-up itself fails, nothing is sent and the run stops.
-5. **Confirm.** SENT payouts are looked up: `processed` becomes CONFIRMED;
-   `failed`, `reversed`, `cancelled` or `rejected` becomes FAILED.
+5. **Confirm.** SENT payouts are looked up: `processed` becomes CONFIRMED,
+   `reversed` becomes REVERSED, and `failed`, `cancelled` or `rejected` becomes FAILED.
+
+## Webhooks (added 22 Dec 2026)
+
+`POST /webhooks/razorpayx` takes RazorpayX's status updates
+([`payouts/webhook.py`](../src/invoiceguard/payouts/webhook.py)). Polling alone
+misses one case: RazorpayX can report a payout `processed` and later `reversed`.
+
+- **Signed.** The HMAC-SHA256 of the raw body must match `X-Razorpay-Signature`.
+  A wrong signature gets 401 and nothing is recorded. With no secret set, every
+  webhook gets 503, so Razorpay keeps retrying.
+- **Repeated or out of order.** Razorpay promises neither once-only nor ordered
+  delivery. Each event id is applied once. That header is not covered by the
+  signature, so the state rules must also be safe to repeat, and they are. A
+  property test shuffles and repeats the events: with a reversal among them, the
+  payout always ends REVERSED.
+- **One set of rules.** Webhooks and polling both go through `states.apply_result`.
+- **No power.** A webhook can't approve or send anything (bound B8's test sends a
+  correctly signed one).
+- The body is not stored, because real ones carry bank details.
+
+To use it, set `RAZORPAYX_WEBHOOK_SECRET` in `.env`. Not yet tried with real
+Razorpay webhooks; that needs a test account and a public URL.
+
+## Bugs found in review (22 Dec 2026)
+
+Reviewed as if by a payments engineer. Each has a test in
+`tests/test_payout_hardening.py`, written first and failing before the fix.
+
+| Bug | What would have happened |
+|---|---|
+| Wrong API keys (401) were treated as "this payout was refused" | One bad key marks every approved payout permanently FAILED |
+| A payment of a different amount was marked FAILED | The books say "not paid" while money has left, and B1 stops counting it |
+| The same thing found on resume raised an error nobody caught | The run crashes |
+| A look-up refused with a 4xx was not caught | The run crashes |
+| A 200 with unreadable JSON was not caught | The run crashes, though a resume would have recovered |
+| Two `pay` commands at once could reopen a finished payout | The payout is recorded as sent twice. The key still stopped a second payment |
+
+The earlier 100-crash demo passed with all six present: it injected outages,
+crashes and lost replies, but never a *wrong* answer.
 
 ## Measured
 
@@ -107,7 +152,7 @@ For each payout, in order:
   - B1 (a payment made since approval) and B10 (a hold past its review date)
     refuse at pay time;
   - a document changed after approval is not paid;
-  - a wrong amount from the gateway is not recorded as paid;
+  - a wrong amount from the gateway goes to a person;
   - a rejected request doesn't stop the batch;
   - late confirmation; a payout that ends reversed;
   - RazorpayX request shape, look-up, error kinds, missing fund account, live keys refused.
@@ -145,5 +190,8 @@ attempt of every run.** 76 runs ended with all 20 payouts confirmed; the other
 - The kill switch is checked inside the write-ahead transaction. A switch set
   in the moment between that commit and the gateway call doesn't stop that one
   call; it stops every call after it.
-- No webhooks. Razorpay recommends them over polling for status; the executor
-  polls once per run.
+- **A missed reversal.** Confirmed payouts are not polled again, so a reversal is
+  seen only through its webhook. If webhooks are off for longer than Razorpay's
+  24 hours of retries, it is missed until someone checks.
+- **REVERSED, FAILED and NEEDS_REVIEW have no follow-up route.** A person sees
+  them but can't yet approve a fresh payout for the same invoice in the same batch.

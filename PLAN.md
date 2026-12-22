@@ -321,6 +321,8 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 12. UI | Queue + report page (D1) | AppTest or Playwright smoke test |
 | 13. Ship | `docs/architecture.md`, README top section, video script, mock panel | The Owner approves the push (push gate) |
 
+**Threshold rule, written 19 Dec 2026 before any batch-2 model reply existed** (Part 0, #11). On batch 2, using arm 3's proposals (no verifier, so the model's own accuracy shows), `verifier.min_confidence` is the lowest of 0.5, 0.7 and 0.9 at which the proposals at or above it had the right status at least 90% of the time, counting all of them together. If fewer than 5 proposals sit at or above a value, that value can't be chosen. If no value qualifies, it is 0.9. The table and the choice are reported as they come out, and the value is then frozen with the other settings before batch 3 is read.
+
 If time runs short, cut from the bottom: UI first, then the RazorpayX gateway (the simulated ledger stays), then the Sonnet comparison.
 
 ---
@@ -655,6 +657,35 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 **Deviations from the plan:**
 - Crashes are simulated inside the process (an exception nothing catches), not by killing the OS process, so the demo databases skip fsync to keep 100 runs fast (about 30 s).
 - The demo approves on behalf of the person running it, through the real approval route, in demo databases only.
+
+### Phase 11: final evaluation (in progress)
+**Built:** `evaluate --arms` runs chosen model arms only, because arm 2 needs about 2M tokens a batch and the free tier allows 200K a day.
+
+**Batch 1, live on Groq's free tier (`openai/gpt-oss-20b`), finished 22 Dec 2026.** The first attempt (19 Dec) stopped on a dropped connection; the second resumed from the saved replies. 19 of 200 invoices went to the model: 59 replies, 88,057 tokens in and 40,037 out, $0.
+
+| Arm | Status right | Sent to a person | Over-released |
+|---|---|---|---|
+| Rules only | 195/200 | 17 | ₹0 |
+| Rules + LLM | 192/200 | 18 | ₹0 |
+| Rules + LLM + verifier | 188/200 | 24 | ₹0 |
+
+**The LLM arms did worse than the rules on this batch.** Arms 3 and 4 send the model all 19 invoices the matcher leaves open, including the 14 that the rules-only fallbacks already settle correctly. The verifier sent 11 of 19 proposals to a person. This is a development batch and one small model, so it is not the final result.
+
+### Payout review: six fixes and webhooks (done, 22 Dec 2026)
+Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.
+
+**Found and fixed:** six defects in the payout code, each proven by a failing test first. They are listed in [docs/payouts.md](docs/payouts.md). The 100-crash demo had missed them because it never injected a *wrong* answer from the gateway.
+
+**Built:**
+- `payouts/states.py`: one function decides what a gateway answer means. New states: REVERSED (money came back, even after CONFIRMED) and NEEDS_REVIEW (money may have moved unexpectedly; still counts against B1).
+- `payouts/webhook.py`, `POST /webhooks/razorpayx`, migration 0004: signed, de-duplicated RazorpayX webhooks.
+- README: new top section; v1's results moved to [docs/v1/RESULTS.md](docs/v1/RESULTS.md).
+
+**Changed on purpose:** two old tests expected FAILED for a wrong amount and for a reversal. They had the wrong expectation written down, so they now expect NEEDS_REVIEW and REVERSED.
+
+**Gaps the review found but did not fix:** no review screen (Phase 12); the approver's name is typed, not proven by a login; no route to re-approve a reversed payout; RazorpayX untried live.
+
+**Buildathon check (22 Dec 2026):** the 5 September cohort is closed. The official form says it was reopened for future cohorts and AI Builder Intern roles. The page asks for a public repo, a 5-minute pitch video and the architecture; the Track 4 bar is at least 50 synthetic records, a measured match rate and an honest exception list.
 
 ## Working rules (carried over from v1)
 - No push, submission or spending without the Owner's explicit go-ahead. Before any push: a secret scan, the disclaimer, the diff shown, then a clear yes.

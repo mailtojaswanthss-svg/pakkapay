@@ -245,8 +245,9 @@ class Payout(Base):
     """The executor's record of one approved instruction (PLAN.md, 4.9; Phase 9).
 
     APPROVED -> SUBMITTING -> SENT -> CONFIRMED, or -> FAILED_RETRYABLE / PENDING
-    (retried later with the same key), REFUSED (a bound failed at pay time) or
-    FAILED (the gateway refused it, or the payout ended failed).
+    (retried later with the same key), REFUSED (a bound failed at pay time),
+    FAILED (no money left), REVERSED (the bank returned it, even after CONFIRMED)
+    or NEEDS_REVIEW (money may have moved in a way nobody expected).
     """
 
     __tablename__ = "payouts"
@@ -264,6 +265,19 @@ class Payout(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
     updated_at: Mapped[str]  # ISO 8601 UTC
+
+
+class WebhookEvent(Base):
+    """One RazorpayX webhook, once per event id. The body is not kept: it has bank details."""
+
+    __tablename__ = "webhook_events"
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    event_id: Mapped[str] = mapped_column(String(100), unique=True)
+    event: Mapped[str]
+    gateway_ref: Mapped[str | None]
+    status: Mapped[str | None]
+    outcome: Mapped[str]  # applied | no_change | ignored | unknown_payout
+    received_at: Mapped[str]  # ISO 8601 UTC
 
 
 class LedgerPayout(Base):

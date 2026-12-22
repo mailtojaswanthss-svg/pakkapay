@@ -15,7 +15,8 @@ from typing import Protocol
 
 KEY_LENGTH = 32  # RazorpayX accepts 4-36 characters; 32 hex characters = 128 bits
 FINAL_OK = "processed"
-FINAL_FAILED = frozenset({"failed", "reversed", "cancelled", "rejected"})
+REVERSED_STATUS = "reversed"  # the money came back, possibly after "processed"
+FINAL_FAILED = frozenset({"failed", "cancelled", "rejected"})
 
 
 def idempotency_key(batch: int, invoice_id: str, action: str, amount_paise: int) -> str:
@@ -46,6 +47,10 @@ class GatewayUnavailable(Exception):
 
 class GatewayRejected(Exception):
     """The gateway refused the request; no payout was made for it."""
+
+
+class GatewayMisconfigured(Exception):
+    """The gateway refused *us* (wrong keys, no permission), not this payout. Stop the run."""
 
 
 class PayoutGateway(Protocol):

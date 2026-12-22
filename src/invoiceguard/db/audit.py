@@ -113,7 +113,8 @@ def _lost_race(err: Exception) -> bool:
     """True if another writer got there first (retry); False for any other error."""
     text = str(err)
     if isinstance(err, IntegrityError):
-        return "audit_log" in text and "UNIQUE" in text.upper()
+        raced = "audit_log" in text or "webhook_events" in text
+        return raced and "UNIQUE" in text.upper()
     return "database is locked" in text
 
 

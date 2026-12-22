@@ -362,3 +362,21 @@ def test_the_verifier_stops_a_reckless_model(dataset: Path, tmp_path: Path) -> N
     assert verified.llm_live_calls == 0  # arm 4 reuses arm 3's saved replies
     report = render(list(by_arm.values()), INFO)
     assert "## Verifier" in report and "| V_TOTALS |" in report
+
+
+def test_only_the_chosen_model_arms_run(dataset: Path, tmp_path: Path) -> None:
+    backend = _Unsure()
+    resolver = Resolver(
+        CFG,
+        ReplyCache(tmp_path),
+        backend=backend,
+        live=True,
+        provider="claude",
+        guard=fast_guard(CFG.resolver.providers["claude"].limits),
+    )
+    scores = evaluate(dataset, [1], CFG, resolver=resolver, model_arm_names=[ARM_RULES_LLM])
+    by_arm = {s.arm: s for s in scores}
+    assert by_arm[ARM_LLM_ONLY].not_run == "not selected for this run"
+    assert by_arm[ARM_RULES_LLM].not_run == "" and by_arm[ARM_RULES_LLM].n == 200
+    assert by_arm[ARM_RULES_ONLY].n == 200
+    assert backend.calls == by_arm[ARM_RULES_LLM].llm_invoices  # arm 2 made no call

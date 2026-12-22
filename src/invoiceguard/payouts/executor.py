@@ -15,9 +15,9 @@ For every approved instruction of a batch, in order:
 4. **Resume.** Next run, anything that may have gone out (SUBMITTING,
    FAILED_RETRYABLE) is first looked up by its key; only if the gateway has
    no such payout is it sent, with the same key. One key, one payout (B7).
-5. **Confirm.** SENT payouts are looked up; `processed` becomes CONFIRMED, a
-   failed final status becomes FAILED (a person decides what next; per
-   Razorpay's guidance a new key is only ever used after a failure).
+5. **Confirm.** SENT payouts are looked up and `states.apply_result` decides
+   what the answer means. The webhook (`webhook.py`) uses the same function, so
+   polling and webhooks can't disagree.
 
 Every state change is written with its audit event in one transaction.
 """
@@ -36,8 +36,7 @@ from invoiceguard.db.events import EventType, record
 from invoiceguard.db.models import ApprovedInstruction, Payout, QueueItem
 from invoiceguard.domain import Action, InvoiceStatus, normalise_invoice_number
 from invoiceguard.payouts.gateway import (
-    FINAL_FAILED,
-    FINAL_OK,
+    GatewayMisconfigured,
     GatewayRejected,
     GatewayUnavailable,
     PayoutGateway,
@@ -45,13 +44,23 @@ from invoiceguard.payouts.gateway import (
     Result,
     idempotency_key,
 )
+from invoiceguard.payouts.states import (
+    APPROVED,
+    MAYBE_SENT,
+    MONEY_OUT,
+    PENDING,
+    REFUSED,
+    SENT,
+    SUBMITTING,
+    TO_DO,
+    apply_result,
+    mark_failed,
+    set_state,
+)
 from invoiceguard.policy import Decision, Rules, paid_so_far, violations
 
-APPROVED, SUBMITTING, SENT, CONFIRMED = "APPROVED", "SUBMITTING", "SENT", "CONFIRMED"
-FAILED_RETRYABLE, PENDING, REFUSED, FAILED = "FAILED_RETRYABLE", "PENDING", "REFUSED", "FAILED"
-MAYBE_SENT = frozenset({SUBMITTING, FAILED_RETRYABLE})
-TO_DO = frozenset({APPROVED, PENDING}) | MAYBE_SENT
-MONEY_OUT = frozenset({SUBMITTING, FAILED_RETRYABLE, SENT, CONFIRMED})  # counted against B1
+# A look-up that fails, for any reason, says nothing about the payout itself.
+LOOK_UP_ERRORS = (GatewayUnavailable, GatewayMisconfigured, GatewayRejected)
 
 
 @dataclass
@@ -69,13 +78,6 @@ class _Stop(Exception):
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
-
-
-def _set(session: Session, p: Payout, state: str, **fields: object) -> None:
-    p.state = state
-    p.updated_at = _now()
-    for name, value in fields.items():
-        setattr(p, name, value)
 
 
 def _decision(item: QueueItem) -> Decision:
@@ -156,12 +158,14 @@ def recheck(session: Session, p: Payout, data: BatchData, rules: Rules, as_of: d
 def _write_ahead(
     session: Session, p: Payout, data: BatchData, rules: Rules, as_of: date, gateway: str
 ) -> bool:
-    """Commit SUBMITTING before the call. False if a bound refused the payout."""
+    """Commit SUBMITTING before the call. False if the payout must not be sent."""
+    if p.state not in TO_DO:  # another run, or a webhook, finished it since we looked
+        return False
     if kill_switch(session, p.batch) is not None:
         raise _Stop("kill switch")
     reasons = recheck(session, p, data, rules, as_of)
     if reasons:
-        _set(session, p, REFUSED, last_error="; ".join(reasons))
+        set_state(session, p, REFUSED, last_error="; ".join(reasons))
         record(
             session,
             EventType.PAYOUT_REFUSED,
@@ -171,7 +175,7 @@ def _write_ahead(
             reasons=reasons,
         )
         return False
-    _set(session, p, SUBMITTING, attempts=p.attempts + 1, last_error=None)
+    set_state(session, p, SUBMITTING, attempts=p.attempts + 1, last_error=None)
     record(
         session,
         EventType.PAYOUT_INTENT,
@@ -184,35 +188,6 @@ def _write_ahead(
         gateway=gateway,
     )
     return True
-
-
-def _sent(session: Session, p: Payout, result: Result, *, found_on_retry: bool) -> None:
-    if result.amount_paise != p.amount_paise:  # never trust a mismatched answer
-        raise GatewayRejected(f"gateway paid {result.amount_paise}, expected {p.amount_paise}")
-    _set(session, p, SENT, gateway_ref=result.gateway_ref, gateway_status=result.status)
-    record(
-        session,
-        EventType.PAYOUT_SENT,
-        batch=p.batch,
-        invoice_id=p.invoice_id,
-        idempotency_key=p.idempotency_key,
-        gateway_ref=result.gateway_ref,
-        status=result.status,
-        found_on_retry=found_on_retry,
-    )
-
-
-def _failed(session: Session, p: Payout, error: str, *, retryable: bool) -> None:
-    _set(session, p, FAILED_RETRYABLE if retryable else FAILED, last_error=error)
-    record(
-        session,
-        EventType.PAYOUT_FAILED,
-        batch=p.batch,
-        invoice_id=p.invoice_id,
-        idempotency_key=p.idempotency_key,
-        error=error,
-        retryable=retryable,
-    )
 
 
 def _reload(session: Session, payout_id: int) -> Payout:
@@ -238,7 +213,10 @@ def _pay_one(
         found = gateway.get(key)
         if found is not None:
             write_atomically(
-                factory, lambda s: _sent(s, _reload(s, payout_id), found, found_on_retry=True)
+                factory,
+                lambda s: apply_result(
+                    s, _reload(s, payout_id), found, found_on_retry=True, settle=False
+                ),
             )
             return
 
@@ -252,49 +230,23 @@ def _pay_one(
     except GatewayUnavailable as err:
         _record_failure(factory, payout_id, str(err), retryable=True)
         raise _Stop(f"gateway unavailable at {request.invoice_id}: {err}") from err
+    except GatewayMisconfigured as err:  # every later payout would be refused the same way
+        _record_failure(factory, payout_id, str(err), retryable=True)
+        raise _Stop(f"gateway refused our credentials: {err}") from err
     except GatewayRejected as err:
         _record_failure(factory, payout_id, str(err), retryable=False)
         return
-    try:
-        write_atomically(
-            factory, lambda s: _sent(s, _reload(s, payout_id), result, found_on_retry=False)
-        )
-    except GatewayRejected as err:
-        _record_failure(factory, payout_id, str(err), retryable=False)
+    write_atomically(
+        factory, lambda s: apply_result(s, _reload(s, payout_id), result, settle=False)
+    )
 
 
 def _record_failure(
     factory: sessionmaker[Session], payout_id: int, error: str, *, retryable: bool
 ) -> None:
     write_atomically(
-        factory, lambda s: _failed(s, _reload(s, payout_id), error, retryable=retryable)
+        factory, lambda s: mark_failed(s, _reload(s, payout_id), error, retryable=retryable)
     )
-
-
-def _confirm(session: Session, p: Payout, result: Result) -> None:
-    if result.status == FINAL_OK:
-        _set(session, p, CONFIRMED, gateway_status=result.status)
-        record(
-            session,
-            EventType.PAYOUT_CONFIRMED,
-            batch=p.batch,
-            invoice_id=p.invoice_id,
-            idempotency_key=p.idempotency_key,
-            gateway_ref=result.gateway_ref,
-        )
-    elif result.status in FINAL_FAILED:
-        _set(session, p, FAILED, gateway_status=result.status)
-        record(
-            session,
-            EventType.PAYOUT_FAILED,
-            batch=p.batch,
-            invoice_id=p.invoice_id,
-            idempotency_key=p.idempotency_key,
-            error=f"payout ended {result.status}",
-            retryable=False,
-        )
-    else:
-        p.gateway_status = result.status  # still on its way
 
 
 def _ids(factory: sessionmaker[Session], batch: int, states: frozenset[str]) -> list[int]:
@@ -327,26 +279,26 @@ def execute_batch(
     except _Stop as stop:
         run.stopped = str(stop)
         write_atomically(factory, lambda s: _park(s, batch))
-    except GatewayUnavailable as err:  # the look-up before a resend failed
-        run.stopped = f"gateway unavailable: {err}"
+    except LOOK_UP_ERRORS as err:  # the look-up before a resend failed: send nothing
+        run.stopped = f"gateway unavailable, look-up failed: {err}"
         write_atomically(factory, lambda s: _park(s, batch))
     if not run.stopped:
         for payout_id in _ids(factory, batch, frozenset({SENT})):
             try:
                 found = gateway.get(_key(factory, payout_id))
-            except GatewayUnavailable as err:
+            except LOOK_UP_ERRORS as err:
                 run.stopped = f"gateway unavailable while confirming: {err}"
                 break
             if found is not None:
-                _record_confirm(factory, payout_id, found)
+                _record_answer(factory, payout_id, found)
     with factory() as s:
         run.states = Counter(s.scalars(select(Payout.state).filter_by(batch=batch)))
         run.chain = verify_chain(s)
     return run
 
 
-def _record_confirm(factory: sessionmaker[Session], payout_id: int, found: Result) -> None:
-    write_atomically(factory, lambda s: _confirm(s, _reload(s, payout_id), found))
+def _record_answer(factory: sessionmaker[Session], payout_id: int, found: Result) -> None:
+    write_atomically(factory, lambda s: apply_result(s, _reload(s, payout_id), found))
 
 
 def _key(factory: sessionmaker[Session], payout_id: int) -> str:
@@ -357,4 +309,4 @@ def _key(factory: sessionmaker[Session], payout_id: int) -> str:
 def _park(session: Session, batch: int) -> None:
     """After a stop, untouched payouts wait as PENDING for the next run."""
     for p in session.scalars(select(Payout).filter_by(batch=batch, state=APPROVED)):
-        _set(session, p, PENDING)
+        set_state(session, p, PENDING)

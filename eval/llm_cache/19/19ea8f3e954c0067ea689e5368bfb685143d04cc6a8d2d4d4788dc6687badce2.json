@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b1-i0167\",\"proposed_status\":\"SPLIT_MATCH\",\"matched_row_ids\":[\"b1-r0102\",\"b1-r0103\"],\"evidence\":[{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"KPX00106\",\"row_id\":\"b1-r0102\",\"row_value\":\"KPX00106\"},{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"KPX00106\",\"row_id\":\"b1-r0103\",\"row_value\":\"KPX00107\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-04-23\",\"row_id\":\"b1-r0102\",\"row_value\":\"2026-04-23\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-04-23\",\"row_id\":\"b1-r0103\",\"row_value\":\"2026-04-23\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b920,000.65\",\"row_id\":\"b1-r0102\",\"row_value\":\"\u20b96,235.00\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b920,000.65\",\"row_id\":\"b1-r0103\",\"row_value\":\"\u20b913,765.65\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b91,800.06\",\"row_id\":\"b1-r0102\",\"row_value\":\"\u20b9561.15\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b91,800.06\",\"row_id\":\"b1-r0103\",\"row_value\":\"\u20b91,238.91\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b91,800.06\",\"row_id\":\"b1-r0102\",\"row_value\":\"\u20b9561.15\"},{\"field\":\"TAX\",\"invoice_value\":\"\u20b91,800.06\",\"row_id\":\"b1-r0103\",\"row_value\":\"\u20b91,238.91\"},{\"field\":\"SUPPLIER_GSTIN\",\"invoice_value\":\"33ISTFK9245A1Z0\",\"row_id\":\"b1-r0102\",\"row_value\":\"33ISTFK9245A1Z0\"},{\"field\":\"SUPPLIER_GSTIN\",\"invoice_value\":\"33ISTFK9245A1Z0\",\"row_id\":\"b1-r0103\",\"row_value\":\"33ISTFK9245A1Z0\"},{\"field\":\"GSTR3B_FILED_ON\",\"invoice_value\":\"2026-05-20\",\"row_id\":\"filing\",\"row_value\":\"2026-05-20\"}],\"reason_code\":\"PARTS_ADD_UP\",\"confidence\":0.9}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 3649,
+  "output_tokens": 4115
+ }
+}
