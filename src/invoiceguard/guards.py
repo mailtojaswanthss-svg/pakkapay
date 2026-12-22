@@ -24,11 +24,21 @@ class UnverifiedConfigError(RuntimeError):
     """Raised when results would be published from unverified GST config."""
 
 
-def is_private(path: Path, private_dir: Path = PRIVATE_DIR) -> bool:
-    return path.resolve().is_relative_to(private_dir.resolve())
+class RealRecordsError(RuntimeError):
+    """Raised when a step that only makes sense on made-up data is asked to use real books."""
 
 
-def assert_cloud_allowed(path: Path, provider: str, private_dir: Path = PRIVATE_DIR) -> None:
+def is_private(path: Path, private_dir: Path | None = None) -> bool:
+    return path.resolve().is_relative_to((private_dir or PRIVATE_DIR).resolve())
+
+
+def assert_made_up(path: Path, step: str) -> None:
+    """Call before inventing records or payments for the books in `path`."""
+    if is_private(path):
+        raise RealRecordsError(f"{path} holds real records, and {step}")
+
+
+def assert_cloud_allowed(path: Path, provider: str, private_dir: Path | None = None) -> None:
     """Call before sending any file's content to `provider`."""
     if provider not in LOCAL_PROVIDERS and is_private(path, private_dir):
         raise PrivacyError(

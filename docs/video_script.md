@@ -48,5 +48,5 @@ Holding GST is not my invention; ClearTax offers it. What I built is the proof b
 | What if the AI is confidently wrong? | Code checks every value it names against the records. Then a person approves |
 | How do you never pay twice? | Each payment has its own key. After a timeout I look the key up before sending again |
 | What was hardest? | Pick a real one: "No answer from the bank" does not mean "failed" |
-| What would you do with three months? | Real GSTR-2B data, RazorpayX live, PDF reading, then one friendly business to test with |
+| What would you do with three months? | Try a real GSTR-2B file, RazorpayX live, PDF reading, then one friendly business to test with |
 | What is weak here? | Made-up data that I designed myself. Real invoices will be messier |

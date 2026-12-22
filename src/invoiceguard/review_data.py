@@ -7,6 +7,7 @@ help a person judge it. Callers must check that the batch was queued first, so t
 held-out batch is not read before its one final run.
 """
 
+import csv
 import json
 from collections.abc import Iterable
 from datetime import date
@@ -15,7 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-from invoiceguard.data_gen.files import BatchData, load_batch
+from invoiceguard.data_gen.files import BatchData, batch_dir, load_batch
 from invoiceguard.db.events import EventType
 from invoiceguard.db.models import AuditEvent, QueueItem
 from invoiceguard.domain import (
@@ -24,7 +25,11 @@ from invoiceguard.domain import (
     PurchaseInvoice,
     SupplierFiling,
     normalise_invoice_number,
+    rupees,
 )
+
+LEFT_OUT_FILE = "left_out.csv"
+LEFT_OUT_COLUMNS = ("Line", "Supplier", "GSTIN", "Invoice", "Total", "Why a person must look")
 
 RowRole = Literal["matched", "chosen_by_ai", "considered"]
 
@@ -35,6 +40,16 @@ class SupplierOut(BaseModel):
     gstin: str
     gstr1_filed_on: date | None  # None: not filed as far as the run date shows
     gstr3b_filed_on: date | None
+    filing_known: bool = True  # False: nobody has said, so never call it "not filed"
+
+
+class LeftOutOut(BaseModel):
+    """An invoice of the business's own that was set aside before any rule looked at it."""
+
+    supplier: str
+    invoice_number: str
+    total_paise: int
+    reason: str
 
 
 class ContextOut(BaseModel):
@@ -42,6 +57,8 @@ class ContextOut(BaseModel):
     return_period: str
     as_of: date
     suppliers: list[SupplierOut]
+    left_out: list[LeftOutOut] = []
+    own_books: bool = False  # a business's real records, not the made-up ones
 
 
 class RowOut(BaseModel):
@@ -67,7 +84,25 @@ def load_records(root: Path, batch: int) -> BatchData:
         raise RecordsUnavailable(f"the source files for batch {batch} are not here") from err
 
 
-def context(data: BatchData) -> ContextOut:
+def left_out(root: Path, batch: int) -> list[LeftOutOut]:
+    path = batch_dir(root, batch) / LEFT_OUT_FILE
+    if not path.exists():  # the made-up batches have none
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return [
+            LeftOutOut(
+                supplier=r["Supplier"],
+                invoice_number=r["Invoice"],
+                total_paise=rupees(r["Total"]),
+                reason=r["Why a person must look"],
+            )
+            for r in csv.DictReader(f)
+        ]
+
+
+def context(
+    data: BatchData, own_books: bool = False, left_out: Iterable[LeftOutOut] = ()
+) -> ContextOut:
     filings = {f.supplier_gstin: f for f in data.filings}
     as_of = data.info.as_of
 
@@ -78,6 +113,8 @@ def context(data: BatchData) -> ContextOut:
         buyer=data.buyer.name,
         return_period=data.info.return_period,
         as_of=as_of,
+        own_books=own_books,
+        left_out=list(left_out),
         suppliers=[
             SupplierOut(
                 vendor_id=v.vendor_id,
@@ -85,6 +122,7 @@ def context(data: BatchData) -> ContextOut:
                 gstin=v.gstin,
                 gstr1_filed_on=known(f.gstr1_filed_on) if f else None,
                 gstr3b_filed_on=known(f.gstr3b_filed_on) if f else None,
+                filing_known=f is not None,
             )
             for v in data.vendors
             for f in [filings.get(v.gstin)]

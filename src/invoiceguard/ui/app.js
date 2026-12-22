@@ -1,5 +1,5 @@
 // The app shell: loads a batch, switches pages, and holds the controls every page shares.
-import { $, api, ask, batchName, el } from "./lib.js";
+import { $, api, ask, batchName, el, labelBooks } from "./lib.js";
 import { activity } from "./activity.js";
 import { closeDoor, openDoor } from "./door.js";
 import { overview, periodText } from "./overview.js";
@@ -34,6 +34,7 @@ async function load() {
   Object.assign(state, { queue, chain, context });
   state.payouts = new Map(payouts.map((p) => [p.invoice_id, p]));
   state.suppliers = new Map((context?.suppliers ?? []).map((s) => [s.vendor_id, s]));
+  labelBooks(context?.own_books);
   const kill = queue.kill_switch;
   $("buyer").textContent = context?.buyer ?? "PakkaPay";
   $("period").textContent = context ? periodText(context) : `Batch ${batchName(b)}`;

@@ -1,5 +1,7 @@
 """Command line: `uv run invoiceguard --help`."""
 
+import io
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
@@ -12,6 +14,7 @@ from invoiceguard.logging_setup import configure_logging
 
 if TYPE_CHECKING:
     from invoiceguard.agent.resolver import Resolver
+    from invoiceguard.books.load import Prepared
     from invoiceguard.settings import AppSettings
 
 CACHE_DIR = Path("eval/llm_cache")
@@ -36,6 +39,9 @@ STATUS_STYLE = {
 @app.callback()
 def main(verbose: bool = typer.Option(False, "--verbose", "-v", help="Debug logging")) -> None:
     configure_logging(verbose)
+    for stream in (sys.stdout, sys.stderr):  # Windows can't write a rupee sign to a file or pipe
+        if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
 
 
 @app.command()
@@ -409,12 +415,18 @@ def pay_command(
     from invoiceguard.data_gen.files import load_batch
     from invoiceguard.db.migrate import upgrade_to_head
     from invoiceguard.db.session import make_engine, make_session_factory
+    from invoiceguard.guards import RealRecordsError, assert_made_up
     from invoiceguard.payouts.executor import execute_batch
     from invoiceguard.payouts.gateway import PayoutGateway
     from invoiceguard.payouts.ledger import SimulatedLedger
     from invoiceguard.payouts.razorpayx import NotConfigured, RazorpayXGateway
     from invoiceguard.policy import Rules
 
+    try:
+        assert_made_up(data, "no real bank is connected, so a payment here would not be real")
+    except RealRecordsError as err:
+        typer.secho(f"Refused: {err}.", fg="red", err=True)
+        raise typer.Exit(code=2) from err
     cfg = load_settings()
     if batch == cfg.data_gen.heldout_batch and not final:
         typer.secho(
@@ -464,6 +476,7 @@ def follow_up_command(
     from invoiceguard.db.session import make_engine, make_session_factory
     from invoiceguard.domain import format_rupees
     from invoiceguard.followup import NothingToFollowUp, run_follow_up
+    from invoiceguard.guards import RealRecordsError
 
     cfg = load_settings()
     if batch == cfg.data_gen.heldout_batch:
@@ -472,6 +485,9 @@ def follow_up_command(
     factory = make_session_factory(make_engine(upgrade_to_head(db_url)))
     try:
         number, done = run_follow_up(factory, data, batch, cfg)
+    except RealRecordsError as err:
+        typer.secho(f"Refused: {err}.", fg="red", err=True)
+        raise typer.Exit(code=2) from err
     except NothingToFollowUp as err:
         typer.secho(f"Nothing to do: {err}. Approve and pay the batch first.", fg="yellow")
         raise typer.Exit(code=2) from err
@@ -526,6 +542,150 @@ def disable_user_command(
         typer.secho(f"Not changed: {err}.", fg="red", err=True)
         raise typer.Exit(code=2) from err
     typer.echo(f"{name} can no longer sign in.")
+
+
+BOOKS = Path("data/private/books")
+
+
+def _books_db(books: Path) -> str:
+    import logging
+
+    logging.getLogger("alembic").setLevel(logging.WARNING)  # set-up lines nobody needs here
+    from invoiceguard.db.migrate import upgrade_to_head
+
+    return upgrade_to_head(f"sqlite:///{(books.resolve() / 'pakkapay.db').as_posix()}")
+
+
+def _private_folder(books: Path) -> None:
+    from invoiceguard.guards import PRIVATE_DIR, is_private
+
+    if not is_private(books):
+        typer.secho(
+            f"Refused: real books stay inside {PRIVATE_DIR}, which git ignores and which is "
+            "never sent to an AI service.",
+            fg="red",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+
+
+@app.command("check-books")
+def check_books_command(
+    purchases: Path = typer.Option(..., exists=True, dir_okay=False, help="Purchase list, CSV"),
+    gstr2b: list[Path] = typer.Option(
+        ..., exists=True, dir_okay=False, help="GSTR-2B JSON from the GST portal (repeat for parts)"
+    ),
+    name: str = typer.Option(..., help="Your business's name"),
+    paid: Path | None = typer.Option(None, exists=True, help="What you already paid, CSV"),
+    on: str | None = typer.Option(None, help="Check date, like 25-05-2026 (default: today)"),
+    books: Path = typer.Option(BOOKS, help="Where to keep the books, inside data/private"),
+) -> None:
+    """Check your own purchases against your own GSTR-2B, on this computer only.
+
+    Plain rules decide; no AI model and no internet are used. Nothing is paid.
+    """
+    from datetime import date
+
+    from invoiceguard.books import load, values
+    from invoiceguard.books.answers import NOT_FILED, NOT_LISTED, NeedsAnswers
+    from invoiceguard.books.gstr2b import BadFile
+    from invoiceguard.config import load_settings
+    from invoiceguard.db.session import make_engine, make_session_factory
+    from invoiceguard.domain import format_rupees
+    from invoiceguard.review_data import LEFT_OUT_FILE
+
+    _private_folder(books)
+    cfg = load_settings()
+    try:
+        as_of = values.day(on) if on else date.today()
+        ready = load.prepare(
+            books,
+            name=name,
+            purchases_file=purchases,
+            gstr2b_files=gstr2b,
+            payments_file=paid,
+            as_of=as_of,
+            heldout_batch=cfg.data_gen.heldout_batch,
+        )
+    except NeedsAnswers as ask:
+        typer.secho("GSTR-2B does not say everything. Fill in the last column of:", fg="yellow")
+        for path in ask.paths:
+            typer.echo(f"  {path}")
+        typer.echo(f"  suppliers: the day GSTR-3B was filed, or {NOT_FILED!r} (see the GST portal)")
+        typer.echo(f"  credit notes: the invoice it reduces, or {NOT_LISTED!r} if not in your list")
+        typer.echo("Then run this command again. Nothing was checked yet.")
+        raise typer.Exit(code=2) from ask
+    except ValueError as err:  # BadFile, or a bad --on date
+        lead = "" if isinstance(err, BadFile) else "--on: "
+        typer.secho(f"Not checked: {lead}{err}", fg="red", err=True)
+        raise typer.Exit(code=2) from err
+
+    done = load.save_and_check(
+        books, ready, make_session_factory(make_engine(_books_db(books))), cfg
+    )
+    decisions = done.run.decisions
+    info = ready.data.info
+    batch = info.batch
+    waiting = sum(d.release_paise for d in decisions)
+    typer.echo(f"Batch {batch}: {len(decisions)} invoices checked against {info.return_period}")
+    typer.echo(f"  waiting for your approval: {done.queued} ({format_rupees(waiting)})")
+    typer.echo(f"  GST held: {format_rupees(sum(d.hold_paise for d in decisions))}")
+    typer.echo(f"  stopped for a person: {sum(not d.release_paise for d in decisions)}")
+    if ready.left_out:
+        typer.secho(
+            f"  not checked, needs a person: {len(ready.left_out)}, listed in "
+            f"{books / f'batch_{batch}' / LEFT_OUT_FILE}",
+            fg="yellow",
+        )
+    for note in _book_notes(ready, paid is None):
+        typer.secho(f"Note: {note}", fg="yellow")
+    if not done.chain.ok:
+        typer.secho(f"Audit chain BROKEN at event {done.chain.first_bad_id}", fg="red", err=True)
+        raise typer.Exit(code=1)
+    typer.echo("See it: uv run invoiceguard open-books")
+
+
+def _book_notes(ready: "Prepared", no_payments: bool) -> list[str]:
+    notes = []
+    if no_payments:
+        notes.append("no --paid list was given, so invoices you already paid are not caught")
+    if ready.ignored_payments:
+        notes.append(f"{ready.ignored_payments} past payments are to suppliers not in this list")
+    if ready.after_period:
+        notes.append(f"{ready.after_period} invoices are newer than this GSTR-2B, so GST is held")
+    if ready.rounded_off:
+        notes.append(f"{ready.rounded_off} totals were rounded off; taxable + GST is used instead")
+    if ready.not_read:
+        parts = ", ".join(f"{k} ({n})" for k, n in sorted(ready.not_read.items()))
+        notes.append(f"these GSTR-2B sections were not read: {parts}")
+    return notes
+
+
+@app.command("open-books")
+def open_books_command(
+    books: Path = typer.Option(BOOKS, help="The folder check-books used"),
+    port: int = typer.Option(8000, help="Port to listen on"),
+) -> None:
+    """Open your own checked books in the browser, on this computer only."""
+    import uvicorn
+
+    from invoiceguard.api import create_app
+
+    _private_folder(books)
+    if not (books / "pakkapay.db").exists():
+        typer.secho("Nothing to open yet. Run check-books first.", fg="yellow", err=True)
+        raise typer.Exit(code=2)
+    url = _books_db(books)
+    typer.echo(
+        f"First time? Make an account: uv run invoiceguard add-user --name You --db-url {url}"
+    )
+    typer.echo(f"PakkaPay: http://127.0.0.1:{port}")
+    uvicorn.run(
+        create_app(url, webhook_secret="", data_dir=books),
+        host="127.0.0.1",
+        port=port,
+        log_level="warning",
+    )
 
 
 @app.command("demo")

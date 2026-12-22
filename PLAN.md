@@ -81,7 +81,7 @@ The brief is strong on positioning and the eval harness. Checked against the rep
 
 **Limits we state up front:**
 - The data is synthetic, so real GSTR-2B quirks (amendments, IMS pending invoices, late uploads) are only partly modelled.
-- "Supplier filed GSTR-3B" is an input flag. We don't read it from the GST portal.
+- "Supplier filed GSTR-3B" is an input flag. We don't read it from the GST portal. (Phase 15 adds loading a business's own files; it asks a person for this.)
 
 ---
 
@@ -741,6 +741,21 @@ The Owner asked to close the gaps behind a self-review of 7.5/10 (student projec
 **Found while building:** counting our own earlier payouts both as prior payouts and as executor records would have refused every follow-up payment. They are now matched by key and counted once, and a returned first payment stops the GST. The browser tests then caught a stop button that did nothing while a batch was loading, and a page check caught a stray "false" on ordinary payments. Both are fixed and tested.
 
 **Not built, on purpose:** PDF reading, real GSTR-2B access, a second sign-in factor. **Not possible here:** RazorpayX live (needs the Owner's test keys).
+
+### Phase 15: a business's own files (done, 22 Dec 2026)
+The Owner asked to fix the weak points that code can fix. "Only made-up data" was the largest. No setting, prompt, matcher, verifier, policy or evaluation code changed, so the frozen final test is not affected.
+
+**Built:**
+- `books/`, `invoiceguard check-books` and `open-books`: a purchase list (CSV) and the portal's GSTR-2B JSON become a batch for the unchanged pipeline, rules only. Records must sit in `data/private/`.
+- It asks a person for the two things GSTR-2B doesn't say (GSTR-3B filing, and which invoice a credit note reduces), and sets aside what the rules can't judge, with the reason.
+- `pay` and `follow-up` refuse real records, because one simulates the bank and the other makes up a GSTR-2B.
+- [docs/own_books.md](docs/own_books.md), [docs/interview_guide.md](docs/interview_guide.md), an example in `examples/own_books/`.
+
+**Checked:** batch 1 written out as portal JSON and CSV and read back gives the same decisions, except for GSTINs that only a separate supplier list could show to be wrong; none of those is paid in full.
+
+**Not checked:** a real file from the portal. The field names come from two public sources, not from GSTN.
+
+**Found while building:** a purchase list without HSN codes could not be read back after saving (fixed). `follow-up`, and the new command, would crash on the rupee sign when Windows sent the output to a file (fixed). **The frozen matcher has a gap:** it checks GSTR-3B before credit notes, so an invoice with both problems gets its goods value released in full. It is recorded in [docs/matcher.md](docs/matcher.md) and as an expected failure in `tests/test_matcher.py`, to be fixed after batch 3 is scored. If batch 3 is then scored again, both scores are reported.
 
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.

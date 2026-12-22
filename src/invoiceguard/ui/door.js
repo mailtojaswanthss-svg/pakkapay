@@ -1,5 +1,5 @@
 // The sign-in page. In the public demo a visitor picks a made-up person; there is no password.
-import { $, api, el } from "./lib.js";
+import { $, api, el, labelBooks } from "./lib.js";
 
 const ABOUT = {
   approver: "Can approve, reject and stop payments",
@@ -9,7 +9,8 @@ const ABOUT = {
 export async function openDoor(enter) {
   document.body.className = "signed-out";
   $("door").hidden = false;
-  const { demo_people: people } = await api("/auth/people");
+  const { demo_people: people, own_books: own } = await api("/auth/people");
+  labelBooks(own);
   $("entry").replaceChildren(...(people.length ? demo(people, enter) : passwordForm(enter)));
   $("entry").querySelector("button, input").focus();
 }

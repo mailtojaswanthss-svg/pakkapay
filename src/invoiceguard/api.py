@@ -56,6 +56,7 @@ from invoiceguard.db.models import (
 from invoiceguard.db.session import make_engine, make_session_factory
 from invoiceguard.demo_site import DEMO_PEOPLE, DemoSite
 from invoiceguard.domain import rupees
+from invoiceguard.guards import is_private
 from invoiceguard.payouts import webhook
 from invoiceguard.settings import EnvSettings
 
@@ -142,6 +143,7 @@ class PersonOut(BaseModel):
 
 class SignInPage(BaseModel):
     demo_people: list[PersonOut]  # empty unless this is the public demo
+    own_books: bool = False  # a business looking at its real records
 
 
 class InstructionOut(BaseModel):
@@ -337,6 +339,7 @@ def create_app(
 ) -> FastAPI:
     secret = _webhook_secret() if webhook_secret is None else webhook_secret
     secure_cookie = EnvSettings().cookie_secure
+    own_books = is_private(data_dir)
     lockout = auth.Lockout()
     api = APIRouter(dependencies=[Depends(current_user)])  # signed-in people only
 
@@ -393,7 +396,9 @@ def create_app(
     def sign_in_page() -> SignInPage:
         """Who a visitor may be in the public demo; empty anywhere else."""
         people = DEMO_PEOPLE if demo is not None else ()
-        return SignInPage(demo_people=[PersonOut(name=n, role=r) for n, r in people])
+        return SignInPage(
+            demo_people=[PersonOut(name=n, role=r) for n, r in people], own_books=own_books
+        )
 
     @app.post("/auth/sign-in")
     def sign_in(body: SignInIn, response: Response, factory: FactoryDep) -> PersonOut:
@@ -469,7 +474,9 @@ def create_app(
     @api.get("/batches/{batch}/context")
     def read_context(batch: BatchNo, session: SessionDep) -> review_data.ContextOut:
         """The batch's buyer, period and suppliers, with what each supplier has filed."""
-        return review_data.context(_records(session, batch))
+        return review_data.context(
+            _records(session, batch), own_books, review_data.left_out(data_dir, batch)
+        )
 
     @api.get("/batches/{batch}/invoices/{invoice_id}/evidence")
     def read_evidence(

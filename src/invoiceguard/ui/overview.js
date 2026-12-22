@@ -15,6 +15,7 @@ export function overview(state) {
   }
   return [
     hero(state, held, waiting),
+    setAside(state.context?.left_out ?? []),
     el("section", { className: "sheet" },
       el("h2", { textContent: `Where ${shortMoney(sum(docs, (d) => d.total_paise))} of invoices goes` }),
       moneyBar(totals),
@@ -58,6 +59,13 @@ function table(title, note, head, rows) {
       ? el("table", {}, el("thead", {}, el("tr", {}, head.map((h, n) => el("th", { textContent: h, className: n ? "num" : "", scope: "col" })))), el("tbody", {}, rows))
       : el("p", { className: "note", textContent: "None in this batch." }),
   );
+}
+
+// Invoices from a business's own files that no rule was allowed to settle.
+function setAside(rows) {
+  return rows.length > 0 && table("Not checked, look at these yourself", "The rules can't judge these safely, so they are not in the payments list.", ["Invoice", "Total"], rows.map((r) =>
+    el("tr", {}, el("td", {}, `${r.supplier}, ${r.invoice_number}`, el("small", { textContent: `Why: ${r.reason}` })),
+      el("td", { className: "num", textContent: money(r.total_paise) }))));
 }
 
 function byStatus(docs, amount) {
@@ -128,7 +136,8 @@ function progress(state) {
       step(n("approved"), "Approved", "#/payments?show=approved"),
       step(paid, "Confirmed by the bank", "#/payments?show=approved"),
       step(trouble, "Payment problems", "#/payments?show=trouble")),
-    el("p", { className: "note" }, "Approving does not send money. The separate command ", el("code", { textContent: `invoiceguard pay --batch ${state.batch}` }), " checks every limit again and then pays."),
+    state.context?.own_books ? el("p", { className: "note", textContent: "Approving does not send money. Download the approved list from Payments and pay it from your bank. Take off any TDS first: PakkaPay does not work it out." })
+      : el("p", { className: "note" }, "Approving does not send money. The separate command ", el("code", { textContent: `invoiceguard pay --batch ${state.batch}` }), " checks every limit again and then pays."),
   );
 }
 

@@ -294,7 +294,7 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     assert reject(client, second).status_code == 200
     assert client.post("/batches/2/kill", json={"reason": "r"}).status_code == 200
     assert client.get("/audit/verify").status_code == 200
-    assert client.get("/auth/people").json() == {"demo_people": []}
+    assert client.get("/auth/people").json() == {"demo_people": [], "own_books": False}
     assert client.get("/auth/me").json() == {"name": "Owner", "role": "approver"}
     assert client.post("/auth/demo", json={"name": "Asha Rao"}).status_code == 404
     wrong = {"name": "Owner", "password": "not a real one"}

@@ -1,6 +1,6 @@
 # Architecture
 
-> Demo, not tax advice. Synthetic data only.
+> Demo, not tax advice. All results are on synthetic data.
 
 **In one line:** rules decide what they can, an AI is asked about the rest, code checks its answer, a person approves, and only then does a separate program pay.
 
@@ -53,7 +53,8 @@ flowchart TB
 
 ## What a real company would still need
 
-- Real GSTR-2B downloads (through a licensed GST provider) and invoice reading from PDFs.
+- `check-books` tried on a real GSTR-2B file. It reads the portal's JSON as public documentation describes it, and was tested on made-up files only ([own_books.md](own_books.md)).
+- GSTR-2B and GSTR-3B status fetched automatically (through a licensed GST provider), TDS, held GST re-checked against a real later GSTR-2B, and invoice reading from PDFs.
 - RazorpayX tried live. It is written and tested against a copy built from their docs only.
 - Postgres instead of SQLite, company-wide sign-in with a second factor, and an outside security test.
 - The audit log's last hash stored somewhere else. Today someone with full database access could rebuild the whole chain.

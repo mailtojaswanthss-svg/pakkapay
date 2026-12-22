@@ -332,3 +332,16 @@ def test_no_wrong_decision_on_a_dev_batch(dataset: Path, batch_no: int) -> None:
     _check_rows_claimed_once(data, out)
     # The rules must settle most of the batch, or the resolver is doing the matcher's job.
     assert out.by_status()[S.UNRESOLVED] < len(out.results) * 0.15
+
+
+@pytest.mark.xfail(strict=True, reason="known gap, frozen until batch 3 is scored: docs/matcher.md")
+@pytest.mark.parametrize("problem", ["3B not filed", "tax short in 2B"])
+def test_a_credit_note_is_noticed_even_with_another_problem(problem: str) -> None:
+    filed = None if problem == "3B not filed" else AS_OF - timedelta(days=5)
+    heads = (CGST - rupees(100), SGST - rupees(100), 0) if problem == "tax short in 2B" else None
+    rows = [
+        row("R1", "INV-1", heads=heads),
+        row("R2", "CN-1", taxable=rupees(4_000), credit_note_for="INV-1"),
+    ]
+    data = batch([invoice("I1", "INV-1")], rows, filings=[filing(V_IN, filed)])
+    assert run(data).results[0].status in (S.CREDIT_NOTE, S.UNRESOLVED)

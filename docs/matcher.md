@@ -107,3 +107,9 @@ For typos, the right row ranks first among the candidates every time (8 of 8 in 
 - the development-batch check above.
 
 `tests/test_domain.py` covers the number normaliser.
+
+## Known gap (found 22 Dec 2026, after the freeze)
+
+Step 4 (GSTR-3B not filed) and the tax shortfall in step 5 come before the credit-note check. An invoice with a credit note *and* one of those problems gets its GST held, but its goods value is released in full, without taking off the credit note. A person still approves it, but the page does not mention the note.
+
+No invoice in batches 1 and 2 was over-released, so the development scores don't show it. The matcher is frozen until batch 3 is scored, so the gap stays and `tests/test_matcher.py` records it as an expected failure. `check-books` is not affected: it sets aside every invoice that has a credit note.

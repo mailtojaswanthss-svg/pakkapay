@@ -98,6 +98,12 @@ export const STATUS = {
   CREDIT_NOTE: "Supplier issued a credit note",
   UNRESOLVED: "No safe answer found",
 };
+// The page is written for the public demo; a business's own books must not be called made-up.
+export function labelBooks(own) {
+  if (!own) return;
+  for (const p of document.querySelectorAll(".demo")) p.textContent = "Your own books, kept on this computer. Not tax advice. No bank is connected.";
+}
+
 export const statusText = (d) => STATUS[d.status] ?? d.status;
 
 // Where an invoice's money goes. Fixed order and colour everywhere.

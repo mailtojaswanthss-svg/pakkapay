@@ -27,6 +27,7 @@ from invoiceguard.data_gen.followup import a_month_later
 from invoiceguard.db.models import AuditEvent, Payout, QueueItem
 from invoiceguard.domain import Action, PriorPayout, PurchaseInvoice
 from invoiceguard.evaluation.arms import ARM_RULES_ONLY, rules_only
+from invoiceguard.guards import assert_made_up
 from invoiceguard.payouts.states import CONFIRMED
 from invoiceguard.pipeline import BatchRecord, run_batch
 from invoiceguard.review_data import row_roles
@@ -131,6 +132,7 @@ def run_follow_up(
     factory: sessionmaker[Session], root: Path, batch: int, cfg: AppSettings
 ) -> tuple[int, BatchRecord]:
     """Check a batch's held GST against a later (made-up) GSTR-2B. Returns the new batch."""
+    assert_made_up(root, "the follow-up makes up next month's GSTR-2B")
     if origin(batch) != batch:
         raise NothingToFollowUp(f"{batch} is itself a follow-up; use batch {origin(batch)}")
     with factory() as session:

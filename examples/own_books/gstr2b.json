@@ -1,0 +1,139 @@
+{
+ "data": {
+  "gstin": "33AAACB1111K1ZD",
+  "rtnprd": "042026",
+  "docdata": {
+   "b2b": [
+    {
+     "ctin": "33AAAPL1234C1ZL",
+     "trdnm": "Lakshmi Hardware",
+     "supfildt": "11-05-2026",
+     "supprd": "042026",
+     "inv": [
+      {
+       "inum": "LH/101",
+       "typ": "R",
+       "dt": "03-04-2026",
+       "pos": "33",
+       "rev": "N",
+       "itcavl": "Y",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 40000,
+         "cgst": 3600,
+         "sgst": 3600,
+         "igst": 0,
+         "cess": 0
+        }
+       ]
+      },
+      {
+       "inum": "LH/117",
+       "typ": "R",
+       "dt": "18-04-2026",
+       "pos": "33",
+       "rev": "N",
+       "itcavl": "Y",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 12500,
+         "cgst": 1125,
+         "sgst": 1125,
+         "igst": 0,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "27AABCF5678D1ZK",
+     "trdnm": "Far Mills Pvt Ltd",
+     "supfildt": "10-05-2026",
+     "supprd": "042026",
+     "inv": [
+      {
+       "inum": "FM-0042",
+       "typ": "R",
+       "dt": "07-04-2026",
+       "pos": "33",
+       "rev": "N",
+       "itcavl": "Y",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 85000,
+         "cgst": 0,
+         "sgst": 0,
+         "igst": 15300,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "ctin": "29AAGCS4321E1ZI",
+     "trdnm": "Sagar Packaging",
+     "supfildt": "11-05-2026",
+     "supprd": "042026",
+     "inv": [
+      {
+       "inum": "SP/26-27/9",
+       "typ": "R",
+       "dt": "11-04-2026",
+       "pos": "33",
+       "rev": "N",
+       "itcavl": "Y",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 22000,
+         "cgst": 0,
+         "sgst": 0,
+         "igst": 3960,
+         "cess": 0
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "cdnr": [
+    {
+     "ctin": "33AAAPL1234C1ZL",
+     "trdnm": "Lakshmi Hardware",
+     "supfildt": "11-05-2026",
+     "supprd": "042026",
+     "nt": [
+      {
+       "typ": "C",
+       "dt": "25-04-2026",
+       "pos": "33",
+       "rev": "N",
+       "itcavl": "Y",
+       "items": [
+        {
+         "num": 1,
+         "rt": 18,
+         "txval": 2000,
+         "cgst": 180,
+         "sgst": 180,
+         "igst": 0,
+         "cess": 0
+        }
+       ],
+       "ntnum": "LH/CN/3"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

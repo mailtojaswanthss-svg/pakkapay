@@ -290,7 +290,7 @@ async function loadProof(d, box) {
     el("div", { className: "scroll" }, el("table", { className: "compare" },
       el("thead", {}, el("tr", {}, el("td", {}), ["Your books", ...head].map((h) => el("th", { textContent: h, scope: "col" })))),
       el("tbody", {}, body))),
-    el("p", { className: filed ? "fact good" : "fact bad", textContent: filed ? `Supplier filed GSTR-3B on ${day(filed)}` : "Supplier had not filed GSTR-3B by the check date" }),
+    el("p", { className: filed ? "fact good" : "fact bad", textContent: filed ? `Supplier filed GSTR-3B on ${day(filed)}` : !filing ? "Nobody has said whether this supplier filed GSTR-3B" : "Supplier had not filed GSTR-3B by the check date" }),
     ...proof.prior_payouts.map((p) => el("p", { className: "fact", textContent: `Already paid ${money(p.amount_paise)} on ${day(p.paid_on)}` })),
   );
 }

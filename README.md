@@ -58,6 +58,7 @@ Every step is written to a hash-chained audit log.
 
   Every arm released ₹0 too much. **Giving the LLM more work made things worse than rules alone.** The last design, now the default, saves one invoice per batch: a small gain, and too small to prove much.
 - RazorpayX has not been called for real: there are no test keys yet. It is tested against a mock built from Razorpay's docs.
+- **A known bug, left alone until the final score.** If an invoice has a credit note and its supplier also hasn't filed GSTR-3B, the rules hold the GST but pay the full goods value, ignoring the credit note ([docs/matcher.md](docs/matcher.md)). Fixing it now would change what the final test measures. `check-books` is not affected.
 - The browser demo is not hosted yet. It runs on your machine, or from the Docker image.
 
 ## Design choices worth a look
@@ -91,6 +92,15 @@ uv run pytest                                       # all tests
 
 Also: `doctor` checks the setup, `match` runs the matcher alone, and `pilot` estimates model cost before spending (`--live` needs a free `GROQ_API_KEY`).
 
+### Check your own books
+
+Give it your purchase list (CSV) and the GSTR-2B JSON from the GST portal. Everything stays on your computer, only plain rules are used, and nothing is paid. It asks about what GSTR-2B doesn't say, and never guesses. **It has not been tried on a real portal file yet.** An example to try is included: [docs/own_books.md](docs/own_books.md).
+
+```bash
+uv run invoiceguard check-books --name "Your business" --purchases purchases.csv --gstr2b gstr2b.json
+uv run invoiceguard open-books
+```
+
 ## Synthetic data
 
 Three seeded batches of 200 invoices across 25 vendors. Batch 3 is held out: it is never tuned on and is scored once. The same seed always gives byte-identical files. The case mix per batch is exact, not cherry-picked:
@@ -121,6 +131,7 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fi
 | `approval/queue.py`, `api.py` | The approval queue: review documents with their hash, approve/reject (named person, exact amount), kill switch; FastAPI routes ([docs/approval.md](docs/approval.md)) |
 | `ui/`, `review_data.py` | The web app (overview, payments, suppliers, activity): plain HTML, CSS and JavaScript over the API, no build step; and the read-only records it shows |
 | `auth.py` | Accounts, passwords (scrypt), sign-in sessions, roles |
+| `books/` | A business's own files: reads the CSV and the GSTR-2B JSON, asks what they don't say, sets aside what rules can't judge ([docs/own_books.md](docs/own_books.md)) |
 | `followup.py` | Held GST a month later, run as a new batch through every same check |
 | `demo_site.py`, `demo_seed.py` | The public demo: made-up people and a private copy of the data per visitor |
 | `payouts/` | The executor (write-ahead, re-checks, resume, confirm), `states.py` (what each gateway answer means), signed RazorpayX webhooks, the gateway interface, the simulated ledger and the RazorpayX test-mode gateway ([docs/payouts.md](docs/payouts.md)) |
@@ -140,6 +151,8 @@ Version 1 was a GST invoice checker with OCR and a risk model. It is kept at the
 - [docs/resolver.md](docs/resolver.md): the LLM resolver: read-only tools, the proposal schema, the reply cache, and cost before spending
 - [docs/verifier.md](docs/verifier.md): the verifier: every check, what testing found, and its measured results
 - [docs/architecture.md](docs/architecture.md): the whole design on one page, and why
+- [docs/own_books.md](docs/own_books.md): checking your own purchase list and GSTR-2B: what it asks, refuses and leaves to you
+- [docs/interview_guide.md](docs/interview_guide.md): the project in plain words, with likely questions
 - [docs/video_script.md](docs/video_script.md): the 5-minute walkthrough, with likely questions
 - [docs/comparison.md](docs/comparison.md): what RazorpayX, ClearTax, Ramp and BILL offer, and what is different here
 - [docs/approval.md](docs/approval.md): the approval queue: routes, why an approval covers only what was shown, the kill switch, the B8 tests, limits
@@ -156,7 +169,7 @@ Version 1 was a GST invoice checker with OCR and a risk model. It is kept at the
 
 ## Privacy
 
-Local mode is the default. `data/private/` is git-ignored and refused by every cloud provider in code (tested). v2 uses synthetic data only.
+Local mode is the default. `data/private/` is git-ignored and refused by every cloud provider in code (tested). `check-books` keeps your records there and nowhere else. Everything measured in this README uses synthetic data.
 
 ## Licence
 

@@ -28,7 +28,7 @@ export function suppliers(state, id) {
 }
 
 function filed(s) {
-  if (s.gstr3b_filed_on === undefined) return el("span", { className: "fact", textContent: "Unknown" });
+  if (s.gstr3b_filed_on === undefined || !s.filing_known) return el("span", { className: "fact", textContent: "Unknown" });
   return s.gstr3b_filed_on
     ? el("span", { className: "fact good", textContent: `Filed ${day(s.gstr3b_filed_on)}` })
     : el("span", { className: "fact bad", textContent: "Not filed" });
