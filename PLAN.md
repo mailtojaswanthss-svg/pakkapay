@@ -327,7 +327,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 9. `payouts` ✅ | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
 | 10. Failure demo ✅ | 3 scenarios + the 100-run randomised test | Zero double payments |
 | 11. Final eval | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
-| 12. UI | Queue + report page (D1) | AppTest or Playwright smoke test |
+| 12. UI ✅ | Queue + report page (D1) | AppTest or Playwright smoke test |
 | 13. Ship | `docs/architecture.md`, README top section, video script, mock panel | The Owner approves the push (push gate) |
 
 **Threshold rule, written 19 Dec 2026 before any batch-2 model reply existed** (Part 0, #11). On batch 2, using arm 3's proposals (no verifier, so the model's own accuracy shows), `verifier.min_confidence` is the lowest of 0.5, 0.7 and 0.9 at which the proposals at or above it had the right status at least 90% of the time, counting all of them together. If fewer than 5 proposals sit at or above a value, that value can't be chosen. If no value qualifies, it is 0.9. The table and the choice are reported as they come out, and the value is then frozen with the other settings before batch 3 is read.
@@ -685,6 +685,16 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 
 **Batch 2, live, 22 Dec 2026:** stopped by Groq's daily limit with 17 of its 18 model invoices answered. The API allows this account 100 requests a day, not the 1,000 in Groq's docs, so the per-run limit is now 90. The replies are saved. No batch-2 score has been read yet.
 
+### Phase 12: review screen (done, 22 Dec 2026)
+**Built:** `ui/` (plain HTML, CSS and JavaScript served by the API), and three read-only routes: batches, payouts, and one invoice's history. Details in [docs/approval.md](docs/approval.md).
+
+**Checked in a browser** on batch 1 decided by arm 5, in a throwaway database: approving without a name is refused; three quick clicks approve one invoice; a decision made elsewhere is refused with the reason; reject needs a reason; a paid payout shows as confirmed; stopping the batch disables approval; no sideways scrolling at 375 px.
+
+**Deviations from the plan:**
+- **Not Streamlit (D1).** Approvals must go through the API route (B8), so Streamlit would have meant a second server and a new dependency.
+- The report page is not built; `eval/report.md` stays the report.
+- No automated browser test ("done when" asked for one). The browser checks were done by hand.
+
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.
 
@@ -697,7 +707,7 @@ Not a planned phase. The Owner asked for a review of the work as Razorpay would 
 
 **Changed on purpose:** two old tests expected FAILED for a wrong amount and for a reversal. They had the wrong expectation written down, so they now expect NEEDS_REVIEW and REVERSED.
 
-**Gaps the review found but did not fix:** no review screen (Phase 12); the approver's name is typed, not proven by a login; no route to re-approve a reversed payout; RazorpayX untried live.
+**Gaps the review found but did not fix:** no review screen (built later the same day, Phase 12); the approver's name is typed, not proven by a login; no route to re-approve a reversed payout; RazorpayX untried live.
 
 **Buildathon check (22 Dec 2026):** the 5 September cohort is closed. The official form says it was reopened for future cohorts and AI Builder Intern roles. The page asks for a public repo, a 5-minute pitch video and the architecture; the Track 4 bar is at least 50 synthetic records, a measured match rate and an honest exception list.
 

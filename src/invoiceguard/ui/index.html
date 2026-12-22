@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InvoiceGuard payment review</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <header class="cover">
+    <h1>InvoiceGuard</h1>
+    <label>Batch <select id="batch"></select></label>
+    <label class="who">Your name <input id="approver" maxlength="80" autocomplete="name" placeholder="Recorded with each decision"></label>
+    <button id="refresh" class="on-cover" type="button">Refresh</button>
+    <button id="stop" class="on-cover" type="button">Stop this batch</button>
+  </header>
+  <p id="stopped" class="stopped" hidden></p>
+  <main>
+    <section class="queue" aria-label="Invoices">
+      <div class="filters" id="filters" role="group" aria-label="Show"></div>
+      <input id="search" type="search" aria-label="Search invoices" placeholder="Search invoice, supplier or GSTIN">
+      <ul id="list"></ul>
+    </section>
+    <article id="voucher" class="voucher" tabindex="-1" aria-live="polite"></article>
+  </main>
+  <footer>
+    <p id="chain"></p>
+    <p>Demo on synthetic data. Not tax or legal advice. Approving here pays nobody: <code>invoiceguard pay</code> does, after checking every limit again.</p>
+  </footer>
+  <dialog id="ask">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <label>Reason <textarea id="ask-reason" rows="3" maxlength="2000" required></textarea></label>
+      <div class="buttons">
+        <button value="ok" id="ask-ok" class="danger">OK</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

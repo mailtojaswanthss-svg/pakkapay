@@ -1,7 +1,8 @@
 """HTTP API for the approval queue (PLAN.md, 4.8).
 
 Run it with `uv run fastapi dev` (the entrypoint is set in pyproject.toml) and
-open http://127.0.0.1:8000/docs. Batches are queued by `invoiceguard run`.
+open http://127.0.0.1:8000 for the review screen (`ui/`, plain HTML and JavaScript
+that only calls the routes below) or /docs for the routes. Batches are queued by `invoiceguard run`.
 
 Only POST /decisions/{id}/approve, a named person's call, can approve a
 payout (bound B8). Nothing here pays: the executor does (Phase 9).
@@ -11,19 +12,22 @@ Built for one reviewer on localhost: there is no login. The approver's name is
 whatever the reviewer types; it is recorded, not checked.
 """
 
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from invoiceguard.approval import queue
 from invoiceguard.db.audit import verify_chain, write_atomically
+from invoiceguard.db.events import invoice_history
 from invoiceguard.db.migrate import upgrade_to_head
-from invoiceguard.db.models import ApprovedInstruction, KillSwitch, QueueItem
+from invoiceguard.db.models import ApprovedInstruction, AuditEvent, KillSwitch, Payout, QueueItem
 from invoiceguard.db.session import make_engine, make_session_factory
 from invoiceguard.payouts import webhook
 from invoiceguard.settings import EnvSettings
@@ -32,6 +36,15 @@ DISCLAIMER = (
     "Demo on synthetic data only. Not tax or legal advice. Nothing here pays anyone: "
     "a person approves every payout, and the executor pays it later."
 )
+UI_DIR = Path(__file__).parent / "ui"
+# Only our own files may run on the review screen, and no other site may frame it
+# (a hidden frame could trick someone into clicking Approve).
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
+API_DOCS = ("/docs", "/redoc")  # these load their own scripts from a CDN
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 Hash = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -90,6 +103,24 @@ class InstructionOut(BaseModel):
     approved_at: str
 
 
+class PayoutOut(BaseModel):
+    invoice_id: str
+    amount_paise: int
+    state: str
+    gateway: str
+    gateway_ref: str | None
+    last_error: str | None
+    updated_at: str
+
+
+class EventOut(BaseModel):
+    id: int
+    timestamp: str
+    actor: str
+    action: str
+    outputs: dict[str, Any]
+
+
 class ChainOut(BaseModel):
     ok: bool
     checked: int
@@ -131,6 +162,24 @@ def _instruction(i: ApprovedInstruction) -> InstructionOut:
         amount_paise=i.amount_paise,
         approver=i.approver,
         approved_at=i.approved_at,
+    )
+
+
+def _payout(p: Payout) -> PayoutOut:
+    return PayoutOut(
+        invoice_id=p.invoice_id,
+        amount_paise=p.amount_paise,
+        state=p.state,
+        gateway=p.gateway,
+        gateway_ref=p.gateway_ref,
+        last_error=p.last_error,
+        updated_at=p.updated_at,
+    )
+
+
+def _event(e: AuditEvent) -> EventOut:
+    return EventOut(
+        id=e.id, timestamp=e.timestamp, actor=e.actor, action=e.action, outputs=e.outputs
     )
 
 
@@ -187,9 +236,35 @@ def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> 
 
     app = FastAPI(title="InvoiceGuard approval queue", description=DISCLAIMER, lifespan=lifespan)
 
+    @app.middleware("http")
+    async def security_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        if not request.url.path.startswith(API_DOCS):
+            response.headers.update(SECURITY_HEADERS)
+        return response
+
     @app.get("/health")
     def health() -> Health:
         return Health(status="ok", disclaimer=DISCLAIMER)
+
+    @app.get("/batches")
+    def list_batches(session: SessionDep) -> list[int]:
+        """The batches that have been decided."""
+        return list(session.scalars(select(QueueItem.batch).distinct().order_by(QueueItem.batch)))
+
+    @app.get("/batches/{batch}/payouts")
+    def read_payouts(batch: BatchNo, session: SessionDep) -> list[PayoutOut]:
+        """What the executor did with each approved payout of a batch."""
+        rows = session.scalars(select(Payout).filter_by(batch=batch).order_by(Payout.id))
+        return [_payout(p) for p in rows]
+
+    @app.get("/batches/{batch}/invoices/{invoice_id}/history")
+    def read_history(batch: BatchNo, invoice_id: str, session: SessionDep) -> list[EventOut]:
+        """Every audit event about one invoice, oldest first."""
+        events = invoice_history(session, invoice_id)
+        return [_event(e) for e in events if e.inputs.get("batch") == batch]
 
     @app.get("/batches/{batch}/queue")
     def read_queue(batch: BatchNo, session: SessionDep) -> QueueOut:
@@ -271,6 +346,7 @@ def create_app(db_url: str | None = None, webhook_secret: str | None = None) -> 
             ok=check.ok, checked=check.checked, first_bad_id=check.first_bad_id, reason=check.reason
         )
 
+    app.frontend("/", directory=UI_DIR)  # after the routes above, which always win
     return app
 
 

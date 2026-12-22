@@ -24,13 +24,39 @@ legal basis, the bounds that changed it).
 Batch 1, rules only: 200 decisions queued, **175 pending** (146 release in
 full, 29 release with GST held), 25 with no payout (8 block, 17 escalate).
 
+## The review screen (added 22 Dec 2026)
+
+`uv run fastapi dev`, then open http://127.0.0.1:8000.
+
+![Review screen](img/review-screen.jpg)
+
+Plain HTML, CSS and JavaScript in [`ui/`](../src/invoiceguard/ui/), served by the
+same app. It holds no rules: it calls the routes below, so B8 still has one
+approval route.
+
+- **It shows the whole review document,** because the approval's hash covers all
+  of it. A test fails if a field is left off the screen.
+- **No "approve all", and no jump to the next invoice.** Each payout is approved
+  on its own, and a double click can't approve one nobody read.
+- **It reloads after every action** and shows what the server holds. If a decision
+  changed or someone else made it, the refusal is shown.
+- **How it was decided:** the audit trail in words, including what the AI said and
+  which code checks refused it.
+- **Untrusted text stays text.** Invoice text and AI output are never inserted as
+  HTML (tested). The page runs only its own scripts and can't be framed by another site.
+- It can't pay. Paying stays a separate command.
+
 ## Routes
 
-Run with `uv run fastapi dev`, then open http://127.0.0.1:8000/docs.
+The API's own page is http://127.0.0.1:8000/docs.
 
 | Route | What it does |
 |---|---|
 | `GET /batches/{batch}/queue` | Every item with its document, its hash and its state; the kill switch if set |
+| `GET /batches` | The batches decided so far |
+| `GET /batches/{batch}/payouts` | What happened to each approved payout |
+| `GET /batches/{batch}/invoices/{invoice_id}/history` | One invoice's audit events, oldest first |
+| `POST /webhooks/razorpayx` | RazorpayX's signed status updates ([payouts.md](payouts.md)) |
 | `POST /decisions/{id}/approve` | `approver`, `decision_hash`, `release_paise`. **The only way to approve.** |
 | `POST /decisions/{id}/reject` | `approver`, `decision_hash`, `reason` |
 | `POST /batches/{batch}/kill` | `set_by`, `reason`. Stops all approvals (and, in Phase 9, payouts) for the batch |
@@ -88,6 +114,8 @@ Then the approval route approves one item, and exactly one instruction exists.
 - **No login.** One reviewer on localhost, as in v1. The approver's name is
   what they type: recorded, not checked. A real deployment needs sign-in and,
   like Razorpay's own payout approvals, a second factor (OTP).
+- The screen was checked by hand in a browser. The automatic tests cover the routes,
+  the headers and the script's source, not clicks.
 - One approver per payout. There is no two-person rule.
 - ESCALATE items are shown but can't be resolved here; a person handles them
   outside the system and the batch is re-run.

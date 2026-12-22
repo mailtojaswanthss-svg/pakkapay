@@ -245,7 +245,10 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     first, second = items(client, "pending")[:2]
     called = {
         ("GET", "/health"),
+        ("GET", "/batches"),
         ("GET", "/batches/{batch}/queue"),
+        ("GET", "/batches/{batch}/payouts"),
+        ("GET", "/batches/{batch}/invoices/{invoice_id}/history"),
         ("POST", "/decisions/{item_id}/reject"),
         ("POST", "/batches/{batch}/kill"),
         ("GET", "/audit/verify"),
@@ -253,6 +256,8 @@ def test_b8_no_other_route_can_approve(client: TestClient) -> None:
     }
     assert client.get("/health").status_code == 200
     assert client.get("/batches/1/queue").status_code == 200
+    for path in ("/", "/batches", "/batches/1/payouts", "/batches/1/invoices/b1-i0001/history"):
+        assert client.get(path).status_code == 200
     assert reject(client, second).status_code == 200
     assert client.post("/batches/2/kill", json={"set_by": "O", "reason": "r"}).status_code == 200
     assert client.get("/audit/verify").status_code == 200
@@ -326,3 +331,44 @@ def test_a_document_edited_in_the_database_cannot_be_approved(client: TestClient
     r = approve(client, item)
     assert r.status_code == 409 and "does not match its hash" in r.json()["detail"]
     assert instructions(client) == 0
+
+
+# --- the review screen --------------------------------------------------------------------
+
+
+def test_the_screen_is_served_and_cannot_be_framed_or_run_foreign_scripts(
+    client: TestClient,
+) -> None:
+    page = client.get("/")
+    assert page.status_code == 200 and "Demo on synthetic data" in page.text
+    policy = page.headers["content-security-policy"]
+    assert "default-src 'self'" in policy and "frame-ancestors 'none'" in policy
+    assert client.get("/app.js").status_code == 200
+    assert client.get("/no-such-route").status_code == 404
+
+
+def test_the_screen_shows_every_field_an_approval_covers(client: TestClient) -> None:
+    """The hash covers the whole document, so a field the screen hides would be approved unseen."""
+    script = (PROJECT_ROOT / "src/invoiceguard/ui/app.js").read_text(encoding="utf-8")
+    voucher = script[script.index("function headline(") : script.index("function decide(")]
+    document = items(client)[0]["document"]
+    assert [k for k in document if not re.search(rf"\bd\.{k}\b", voucher)] == []
+
+
+def test_the_screen_never_writes_html_from_data() -> None:
+    """Invoice text and model output are untrusted; they may only be set as plain text."""
+    script = (PROJECT_ROOT / "src/invoiceguard/ui/app.js").read_text(encoding="utf-8")
+    for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+        assert unsafe not in script
+
+
+def test_the_read_routes_tell_an_invoices_story(client: TestClient) -> None:
+    first = items(client, "pending")[0]
+    invoice_id = first["document"]["invoice_id"]
+    assert client.get("/batches").json() == [1]
+    assert client.get("/batches/1/payouts").json() == []
+    assert approve(client, first).status_code == 200
+    history = client.get(f"/batches/1/invoices/{invoice_id}/history").json()
+    assert [e["action"] for e in history] == ["matched", "decided", "approved"]
+    assert history[-1]["outputs"]["approver"] == "Owner"
+    assert client.get(f"/batches/2/invoices/{invoice_id}/history").json() == []

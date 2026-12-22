@@ -27,6 +27,10 @@ flowchart LR
 
 Every step is written to a hash-chained audit log.
 
+![The review screen: an invoice to pay ₹40,050.07 with ₹3,080.75 GST held, shown as a bar, with Approve and Reject buttons](docs/img/review-screen.jpg)
+
+*The review screen, on synthetic data. The bar shows where the invoice's money goes.*
+
 ## Results so far
 
 | What | Result | Where |
@@ -41,7 +45,7 @@ Every step is written to a hash-chained audit log.
 **Not done yet:**
 - **So far the LLM does not beat the rules.** On batch 1 (200 invoices, live on Groq's free tier): rules alone got 195 right, rules + LLM 192, and rules + LLM + verifier 188. A redesigned arm, where the LLM sees only the 5 invoices the full rules can't settle, got 197, but it was designed on this same batch, so that is not evidence yet. All four released ₹0 too much. Batches 2 and 3 are still to run, and the answer will be reported either way.
 - RazorpayX has not been called for real: there are no test keys yet. It is tested against a mock built from Razorpay's docs.
-- There is no review screen, only an API.
+- There is no login. The approver's name is typed, not proven.
 
 ## Design choices worth a look
 
@@ -60,7 +64,7 @@ uv sync                                             # Python 3.12
 uv run invoiceguard generate                        # the 3 synthetic batches
 uv run invoiceguard evaluate                        # score the arms; writes eval/report.md
 uv run invoiceguard run --batch 1 --arm rules_only  # decide a batch and queue it for approval
-uv run fastapi dev                                  # approve at http://127.0.0.1:8000/docs
+uv run fastapi dev                                  # review screen at http://127.0.0.1:8000
 uv run invoiceguard pay --batch 1                   # pay what was approved (simulated ledger)
 uv run invoiceguard demo-failure                    # outage, lost reply, kill switch, 100 crashes
 uv run pytest                                       # all tests
@@ -96,10 +100,10 @@ Each batch also has 3 GSTR-2B rows the buyer never booked. 3 vendors bill one fi
 | `policy/bounds.py` | The hard bounds on money (B1–B5, B9, B10): `apply_bounds` escalates what would break one; `violations` re-checks independently. [docs/policy.md](docs/policy.md) |
 | `pipeline.py` | One batch end to end: match, decide, bound, write the whole audit trail in one transaction, verify the chain |
 | `approval/queue.py`, `api.py` | The approval queue: review documents with their hash, approve/reject (named person, exact amount), kill switch; FastAPI routes ([docs/approval.md](docs/approval.md)) |
+| `ui/` | The review screen: plain HTML, CSS and JavaScript over the API, no build step |
 | `payouts/` | The executor (write-ahead, re-checks, resume, confirm), `states.py` (what each gateway answer means), signed RazorpayX webhooks, the gateway interface, the simulated ledger and the RazorpayX test-mode gateway ([docs/payouts.md](docs/payouts.md)) |
 | `config.py`, `settings.py`, `doctor.py`, `cli.py` | Validated config, date-aware GST rate table, environment checks, command line |
 
-The review screen (`ui`) is not built yet.
 
 ## Version 1
 
