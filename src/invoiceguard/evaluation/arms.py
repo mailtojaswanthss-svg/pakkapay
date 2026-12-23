@@ -203,9 +203,22 @@ class _Baseline:
         return self._decision(inv, InvoiceStatus.NOT_IN_2B, (), result, "fallback: not found")
 
     def _accept(self, inv: PurchaseInvoice, row_ids: tuple[str, ...], note: str) -> Decision:
-        """The rows are this invoice's. Same amounts, so only 3B filing can still matter."""
+        """The rows are this invoice's. Only a credit note or 3B filing can still matter."""
         self.claimed.update(row_ids)
         vendor = self.vendors[inv.vendor_id]
+        # The matcher looked for credit notes under the number in the books; a note
+        # can also be filed under the number the matched row carries.
+        numbers = {normalise_invoice_number(self.rows[r].invoice_number) for r in row_ids}
+        notes = tuple(
+            r.row_id
+            for r in self.data.gstr2b
+            if r.is_note_against(vendor.gstin, numbers) and r.row_id not in self.claimed
+        )
+        if notes:
+            self.claimed.update(notes)
+            note += "; credit note against it"
+            status = InvoiceStatus.CREDIT_NOTE
+            return self._decision(inv, status, (*row_ids, *notes), None, note)
         filing = self.filings.get(vendor.gstin)
         filed = filing is not None and filing.gstr3b_filed_by(self.data.info.as_of)
         status = InvoiceStatus.MATCHED if filed else InvoiceStatus.SUPPLIER_3B_NOT_FILED

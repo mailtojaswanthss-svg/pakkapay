@@ -30,6 +30,7 @@ A letter O for a zero, a dropped digit or swapped digits are **not** undone. Tho
 | 1 | Earlier payouts already cover the whole total | `DUPLICATE` | `ALREADY_PAID` |
 | 1 | GSTIN fails the mod-36 checksum | `WRONG_GSTIN` | `GSTIN_CHECKSUM_FAILS` |
 | 1 | Valid GSTIN, but not the one in the vendor master | `WRONG_GSTIN` | `GSTIN_NOT_VENDORS` |
+| 2 | A credit note in 2B points at this invoice | `CREDIT_NOTE` | `CREDIT_NOTE_AGAINST`, plus any other problem |
 | 2 | No row with this number and nothing unclaimed from this supplier | `NOT_IN_2B` | `NO_ROW_FOR_SUPPLIER` |
 | 2 | No single row with this number, but the supplier has unclaimed rows | `UNRESOLVED` | `NUMBER_NOT_FOUND` |
 | 3 | Dates more than 3 days apart | `UNRESOLVED` | `DATE_DIFFERS` |
@@ -38,7 +39,6 @@ A letter O for a zero, a dropped digit or swapped digits are **not** undone. Tho
 | 3 | IGST within one state, or CGST/SGST between states | `UNRESOLVED` | `TAX_HEADS_WRONG` |
 | 4 | Supplier hasn't filed GSTR-3B by the run date | `SUPPLIER_3B_NOT_FILED` | `GSTR3B_NOT_FILED` |
 | 5 | 2B shows more than ₹10 less tax | `TAX_MISMATCH` | `TAX_SHORT_IN_2B` |
-| 5 | A credit note in 2B points at this invoice | `CREDIT_NOTE` | `CREDIT_NOTE_AGAINST` |
 | 6 | Everything agrees (within tolerance) | `MATCHED` | `EXACT`, or `NUMBER_NORMALISED` / `WITHIN_TOLERANCE` |
 
 The tolerances and the number of candidates live in `config/settings.yaml` under `matcher:`.
@@ -69,7 +69,7 @@ The resolver will only be allowed to pick from these.
 
 These numbers are for the dataset with contract vendors ([docs/data.md](data.md)).
 
-Batch 3 has not been run through the matcher.
+Batch 3 was run once, for the final test: [docs/evaluation.md](evaluation.md#final-test-batch-3-scored-once).
 
 | | Batch 1 | Batch 2 |
 |---|---|---|
@@ -108,8 +108,8 @@ For typos, the right row ranks first among the candidates every time (8 of 8 in 
 
 `tests/test_domain.py` covers the number normaliser.
 
-## Known gap (found 22 Dec 2026, after the freeze)
+## Fixed after the final test: credit notes come first
 
-Step 4 (GSTR-3B not filed) and the tax shortfall in step 5 come before the credit-note check. An invoice with a credit note *and* one of those problems gets its GST held, but its goods value is released in full, without taking off the credit note. A person still approves it, but the page does not mention the note.
+Until 23 Dec 2026 the matcher looked for a credit note last. An invoice with a credit note *and* an unfiled GSTR-3B (or a tax shortfall) had its GST held but its goods value released in full, without taking off the note. An invoice missing from 2B, or matched by the typo fallback, had the same gap. It was found after the settings were frozen, so it was left until the final test was scored.
 
-No invoice in batches 1 and 2 was over-released, so the development scores don't show it. The matcher is frozen until batch 3 is scored, so the gap stays and `tests/test_matcher.py` records it as an expected failure. `check-books` is not affected: it sets aside every invoice that has a credit note.
+Now a credit note is looked for first, and a person sees every other problem beside it. No score changed, because no invoice in the three batches has both. `check-books` was never affected: it sets aside every invoice that has a credit note.

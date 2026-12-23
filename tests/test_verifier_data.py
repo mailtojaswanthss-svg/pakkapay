@@ -4,10 +4,8 @@ Three questions, answered on every invoice:
 1. Does the right answer, written as a proposal, pass? (It must, or the verifier
    would send correct work to a person.)
 2. Does any wrong status pass? (None may.)
-3. Does a wrong row with the right status pass? Only a lookalike row (similar
-   number, same amounts, close date) that no booked invoice carries the exact
-   number of may: an unbooked row, or the row of an invoice booked under a typo.
-   Code can't tell those from a typo; the status and the money are still right.
+3. Does a wrong row with the right status pass? (None may. Nine lookalikes a few
+   days away did, until a typo had to have the same date: docs/evaluation.md.)
 """
 
 from pathlib import Path
@@ -26,7 +24,7 @@ from invoiceguard.agent.tools import supplier_rows
 from invoiceguard.config import load_rate_table, load_settings, load_state_codes
 from invoiceguard.data_gen.files import BatchData, load_batch
 from invoiceguard.data_gen.generate import generate_dataset
-from invoiceguard.data_gen.truth import CaseType, GroundTruth, load_gstr2b_only, load_labels
+from invoiceguard.data_gen.truth import GroundTruth, load_labels
 from invoiceguard.domain import DocType, InvoiceStatus, format_rupees
 from invoiceguard.verifier import Context, context_for, verify
 
@@ -131,16 +129,10 @@ def test_no_wrong_status_passes(dataset: Path, batch_no: int) -> None:
 
 
 @pytest.mark.parametrize("batch_no", DEV_BATCHES)
-def test_a_wrong_row_passes_only_if_it_is_an_unbooked_lookalike(
-    dataset: Path, batch_no: int
-) -> None:
+def test_no_wrong_row_passes(dataset: Path, batch_no: int) -> None:
     data, ctx, labels = _setup(dataset, batch_no)
     invoices = {i.invoice_id: i for i in data.register}
     by_id = {r.row_id: r for r in data.gstr2b}
-    unbooked = {r.row_id for r in load_gstr2b_only(dataset, batch_no)}
-    typo_booked = {
-        r for x in labels if x.case_type is CaseType.INVOICE_NUMBER_TYPO for r in x.true_row_ids
-    }
     tried, passed = 0, []
     for label in labels:
         if label.correct_status is not InvoiceStatus.MATCHED or len(label.true_row_ids) != 1:
@@ -156,5 +148,4 @@ def test_a_wrong_row_passes_only_if_it_is_an_unbooked_lookalike(
             if verify(ctx, inv, p, offered, _others(labels, label) - {r}).passed:
                 passed.append(r)
     assert tried > 1000
-    assert set(passed) <= unbooked | typo_booked, "only an ambiguous lookalike may pass"
-    assert len(passed) < tried / 100  # measured on batches 1-2: 9 of 2,268
+    assert passed == []  # measured on batches 1-2: 0 of 2,268

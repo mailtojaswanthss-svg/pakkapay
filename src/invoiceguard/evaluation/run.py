@@ -115,10 +115,11 @@ def _commit() -> str:
     return f"{head}+uncommitted" if dirty else head
 
 
-def run_info(data_root: Path, batches: Sequence[int], final: bool) -> RunInfo:
+def run_info(data_root: Path, batches: Sequence[int], final: bool, note: str = "") -> RunInfo:
     manifest = data_root / "manifest.json"
     seed = json.loads(manifest.read_text(encoding="utf-8"))["seed"]
     return RunInfo(
+        note=note,
         batches=tuple(batches),
         heldout_included=final,
         seed=int(seed),

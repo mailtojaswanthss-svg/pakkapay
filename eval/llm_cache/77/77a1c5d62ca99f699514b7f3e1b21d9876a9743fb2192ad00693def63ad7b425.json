@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 905,
+  "output_tokens": 393
+ }
+}

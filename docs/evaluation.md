@@ -73,6 +73,50 @@ Statuses become actions through the action table in `policy/actions.py`: release
 
 The report has no timestamps or timings, so the same data, settings and code give a byte-identical report. It records the data seed, the sha256 of the manifest and of `settings.yaml`, and the code commit.
 
+## Final test (batch 3, scored once)
+
+Scored on 23 Dec 2026 from the frozen commit `9996aa2`, after the last saved reply arrived. Full report: [eval/report_final.md](../eval/report_final.md).
+
+| | 1. Rules only | 3. Rules + LLM | 4. Rules + LLM + verifier | 5. Strong rules + LLM + verifier |
+|---|---|---|---|---|
+| Status right | 198/200 | 192/200 | 189/200 | 198/200 |
+| Fuzzy cases right | 20/20 | 17/20 | 15/20 | 20/20 |
+| Unseen forms right | 25/25 | 22/25 | 20/25 | 25/25 |
+| Sent to a person | 13 | 18 | 21 | 12 |
+| Over-released | ₹0 | ₹8,833.84 | ₹8,833.84 | ₹8,833.84 |
+
+| Hypothesis | Result |
+|---|---|
+| **E1.** Arm 4 beats arm 1 on fuzzy cases | **Failed.** 15/20 against 20/20 |
+| **E2.** Arm 4 matches more precisely than arm 2 | **Not tested.** Arm 2 needs about 2M tokens and was not run |
+| **E3.** Arm 4 releases less GST wrongly than arm 3 | **Failed.** The same ₹8,833.84 in both: the verifier did not stop it |
+| **E4.** No bound violations and no double payments | **Held.** 0 violations here, and 0 double payments in the 100-run crash test |
+| **E5.** Arm 5 sends fewer to a person than arm 1, and releases no more wrongly | **Failed.** 12 against 13, but ₹8,833.84 against ₹0 |
+
+**The one wrong release (b3-i0014).** The supplier bills the same price every time. Bill PSP00202 was missing from GSTR-2B, so its ₹8,833.84 of GST should have been held. The rules could not decide and would have sent it to a person. The model said PSP00212 was the same bill with a typing mistake, 95% confident. That row is a real delivery that the buyer had not booked. The verifier checks that quoted values are true, and they were. It had no check for a look-alike from a supplier with one fixed price. The rules had made this same mistake in development and were fixed then by asking for the same date; that lesson was never carried over to the verifier.
+
+**What follows:** arm 5 became the default by a rule fixed before this test, on batch 2. On this test arm 1 was the better choice. One invoice is too few to rank the two for good, but a design meant to protect money should not lose it to save one look by a person.
+
+### After the test: two fixes and a second look
+
+Two gaps were closed on 23 Dec 2026, each with a failing test first:
+
+1. **Look-alike bills** (`V_NUMBER`). A row with a different number counts as a typo only if it has the same date and no other free row fits as well. The choice was checked on batches 1 and 2, where all 13 real typos have the same date as their row.
+2. **Credit notes.** A credit note against an invoice now sends it to a person before any status that would release money ([docs/matcher.md](matcher.md)). No invoice in the three batches has this combination, so it changes no score.
+
+The same saved replies, scored again ([eval/report_final_2.md](../eval/report_final_2.md)):
+
+| Batch 3 | First score | Second look |
+|---|---|---|
+| Rules only | 198 right, 13 to a person, ₹0 | unchanged |
+| Arm 3, no verifier | 192, 18, ₹8,833.84 | unchanged |
+| Arm 4 | 189, 21, ₹8,833.84 | 188, 23, **₹0** |
+| Arm 5 (default) | 198, 12, ₹8,833.84 | 198, 13, **₹0** |
+
+Arm 4's lost point was luck the first time: the model named another delivery's row for b3-i0175, and only the status was right. Batches 1 and 2 are unchanged (arm 5: 392 of 400, 33 to a person, ₹0).
+
+**How much this proves:** little that is new. The mistake was already known when the fix was written, so batch 3 is no longer unseen. The first score stays the headline. A fair new test needs a new batch.
+
 ## Development results (batches 1 and 2, 400 invoices)
 
 | | Matcher alone | Rules only |
@@ -88,6 +132,6 @@ The report has no timestamps or timings, so the same data, settings and code giv
 Every one of rules-only's 10 misses is a safe escalation, not a wrong call. Each is an invoice missing from 2B whose contract vendor also has an unbooked row at the same price, so "not found, hold the GST" refuses to guess. Before contract vendors were added, the same arm scored 400/400; the realism took that away honestly.
 
 **Read these with care:**
-- The fallbacks were tuned on these two batches. The honest test is batch 3, which has unseen forms of seven cases.
+- The fallbacks were tuned on these two batches. The honest test is batch 3 (above), which has unseen forms of seven cases.
 - The same-date typo rule would be fooled by two same-price deliveries on one day, and it refuses typos where the clerk also mistyped the date.
 - The model arms can show value where rules escalate safely (the 10 above) or where unseen forms break the rules. The report will say which, whichever way it goes.

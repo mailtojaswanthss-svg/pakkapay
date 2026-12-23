@@ -6,6 +6,7 @@ Percentages are `Decimal`, and every rounding is explicit (half up, to the paisa
 """
 
 import re
+from collections.abc import Collection
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
@@ -158,6 +159,14 @@ class Gstr2bRow(_Taxed):
     invoice_date: date
     original_invoice_number: str | None = None  # set on credit notes
     place_of_supply: str
+
+    def is_note_against(self, supplier_gstin: str, numbers: Collection[str]) -> bool:
+        """Is this the supplier's credit note against one of these normalised numbers?"""
+        return (
+            self.doc_type is DocType.CREDIT_NOTE
+            and self.supplier_gstin == supplier_gstin
+            and normalise_invoice_number(self.original_invoice_number or "") in numbers
+        )
 
 
 class SupplierFiling(Record):

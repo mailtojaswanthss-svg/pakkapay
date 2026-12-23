@@ -327,7 +327,7 @@ Test: a randomised crash point over 100 seeded runs → **zero double payments a
 | 8. Approval queue ✅ | API routes, kill switch, B8 test | API tests pass |
 | 9. `payouts` ✅ | Gateway interface, simulated ledger, RazorpayX test gateway, B6/B7 | A test-mode payout succeeds (if access works) |
 | 10. Failure demo ✅ | 3 scenarios + the 100-run randomised test | Zero double payments |
-| 11. Final eval (settings frozen 22 Dec 2026) | Freeze settings → one run on batch 3, all 4 arms | `eval/report.md` and the README headline come from it |
+| 11. Final eval ✅ (settings frozen 22 Dec, scored 23 Dec 2026) | Freeze settings → one run on batch 3, all 4 arms | `eval/report_final.md` and the README headline come from it |
 | 12. UI ✅ | Queue + report page (D1) | AppTest or Playwright smoke test |
 | 13. Ship | `docs/architecture.md`, README top section, video script, mock panel | The Owner approves the push (push gate) |
 
@@ -707,6 +707,10 @@ Status right on 7 of 10; the other 3 went to a person; none was wrong with a con
 
 **Batch 3 run:** same arms, one run, from the frozen commit. The free tier gives back one request every 14 minutes, so replies are collected over about a day; no score is looked at until every selected arm has finished. Arm 2 needs about 2M tokens and is reported as not run.
 
+**Batch 3 result (first and only look, 23 Dec 2026):** rules only 198/200 right, 13 to a person, ₹0 over-released. Arm 3: 192, 18, ₹8,833.84. Arm 4: 189, 21, ₹8,833.84. Arm 5: 198, 12, ₹8,833.84. **E1, E3 and E5 failed, E4 held, E2 was not tested.** The one wrong release is a look-alike bill from a supplier with one fixed price; the verifier had no check for it. Details: [docs/evaluation.md](docs/evaluation.md).
+
+**After batch 3 (23 Dec 2026):** both known gaps fixed, tests first: the verifier wants the same date for a typo, and a credit note goes to a person before any release. Second look at batch 3, from the same saved replies: arm 5 198, 13, ₹0; arm 4 188, 23, ₹0; rules only unchanged. Batches 1 and 2 unchanged. Wrong rows passing the verifier: 0 of 2,268, was 9. The first score stays the headline. **Still the Owner's call:** whether rules alone should be the default.
+
 ### Phase 12: review screen (done, 22 Dec 2026)
 **Built:** `ui/` (plain HTML, CSS and JavaScript served by the API), and three read-only routes: batches, payouts, and one invoice's history. Details in [docs/approval.md](docs/approval.md).
 
@@ -737,6 +741,7 @@ The Owner asked to close the gaps behind a self-review of 7.5/10 (student projec
 - `invoiceguard demo`, a Dockerfile, and a private database copy per visitor.
 - `tests/test_browser.py`: a real browser clicks through approving, two people, a viewer, the follow-up and stopping. Closes the Phase 12 gap.
 - [docs/architecture.md](docs/architecture.md) and [docs/video_script.md](docs/video_script.md) (Phase 13).
+- Narrated video (22 Dec 2026): [video/README.md](video/README.md). Remade on 23 Dec after a review called it slow, long and too excited: 3D scenes, music, and the final test's result including its one mistake. That 75-second cut was too fast for a pitch, so the film is now 2 min 53 s: slower speech, soft music without drums, and added scenes on how a bill is checked, what the AI cannot do, one key per payment, what went wrong and its fix, and what is not done yet.
 
 **Found while building:** counting our own earlier payouts both as prior payouts and as executor records would have refused every follow-up payment. They are now matched by key and counted once, and a returned first payment stops the GST. The browser tests then caught a stop button that did nothing while a batch was loading, and a page check caught a stray "false" on ordinary payments. Both are fixed and tested.
 
@@ -755,7 +760,7 @@ The Owner asked to fix the weak points that code can fix. "Only made-up data" wa
 
 **Not checked:** a real file from the portal. The field names come from two public sources, not from GSTN.
 
-**Found while building:** a purchase list without HSN codes could not be read back after saving (fixed). `follow-up`, and the new command, would crash on the rupee sign when Windows sent the output to a file (fixed). **The frozen matcher has a gap:** it checks GSTR-3B before credit notes, so an invoice with both problems gets its goods value released in full. It is recorded in [docs/matcher.md](docs/matcher.md) and as an expected failure in `tests/test_matcher.py`, to be fixed after batch 3 is scored. If batch 3 is then scored again, both scores are reported.
+**Found while building:** a purchase list without HSN codes could not be read back after saving (fixed). `follow-up`, and the new command, would crash on the rupee sign when Windows sent the output to a file (fixed). **The frozen matcher has a gap:** it checks GSTR-3B before credit notes, so an invoice with both problems gets its goods value released in full. It is recorded in [docs/matcher.md](docs/matcher.md) and as an expected failure in `tests/test_matcher.py`, fixed on 23 Dec, after batch 3 was scored.
 
 ### Payout review: six fixes and webhooks (done, 22 Dec 2026)
 Not a planned phase. The Owner asked for a review of the work as Razorpay would read it.

@@ -307,6 +307,41 @@ def test_v_number_a_likely_typo_passes_and_a_stranger_fails() -> None:
     assert failed(run(proposal(), stranger)) == {V_NUMBER}
 
 
+def test_v_number_a_same_price_delivery_days_apart_is_not_a_typo() -> None:
+    """The final test's one wrong release: same price, one digit off, three days later."""
+    inv = invoice("i1", "PSP00202")
+    data = batch([inv], [row("r1", "PSP00212", day=DAY + timedelta(days=3))])
+    assert failed(run(proposal(), data, inv)) == {V_NUMBER}
+    typo = batch([inv], [row("r1", "PSP00212")])  # the same day: a likely typo
+    assert run(proposal(), typo, inv).passed
+
+
+def test_v_number_two_same_day_lookalikes_go_to_a_person() -> None:
+    inv = invoice("i1", "PSP00202")
+    rows = [row("r1", "PSP00212"), row("r2", "PSP00203")]
+    assert failed(run(proposal(), batch([inv], rows), inv)) == {V_NUMBER}
+    booked = batch([inv, invoice("i2", "PSP00203")], rows)
+    assert run(proposal(), booked, inv).passed  # the other row belongs to a booked invoice
+
+
+def test_v_facts_a_credit_note_against_the_invoice_stops_every_release() -> None:
+    note = row("r2", "CN-1", taxable=rupees(4_000), credit_note_for="INV-1")
+    paid_row = row("r1", "INV-1")
+    not_filed = [filing(V_IN, gstr3b_on=None), filing(V_OUT)]
+    assert failed(run(proposal(), batch([INV], [paid_row, note]))) == {V_FACTS}
+    p = proposal(proposed_status="SUPPLIER_3B_NOT_FILED", reason_code="GSTR3B_MISSING")
+    assert failed(run(p, batch([INV], [paid_row, note], filings=not_filed))) == {V_FACTS}
+    p = proposal(
+        proposed_status="NOT_IN_2B", matched_row_ids=[], evidence=[], reason_code="NO_ROW_FOUND"
+    )
+    assert failed(run(p, batch([INV], [note]))) == {V_FACTS}
+
+
+def test_v_facts_finds_a_credit_note_under_the_matched_rows_number() -> None:
+    rows = [row("r1", "INV-I"), row("r2", "CN-1", taxable=rupees(4_000), credit_note_for="INV-I")]
+    assert failed(run(proposal(), batch([INV], rows))) == {V_FACTS}
+
+
 def test_v_facts_matched_needs_gstr3b_filed() -> None:
     data = batch([INV], [row("r1", "INV-1")], filings=[filing(V_IN, gstr3b_on=None), filing(V_OUT)])
     assert failed(run(proposal(), data)) == {V_FACTS}

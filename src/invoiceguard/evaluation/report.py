@@ -54,6 +54,7 @@ class RunInfo:
     manifest_sha256: str
     settings_sha256: str
     commit: str  # short hash, with "+uncommitted" when the tree had changes
+    note: str = ""  # anything a reader must know first, e.g. that this is a second look
 
 
 def _table(header: Sequence[str], rows: Sequence[Sequence[str]]) -> list[str]:
@@ -286,8 +287,8 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         scope = f"**Final run.** Batches scored: {batches}, including the held-out batch."
     else:
         scope = (
-            f"**Draft: development batches {batches} only.** The held-out batch has not "
-            "been run. These are the batches the rules were written and tuned on, so "
+            f"**Draft: development batches {batches} only.** The held-out batch is not "
+            "in this report. These are the batches the rules were written and tuned on, so "
             "high scores here are expected and prove little. The honest numbers come "
             "from the single held-out run (PLAN.md, Part 6)."
         )
@@ -300,6 +301,7 @@ def render(scores: Sequence[ArmScore], info: RunInfo) -> str:
         "",
         scope,
         "",
+        *([f"**{info.note}**", ""] if info.note else []),
         "## Run",
         "",
         *_table(

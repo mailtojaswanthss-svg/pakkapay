@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b3-i0141\",\"proposed_status\":\"MATCHED\",\"matched_row_ids\":[\"b3-r0104\"],\"evidence\":[{\"field\":\"INVOICE_NUMBER\",\"invoice_value\":\"SIX/26-27/O35\",\"row_id\":\"b3-r0104\",\"row_value\":\"SIX/26-27/035\"},{\"field\":\"INVOICE_DATE\",\"invoice_value\":\"2026-06-19\",\"row_id\":\"b3-r0104\",\"row_value\":\"2026-06-19\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b912,906.06\",\"row_id\":\"b3-r0104\",\"row_value\":\"\u20b912,906.06\"},{\"field\":\"SUPPLIER_GSTIN\",\"invoice_value\":\"32VWGFS9864Z1ZY\",\"row_id\":\"b3-r0104\",\"row_value\":\"32VWGFS9864Z1ZY\"}],\"reason_code\":\"NUMBER_TYPO\",\"confidence\":0.9}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 2973,
+  "output_tokens": 1241
+ }
+}

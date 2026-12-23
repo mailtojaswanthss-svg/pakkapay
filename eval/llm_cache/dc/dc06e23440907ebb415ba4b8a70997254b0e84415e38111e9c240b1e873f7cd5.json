@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b3-i0114\",\"proposed_status\":\"NOT_IN_2B\",\"matched_row_ids\":[],\"evidence\":[],\"reason_code\":\"NO_ROW_FOUND\",\"confidence\":0.95}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 2292,
+  "output_tokens": 379
+ }
+}

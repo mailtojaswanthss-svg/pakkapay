@@ -7,14 +7,17 @@ the tests check against the right answers on the development batches.
 
 Order of checks for each invoice (the first that applies wins):
 1. Books: booked twice (DUPLICATE), already paid in full (DUPLICATE), wrong GSTIN.
-2. 2B lookup by supplier GSTIN + normalised invoice number.
+2. A credit note in 2B against this invoice number: CREDIT_NOTE. It changes what
+   is owed, so it comes before every status that would release money. Any other
+   problem found is listed in the reasons too.
+   Then the 2B lookup by supplier GSTIN + normalised invoice number.
    - No row and nothing unclaimed from that supplier: NOT_IN_2B.
    - No row, but the supplier has unclaimed rows: UNRESOLVED (maybe a typo).
 3. Row found: date or taxable value too far apart, more tax in 2B than billed,
    or the wrong tax heads: UNRESOLVED.
 4. Supplier hasn't filed GSTR-3B by the run date: SUPPLIER_3B_NOT_FILED.
    This comes before a tax shortfall because then *all* the GST is at risk.
-5. 2B shows less tax: TAX_MISMATCH. A credit note against it: CREDIT_NOTE.
+5. 2B shows less tax: TAX_MISMATCH.
 6. Otherwise MATCHED (within the rounding tolerance).
 
 Invoices are processed in invoice-id order and rows in row-id order, so the
@@ -88,7 +91,17 @@ class _Matcher:
         # Pass 2, once every exact match has claimed its row.
         for inv, reason in later:
             vendor = self.vendors[inv.vendor_id]
-            if self._open_rows(vendor.gstin):
+            open_rows = self._open_rows(vendor.gstin)
+            if notes := self._claim_notes(inv, vendor):
+                why = reason if open_rows else Reason.NO_ROW_FOR_SUPPLIER
+                results[inv.invoice_id] = _result(
+                    inv,
+                    InvoiceStatus.CREDIT_NOTE,
+                    Reason.CREDIT_NOTE_AGAINST,
+                    why,
+                    row_ids=notes,
+                )
+            elif open_rows:
                 results[inv.invoice_id] = self._unresolved(inv, (reason,))
             else:
                 results[inv.invoice_id] = MatchResult(
@@ -154,11 +167,27 @@ class _Matcher:
             problems.append(Reason.TAX_HIGHER_IN_2B)
         if not self._tax_heads_fit(inv, vendor):
             problems.append(Reason.TAX_HEADS_WRONG)
+        filing = self.filings.get(vendor.gstin)
+        not_filed = filing is None or not filing.gstr3b_filed_by(self.data.info.as_of)
+        tax_short = tax_gap < -self.tolerance
+
+        if notes := self._claim_notes(inv, vendor):
+            if not_filed:
+                problems.append(Reason.GSTR3B_NOT_FILED)
+            if tax_short:
+                problems.append(Reason.TAX_SHORT_IN_2B)
+            return _result(
+                inv,
+                InvoiceStatus.CREDIT_NOTE,
+                *reasons,
+                Reason.CREDIT_NOTE_AGAINST,
+                *problems,
+                row_ids=(row.row_id, *notes),
+                gaps=gaps,
+            )
         if problems:
             return self._unresolved(inv, (*reasons, *problems), (row.row_id,), gaps)
-
-        filing = self.filings.get(vendor.gstin)
-        if filing is None or not filing.gstr3b_filed_by(self.data.info.as_of):
+        if not_filed:
             return _result(
                 inv,
                 InvoiceStatus.SUPPLIER_3B_NOT_FILED,
@@ -167,28 +196,13 @@ class _Matcher:
                 row_ids=(row.row_id,),
                 gaps=gaps,
             )
-        if tax_gap < -self.tolerance:
+        if tax_short:
             return _result(
                 inv,
                 InvoiceStatus.TAX_MISMATCH,
                 *reasons,
                 Reason.TAX_SHORT_IN_2B,
                 row_ids=(row.row_id,),
-                gaps=gaps,
-            )
-        notes = [
-            n
-            for n in self.notes_by_original[_key(vendor.gstin, inv.invoice_number)]
-            if n.row_id not in self.claimed
-        ]
-        if notes:
-            self.claimed.update(n.row_id for n in notes)
-            return _result(
-                inv,
-                InvoiceStatus.CREDIT_NOTE,
-                *reasons,
-                Reason.CREDIT_NOTE_AGAINST,
-                row_ids=(row.row_id, *(n.row_id for n in notes)),
                 gaps=gaps,
             )
         if taxable_gap or tax_gap or date_gap:
@@ -200,6 +214,16 @@ class _Matcher:
             row_ids=(row.row_id,),
             gaps=gaps,
         )
+
+    def _claim_notes(self, inv: PurchaseInvoice, vendor: Vendor) -> tuple[str, ...]:
+        """Claim the open credit notes issued against this invoice number."""
+        notes = tuple(
+            n.row_id
+            for n in self.notes_by_original[_key(vendor.gstin, inv.invoice_number)]
+            if n.row_id not in self.claimed
+        )
+        self.claimed.update(notes)
+        return notes
 
     def _tax_heads_fit(self, inv: PurchaseInvoice, vendor: Vendor) -> bool:
         """Within one state: CGST + SGST and no IGST. Between states: IGST only."""

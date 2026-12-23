@@ -17,8 +17,8 @@ Each check is a small pure function in `verifier/checks.py`. `verify` runs the o
 | `V_TOTALS` | The rows don't support the status: amounts more than ₹10 apart, wrong row count, no real shortfall for `TAX_MISMATCH`, a credit note against another invoice | The arithmetic is code's job, not the model's |
 | `V_RATE` | A row's tax is not the HSN rate in force on the invoice date | Uses `config/hsn_rates.csv` |
 | `V_SPLIT` | IGST vs CGST + SGST doesn't fit the vendor's state and the place of supply | Inter-state supplies carry IGST only |
-| `V_NUMBER` | A matched row has neither the invoice's number nor a likely typo of it | See "What testing found" |
-| `V_FACTS` | The facts behind the status are false: "matched" for a supplier who hasn't filed GSTR-3B, "not in 2B" when 2B has the number or a same-day lookalike, "duplicate" with no earlier booking or full payment, "wrong GSTIN" when it is valid and the vendor's | Without it, a well-formed but false status passes |
+| `V_NUMBER` | A matched row has neither the invoice's number nor a likely typo of it. A typo must have the same date and be the only row that fits | See "What testing found" |
+| `V_FACTS` | The facts behind the status are false: "matched" for a supplier who hasn't filed GSTR-3B, "not in 2B" when 2B has the number or a same-day lookalike, "duplicate" with no earlier booking or full payment, "wrong GSTIN" when it is valid and the vendor's, or any release while 2B has a credit note against the invoice | Without it, a well-formed but false status passes |
 | `V_CONFIDENCE` | Confidence is below `verifier.min_confidence` | Last, and weakest: confidence is self-reported |
 
 `CANNOT_DECIDE` runs no content checks: it goes to a person anyway.
@@ -28,7 +28,7 @@ Each check is a small pure function in `verifier/checks.py`. `verify` runs the o
 **Settings** (`config/settings.yaml`, `verifier:`):
 - `min_confidence: 0.9`, set on batch 2 by a rule written before any batch-2 reply existed (PLAN.md, Part 7). At 0.9 and above the model was right 7 of 7 times; at 0.7 and above, 8 of 9 (88.9%), just under the 90% the rule asks for. Nine proposals are very few, so this is a cautious choice, not a precise one.
 - `lookalike_min_similarity: 0.6` is the same value as the rules baseline's typo rule, set on batches 1–2.
-- The ₹10 amount tolerance and the 3-day date tolerance are the matcher's.
+- The ₹10 amount tolerance and the 3-day date tolerance (for the parts of a split) are the matcher's.
 
 ## Where it runs
 
@@ -47,11 +47,11 @@ Each check is a small pure function in `verifier/checks.py`. `verify` runs the o
 |---|---|
 | Does the right answer, written as a proposal, pass? | 400 of 400 |
 | Does any wrong status pass (each wrong status, with no rows and with the true rows)? | 0 of 5,018 |
-| Does the wrong row with the right status pass (`MATCHED`, every other row of the supplier, worst case: that row is free)? | 9 of 2,268 |
+| Does the wrong row with the right status pass (`MATCHED`, every other row of the supplier, worst case: that row is free)? | 0 of 2,268 (9 before 23 Dec 2026) |
 
-The 9 wrong rows that pass are lookalikes no code can tell from a typo: same amounts, a similar number, close dates, and no booked invoice carries their exact number. They are unbooked contract deliveries, or the row of an invoice that was itself booked with a typo. Even then the status and the money are right; only which 2B row is credited is wrong. The test fails if any other kind of wrong row passes.
+The 9 wrong rows that used to pass were unbooked deliveries at the same price, a few days away. This page used to say no code could tell them from a typo. The date can. Two same-price deliveries on one day, with only one of them in 2B, would still pass; a person approves the payment either way.
 
-These are development batches: the checks were written while looking at them. The held-out batch (3) has never been read.
+These are development batches: the checks were written while looking at them. On the held-out batch, scored once on 23 Dec 2026, one wrong proposal passed every check: a look-alike bill at the same price. `V_NUMBER` now refuses it ([docs/evaluation.md](evaluation.md#final-test-batch-3-scored-once)).
 
 ## What testing found
 

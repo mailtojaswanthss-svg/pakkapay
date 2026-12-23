@@ -69,6 +69,16 @@ def test_typo_fallback_still_respects_3b() -> None:
     assert rules(data)["I1"].status is S.SUPPLIER_3B_NOT_FILED
 
 
+def test_typo_fallback_notices_a_credit_note_under_the_rows_number() -> None:
+    rows = [
+        row("R1", "INV-100"),
+        row("R2", "CN-1", taxable=rupees(4_000), credit_note_for="INV-100"),
+    ]
+    d = rules(batch([invoice("I1", "INV-1O0")], rows))["I1"]
+    assert (d.status, d.action, d.release_paise) == (S.CREDIT_NOTE, Action.ESCALATE, 0)
+    assert d.row_ids == ("R1", "R2")
+
+
 def test_two_same_amount_rows_go_to_a_person() -> None:
     data = batch([invoice("I1", "INV-1O0")], [row("R1", "INV-100"), row("R2", "INV-101")])
     d = rules(data)["I1"]
@@ -265,6 +275,8 @@ def test_dev_batches_score_and_report(dataset: Path) -> None:
 
 def test_final_report_says_so() -> None:
     final = RunInfo(**{**INFO.__dict__, "heldout_included": True, "batches": (1, 2, 3)})
+    noted = RunInfo(**{**final.__dict__, "note": "A second look."})
+    assert "**A second look.**" in render([], noted)
     assert "**Final run.**" in render([], final)
 
 

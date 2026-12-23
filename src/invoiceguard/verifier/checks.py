@@ -26,6 +26,8 @@ V_NUMBER and V_FACTS are additions to the plan. Without V_FACTS, "matched" for a
 supplier who never filed GSTR-3B would pass every other check and release GST.
 Without V_NUMBER, a contract vendor's other delivery (same amount, other number)
 would pass as this invoice's row: found by testing wrong rows on batches 1-2.
+The same-date rule in V_NUMBER and the credit-note rule in V_FACTS were added on
+23 Dec 2026, after the final test (docs/evaluation.md).
 """
 
 from collections.abc import Collection, Iterable
@@ -100,6 +102,8 @@ ROW_STATUSES = frozenset(
 NEEDS_3B = frozenset(
     {ProposedStatus.MATCHED, ProposedStatus.SPLIT_MATCH, ProposedStatus.TAX_MISMATCH}
 )
+# Every status that releases any money, so no credit note may be waiting.
+RELEASES = NEEDS_3B | {ProposedStatus.NOT_IN_2B, ProposedStatus.SUPPLIER_3B_NOT_FILED}
 NOT_FILED = "not filed"
 
 
@@ -132,7 +136,7 @@ class Context:
     tolerance: Paise  # the matcher's rounding tolerance
     min_confidence: float
     lookalike_min_similarity: float = 0.6  # how alike two numbers must be to be a likely typo
-    date_tolerance_days: int = 3  # the matcher's: a typo'd row is dated this close
+    date_tolerance_days: int = 3  # the matcher's: how far apart a split's parts may be dated
 
     @cached_property
     def _vendors(self) -> dict[str, Vendor]:
@@ -448,8 +452,11 @@ def _similarity(normalised: str, number: str) -> float:
 def check_number(ctx: Context, inv: PurchaseInvoice, rows: list[Gstr2bRow]) -> Check:
     """Each matched invoice row has this invoice's number, or a likely typo of it.
 
-    A likely typo: numbers this alike, dated within the matcher's tolerance, and
-    not the exact number of another invoice this vendor booked (that row is its).
+    A likely typo: numbers this alike, and not the exact number of another invoice
+    this vendor booked (that row is its). When one row stands for the whole invoice
+    it must also have the same date and be the only such row: a mistyped number
+    doesn't change the date, but a supplier with one fixed price bills the same
+    amount again days later. Parts of a split may be dated a few days apart.
     """
     wanted = normalise_invoice_number(inv.invoice_number)
     booked = {
@@ -457,7 +464,22 @@ def check_number(ctx: Context, inv: PurchaseInvoice, rows: list[Gstr2bRow]) -> C
         for i in ctx.data.register
         if i.vendor_id == inv.vendor_id and i.invoice_id != inv.invoice_id
     }
+    gstin = ctx.vendor(inv).gstin
     problems = []
+
+    def same_bill(r: Gstr2bRow) -> bool:
+        """Same amounts, date and a similar number: could be this invoice, mistyped."""
+        return (
+            r.doc_type is DocType.INVOICE
+            and r.supplier_gstin == gstin
+            and _near(r.taxable_paise, inv.taxable_paise, ctx.tolerance)
+            and _near(r.tax_paise, inv.tax_paise, ctx.tolerance)
+            and r.invoice_date == inv.invoice_date
+            and normalise_invoice_number(r.invoice_number) not in booked
+            and _similarity(wanted, r.invoice_number) >= ctx.lookalike_min_similarity
+        )
+
+    bills = [r for r in rows if r.doc_type is DocType.INVOICE]
     for r in rows:
         number = normalise_invoice_number(r.invoice_number)
         if r.doc_type is not DocType.INVOICE or number == wanted:
@@ -469,6 +491,12 @@ def check_number(ctx: Context, inv: PurchaseInvoice, rows: list[Gstr2bRow]) -> C
             and abs((r.invoice_date - inv.invoice_date).days) <= ctx.date_tolerance_days
         ):
             problems.append(f"{r.row_id} has another invoice's number")
+        elif len(bills) == 1:
+            if r.invoice_date != inv.invoice_date:
+                problems.append(f"{r.row_id} has another number and another date")
+            twins = [x.row_id for x in ctx.data.gstr2b if x is not r and same_bill(x)]
+            if twins:
+                problems.append(f"{r.row_id} fits no better than {', '.join(twins)}")
     return _first(V_NUMBER, problems)
 
 
@@ -484,6 +512,15 @@ def check_facts(
     problems: list[str] = []
     if status in NEEDS_3B and not _filed_3b(ctx, vendor):
         problems.append(f"the supplier has not filed GSTR-3B by {ctx.data.info.as_of}")
+    if status in RELEASES:
+        numbers = {number} | {
+            normalise_invoice_number(ctx.rows()[r].invoice_number)
+            for r in p.matched_row_ids
+            if r in ctx.rows()
+        }
+        notes = [r.row_id for r in ctx.data.gstr2b if r.is_note_against(vendor.gstin, numbers)]
+        if notes:
+            problems.append(f"2B has a credit note against it: {', '.join(notes)}")
     if status is ProposedStatus.SUPPLIER_3B_NOT_FILED and _filed_3b(ctx, vendor):
         problems.append("the supplier did file GSTR-3B")
     if status is ProposedStatus.NOT_IN_2B:

@@ -119,6 +119,7 @@ def evaluate(
     model: str | None = typer.Option(None, help="Model for arms 2 and 3 (default: the provider's)"),
     cache: Path = typer.Option(CACHE_DIR, help="Saved model replies"),
     arms: str = typer.Option("", help="Model arms to run, comma-separated (default: all)"),
+    note: str = typer.Option("", help="A line to print at the top of the report"),
 ) -> None:
     """Score every arm built so far against the right answers and write eval/report.md.
 
@@ -151,7 +152,7 @@ def evaluate(
     except HeldOutRefused as err:
         typer.secho(f"Refused: {err}.", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from err
-    write_report(scores, run_info(data, chosen, final), out)
+    write_report(scores, run_info(data, chosen, final, note), out)
     for s in scores:
         if s.not_run:
             typer.echo(f"{s.arm}: not run ({s.not_run})")

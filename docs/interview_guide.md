@@ -48,7 +48,10 @@ You can't know, so "no answer" is not "failed". I save the intent before calling
 The law gives the buyer no such right. It needs a clause in the supplier contract. This is a demo, not tax advice.
 
 **How do you know your numbers aren't lucky?**
-I tuned on batches 1 and 2, froze every setting, and score batch 3 once. I report the result whichever way it goes.
+I tuned on batches 1 and 2, froze every setting, and scored batch 3 once. It got 198 of 200 right. One slipped through: ₹8,834 of GST was released too early.
+
+**So did the AI help?**
+On the final test, no. Rules alone also got 198 and released nothing wrongly. The AI saved one invoice from a person, and got that one wrong: the supplier charges the same price every time, and it matched the bill to a different delivery. Everything it quoted was true, so my checks passed it. My tests for the checks had no such case. I had fixed the same mistake in the rules earlier and not carried it over. Now a different number needs the same date to count as a typo. Scored again, the early release is ₹0, but I had seen the mistake by then, so I quote the first score.
 
 **Does it work on real data?**
 It can load a purchase list and a GSTR-2B file. I built that from public documentation and tested it on files I made. I have not had a real portal file to try.
@@ -58,7 +61,7 @@ Holding GST is not my idea, and theirs are real products with real payments. Wha
 
 **Tell me about a bug you found.**
 Choose one you can explain without notes:
-- If an invoice has a credit note *and* its supplier hasn't filed GSTR-3B, the rules look at the filing first and pay the full goods value. I found it after freezing the settings, so I wrote it down and left it until the final score, because changing it would spoil the test.
+- If an invoice has a credit note *and* its supplier hasn't filed GSTR-3B, the rules look at the filing first and pay the full goods value. I found it after freezing the settings, so I wrote it down and left it for the final test, because changing it would have spoiled the test. Then I fixed it: a credit note now goes to a person first.
 - My GSTR-2B reader saved a blank HSN code and then couldn't read its own file back. A test that saved and reloaded the data caught it.
 
 **What would you do next?**

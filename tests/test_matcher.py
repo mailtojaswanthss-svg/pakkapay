@@ -334,7 +334,6 @@ def test_no_wrong_decision_on_a_dev_batch(dataset: Path, batch_no: int) -> None:
     assert out.by_status()[S.UNRESOLVED] < len(out.results) * 0.15
 
 
-@pytest.mark.xfail(strict=True, reason="known gap, frozen until batch 3 is scored: docs/matcher.md")
 @pytest.mark.parametrize("problem", ["3B not filed", "tax short in 2B"])
 def test_a_credit_note_is_noticed_even_with_another_problem(problem: str) -> None:
     filed = None if problem == "3B not filed" else AS_OF - timedelta(days=5)
@@ -344,4 +343,14 @@ def test_a_credit_note_is_noticed_even_with_another_problem(problem: str) -> Non
         row("R2", "CN-1", taxable=rupees(4_000), credit_note_for="INV-1"),
     ]
     data = batch([invoice("I1", "INV-1")], rows, filings=[filing(V_IN, filed)])
-    assert run(data).results[0].status in (S.CREDIT_NOTE, S.UNRESOLVED)
+    result = run(data).results[0]
+    assert result.status is S.CREDIT_NOTE and result.row_ids == ("R1", "R2")
+    other = R.GSTR3B_NOT_FILED if problem == "3B not filed" else R.TAX_SHORT_IN_2B
+    assert result.reasons == (R.CREDIT_NOTE_AGAINST, other)  # the person sees both
+
+
+def test_a_credit_note_for_an_invoice_missing_from_2b_goes_to_a_person() -> None:
+    note = row("R2", "CN-1", taxable=rupees(4_000), credit_note_for="INV-1")
+    result = run(batch([invoice("I1", "INV-1")], [note])).results[0]
+    assert result.status is S.CREDIT_NOTE and result.row_ids == ("R2",)
+    assert result.reasons == (R.CREDIT_NOTE_AGAINST, R.NO_ROW_FOR_SUPPLIER)

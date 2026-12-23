@@ -1,0 +1,11 @@
+{
+ "api_calls": 2,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "end_turn",
+ "text": "{\"invoice_id\":\"b3-i0032\",\"proposed_status\":\"SPLIT_MATCH\",\"matched_row_ids\":[\"b3-r0149\",\"b3-r0150\",\"b3-r0151\"],\"evidence\":[{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b920,000.99\",\"row_id\":\"b3-r0149\",\"row_value\":\"\u20b94,807.00\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b920,000.99\",\"row_id\":\"b3-r0150\",\"row_value\":\"\u20b98,914.00\"},{\"field\":\"TAXABLE\",\"invoice_value\":\"\u20b920,000.99\",\"row_id\":\"b3-r0151\",\"row_value\":\"\u20b96,279.99\"},{\"field\":\"CGST\",\"invoice_value\":\"\u20b9500.02\",\"row_id\":\"b3-r0149\",\"row_value\":\"\u20b9120.18\"},{\"field\":\"CGST\",\"invoice_value\":\"\u20b9500.02\",\"row_id\":\"b3-r0150\",\"row_value\":\"\u20b9222.85\"},{\"field\":\"CGST\",\"invoice_value\":\"\u20b9500.02\",\"row_id\":\"b3-r0151\",\"row_value\":\"\u20b9157.00\"},{\"field\":\"SGST\",\"invoice_value\":\"\u20b9500.02\",\"row_id\":\"b3-r0149\",\"row_value\":\"\u20b9120.18\"},{\"field\":\"SGST\",\"invoice_value\":\"\u20b9500.02\",\"row_id\":\"b3-r0150\",\"row_value\":\"\u20b9222.85\"},{\"field\":\"SGST\",\"invoice_value\":\"\u20b9500.02\",\"row_id\":\"b3-r0151\",\"row_value\":\"\u20b9157.00\"},{\"field\":\"TOTAL\",\"invoice_value\":\"\u20b921,001.03\",\"row_id\":\"b3-r0149\",\"row_value\":\"\u20b95,047.36\"},{\"field\":\"TOTAL\",\"invoice_value\":\"\u20b921,001.03\",\"row_id\":\"b3-r0150\",\"row_value\":\"\u20b99,359.70\"},{\"field\":\"TOTAL\",\"invoice_value\":\"\u20b921,001.03\",\"row_id\":\"b3-r0151\",\"row_value\":\"\u20b96,593.99\"}],\"reason_code\":\"PARTS_ADD_UP\",\"confidence\":0.95}",
+ "tool_requests": [],
+ "usage": {
+  "input_tokens": 1760,
+  "output_tokens": 1142
+ }
+}

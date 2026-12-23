@@ -35,30 +35,45 @@ Every step is written to a hash-chained audit log.
 
 *Synthetic data. How it compares with RazorpayX, ClearTax, Ramp and BILL: [docs/comparison.md](docs/comparison.md).*
 
-## Results so far
+## Results
+
+**The final test.** 200 invoices were locked away while the rules were tuned, 25 of them with kinds of mistakes the rules had never met. Every setting was frozen on 22 Dec 2026, and this batch was scored once, on 23 Dec 2026 ([eval/report_final.md](eval/report_final.md)):
+
+| 200 unseen invoices | Right | Sent to a person | GST released too early |
+|---|---|---|---|
+| **Rules only** | **198** (99.0% [96.4–99.7]) | 13 | **₹0** |
+| Rules + LLM | 192 | 18 | ₹8,833.84 on 1 invoice |
+| Rules + LLM + verifier | 189 | 21 | ₹8,833.84 on 1 invoice |
+| LLM only on what the full rules can't settle, + verifier (the default) | 198 (99.0% [96.4–99.7]) | 12 | ₹8,833.84 on 1 invoice |
+
+**What this says, plainly:**
+- **The rules did the work, and they held up** on mistakes they had never seen.
+- **The LLM did not help on this test.** It saved one invoice from going to a person, and got that one wrong. The supplier charges the same price on every bill, and the LLM matched bill PSP00202 to PSP00212, a delivery three days later. Every value it quoted was true, so the code checks passed it.
+
+**Fixed afterwards, and scored a second time.** The checks now ask for the same date before calling a different number a typo. On the same 200 invoices the default then gets 198 right, sends 13 to a person and releases **₹0** too early ([eval/report_final_2.md](eval/report_final_2.md)). That second score is weaker evidence: I had already seen the mistake it fixes. The first score is the honest one. All five hypotheses, including the three that failed, are in [docs/evaluation.md](docs/evaluation.md#final-test-batch-3-scored-once).
+
+**Other measurements:**
 
 | What | Result | Where |
 |---|---|---|
-| Rules alone, right status | 390 of 400 invoices (97.5% [95.5–98.6]). The 10 misses went to a person; none was a wrong payment | [eval/report.md](eval/report.md) |
-| Rules alone, money released above the right amount | ₹0 | same |
-| Verifier, on made-up proposals | passed all 400 right answers and none of 5,018 wrong ones | [docs/verifier.md](docs/verifier.md) |
-| Crash test: 100 seeded runs, 131 failures injected | 0 invoices paid twice, 0 overpaid, audit chain intact | [eval/failure_demo.md](eval/failure_demo.md) |
+| Rules alone on the 400 development invoices | 390 right (97.5% [95.5–98.6]), ₹0 released too early. The rules were tuned on these, so a high score is expected | [eval/report.md](eval/report.md) |
+| Verifier, on made-up proposals | passed all 400 right answers, none of 5,018 wrong statuses, and none of 2,268 wrong rows (9 before the fix above) | [docs/verifier.md](docs/verifier.md) |
+| Crash test: 100 seeded runs, 131 failures injected, simulated bank | 0 invoices paid twice, 0 overpaid, audit chain intact | [eval/failure_demo.md](eval/failure_demo.md) |
 
-**Read these with care.** The 400 invoices are the development batches the rules were tuned on, so high scores are expected. The honest numbers will come from batch 3, which is held out and scored once.
+<details><summary>Development batches, every design</summary>
+
+| Out of 200 invoices each | Batch 1 right | sent to a person | Batch 2 right | sent to a person |
+|---|---|---|---|---|
+| Rules only | 195 | 17 | 195 | 18 |
+| Rules + LLM | 191 | 19 | 189 | 24 |
+| Rules + LLM + verifier | 187 | 25 | 187 | 26 |
+| LLM only on what the full rules can't settle, + verifier | 196 | 16 | 196 | 17 |
+
+Every design released ₹0 too much on these two batches. That did not carry over to the final test.
+</details>
 
 **Not done yet:**
-- **The final score.** Batch 3 is held out and is scored once, after every setting was frozen on 22 Dec 2026. Until then these are development numbers, live on Groq's free tier:
-
-  | Out of 200 invoices each | Batch 1 right | sent to a person | Batch 2 right | sent to a person |
-  |---|---|---|---|---|
-  | Rules only | 195 | 17 | 195 | 18 |
-  | Rules + LLM | 191 | 19 | 189 | 24 |
-  | Rules + LLM + verifier | 187 | 25 | 187 | 26 |
-  | **LLM only on what the full rules can't settle, + verifier** | 196 | 16 | 196 | 17 |
-
-  Every arm released ₹0 too much. **Giving the LLM more work made things worse than rules alone.** The last design, now the default, saves one invoice per batch: a small gain, and too small to prove much.
 - RazorpayX has not been called for real: there are no test keys yet. It is tested against a mock built from Razorpay's docs.
-- **A known bug, left alone until the final score.** If an invoice has a credit note and its supplier also hasn't filed GSTR-3B, the rules hold the GST but pay the full goods value, ignoring the credit note ([docs/matcher.md](docs/matcher.md)). Fixing it now would change what the final test measures. `check-books` is not affected.
 - The browser demo is not hosted yet. It runs on your machine, or from the Docker image.
 
 ## Design choices worth a look
@@ -153,14 +168,17 @@ Version 1 was a GST invoice checker with OCR and a risk model. It is kept at the
 - [docs/architecture.md](docs/architecture.md): the whole design on one page, and why
 - [docs/own_books.md](docs/own_books.md): checking your own purchase list and GSTR-2B: what it asks, refuses and leaves to you
 - [docs/interview_guide.md](docs/interview_guide.md): the project in plain words, with likely questions
-- [docs/video_script.md](docs/video_script.md): the 5-minute walkthrough, with likely questions
+- [video/README.md](video/README.md): how the narrated video is made
+- [docs/video_script.md](docs/video_script.md): a 5-minute walkthrough to say live, with likely questions
 - [docs/comparison.md](docs/comparison.md): what RazorpayX, ClearTax, Ramp and BILL offer, and what is different here
 - [docs/approval.md](docs/approval.md): the approval queue: routes, why an approval covers only what was shown, the kill switch, the B8 tests, limits
 - [eval/failure_demo.md](eval/failure_demo.md): the handled-failure demo's results, written by `invoiceguard demo-failure`
 - [docs/payouts.md](docs/payouts.md): payouts: the gateway interface, the idempotency key, states, write-ahead, resume, what was measured, limits
 - [docs/audit.md](docs/audit.md): the audit log: event types, one batch in one transaction, two writers at once, limits
 - [docs/policy.md](docs/policy.md): the payout policy: the action table, the hard bounds, and each legal citation with how it was checked
-- [eval/report.md](eval/report.md): the report itself (draft until the held-out run)
+- [eval/report_final.md](eval/report_final.md): the final test, first score
+- [eval/report_final_2.md](eval/report_final_2.md): the same test after the two fixes, a second look
+- [eval/report.md](eval/report.md): the development batches
 - [docs/matcher.md](docs/matcher.md): the deterministic matcher: number normalisation, order of checks, reason codes, dev-batch results
 - [docs/gst_verification_checklist.md](docs/gst_verification_checklist.md): GST config still to verify
 - [docs/v1/RESULTS.md](docs/v1/RESULTS.md): version 1's results and limits

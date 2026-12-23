@@ -1,0 +1,19 @@
+{
+ "api_calls": 1,
+ "model": "openai/gpt-oss-20b",
+ "stop_reason": "tool_use",
+ "text": "",
+ "tool_requests": [
+  {
+   "arguments": {
+    "vendor_id": "V11"
+   },
+   "id": "fc_d0116ca4-9ea5-4bc1-9d81-eb35af946cff",
+   "name": "get_vendor"
+  }
+ ],
+ "usage": {
+  "input_tokens": 905,
+  "output_tokens": 448
+ }
+}
