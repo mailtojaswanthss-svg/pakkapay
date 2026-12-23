@@ -1,6 +1,6 @@
 # 5-minute video script
 
-Words are about 600, a calm 5 minutes. **Say it in your own words.** Anything in [brackets] waits for the final run: read it from `eval/report.md`, and don't guess.
+Words are about 600, a calm 5 minutes. **Say it in your own words.** The scores come from the final test in `eval/report_final.md`.
 
 Before recording: `uv run invoiceguard demo`, open http://127.0.0.1:8000, and close other tabs.
 
@@ -34,9 +34,9 @@ Before recording: `uv run invoiceguard demo`, open http://127.0.0.1:8000, and cl
 "Next month it looks again. Some suppliers fixed their filings, so one lakh thirty-four thousand is now safe to pay. The rest stays held."
 
 ## 4:10 to 5:00, honest results
-*Show: `eval/report.md`.*
+*Show: `eval/report_final.md`.*
 
-"I kept one batch of 200 locked away and scored it once. Rules alone got [arm 1]. With the AI and the checks, [arm 5]. Wrongly released: [amount]. On my first design the AI made things worse than rules alone, so I changed it to see only what the rules couldn't settle. [Say whether that held up.]
+"I kept one batch of 200 locked away and scored it once. Rules alone got 198 right. With the AI and the checks, also 198, but one slipped through: eight thousand eight hundred rupees of GST released too early. The AI matched a look-alike bill from a supplier who charges the same price every time, and my checks missed it. So on this test the rules did the work and the AI did not help. I have fixed that check since, but this is the score that counts, because the test was still unseen.
 
 Holding GST is not my invention; ClearTax offers it. What I built is the proof beside every payment. It runs on made-up data, and RazorpayX has not been tried live yet. Thank you."
 
@@ -44,8 +44,8 @@ Holding GST is not my invention; ClearTax offers it. What I built is the proof b
 
 | They may ask | A short answer |
 |---|---|
-| Why use AI if rules settle almost everything? | Rules can't settle a badly typed invoice number safely. The AI sees only those few, and the score shows whether it earns its place |
-| What if the AI is confidently wrong? | Code checks every value it names against the records. Then a person approves |
+| Why use AI if rules settle almost everything? | Rules can't settle a badly typed invoice number safely. The AI sees only those few. In the final test it did not earn its place, and I say so |
+| What if the AI is confidently wrong? | It happened once in the final test. Every value it named was true, but it was the wrong bill. Same-price suppliers need their own check |
 | How do you never pay twice? | Each payment has its own key. After a timeout I look the key up before sending again |
 | What was hardest? | Pick a real one: "No answer from the bank" does not mean "failed" |
 | What would you do with three months? | Try a real GSTR-2B file, RazorpayX live, PDF reading, then one friendly business to test with |

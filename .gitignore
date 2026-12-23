@@ -39,3 +39,7 @@ data/uploads/
 
 # Browser-test output (screenshots, snapshots)
 .playwright-mcp/
+
+# Video: rendered files and app photographs are rebuilt by video/*.py
+video/out/
+video/shots/
